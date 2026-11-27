@@ -1,6 +1,6 @@
 # Inky Paws Game Builders
 
-Open `index.html` in a modern browser to see the **Inky Paws Game Builders gallery**. Choose **Open Builder** on Flying Quiz Builder, then use **← All Game Builders** to return. Flying Quiz and Slot Machine are independent active builders; two Coming Soon cards remain disabled placeholders.
+Open `index.html` in a modern browser to see the **Inky Paws Game Builders gallery**. Choose **Open Builder** on Flying Quiz Builder, then use **← All Game Builders** to return. The gallery contains Flying Quiz Builder, Slot Machine, Board Game Fight, Platform Jumper, and Climbing Quiz Builder. Each builder has its own folder.
 
 No installation, backend, build step, or server is needed. The same folder can be hosted on GitHub Pages or another static website host.
 
@@ -114,3 +114,54 @@ Open `builders/slot-machine/index.html`, or choose its gallery card. See [Slot M
 For Genially: download the finished Slot Machine HTML, upload that file to your GitHub Pages repository (for example under `games/`), then enter its public HTTPS `.html` URL in the builder and copy the iframe. The embedded document is the finished game only. Copying iframe code does not upload or publish a file. Replace the hosted HTML after editing a game.
 
 Additional checks: `tests/slot-machine.test.html` exercises data, exports and gameplay. `tests/slot-interface.test.html` exercises the new editor.
+
+
+## Platform Jumper (Builder 04)
+
+Open `builders/platform-jumper/index.html` from the gallery. Create 2–6 answer choices per question, add uploaded images/GIFs/audio, and choose vertical or horizontal play. Correct answers jump onward; wrong answers fall and retry the current question. Endless mode permits unlimited mistakes, while Lives mode ends at zero. The builder includes a live preview, layout/design controls, JSON save/load, offline HTML export, and the same hosted-HTML iframe workflow used by Slot Machine.
+
+See [Platform Jumper documentation](builders/platform-jumper/README.md) for settings, media limits, fonts, and export instructions. New checks: `tests/platform-jumper.test.html` and `tests/jumper-interface.test.html`. All three existing builder folders remain unchanged.
+
+
+## Climbing Quiz Builder (Builder 05)
+
+Open `builders/climbing-quiz/index.html` directly or from its gallery card. Start with five sample questions, then add any number of question cards and set their destination positions. Continue mode allows repeated attempts; Lives mode has 1–10 lives and a final fall at zero. The game uses one scrolling route and a constant 2:3 portrait aspect ratio.
+
+See [Climbing Quiz documentation](builders/climbing-quiz/README.md) for camera behavior, uploaded media, export and limitations. New reusable media, project-file and editor-shell utilities are in `js/shared/`; existing builders were not modified to use them. The new editor imports the existing Platform Jumper stylesheet for visual consistency. Exports are fully independent.
+
+Browser checks: `tests/climbing-quiz.test.html` and `tests/climb-interface.test.html`, plus the updated gallery checks.
+
+## Spider Climb Builder (Builder 06)
+
+Open [Spider Climb Builder](builders/spider-climb/index.html) from the gallery. This preserves the supplied city-climbing game and offers four task modes, 1–15 task cards, all original design settings, live preview, JSON projects, reset, and self-contained `iframe srcdoc` / HTML exports. Original artwork and selected fonts are embedded; custom image URLs must be embedded or uploaded before export. See [builder details and limitations](builders/spider-climb/README.md). Browser verification: `tests/spider-climb.test.py` (Python + Playwright Chromium).
+
+## Evolution Builder (Builder 07)
+
+Open [Evolution Builder](builders/evolution/index.html) from the gallery. Customize the supplied evolution game with mixed quiz, typed-answer, multiple-selection and matching tasks, one to seven stages, original graphics/settings, live preview, JSON projects and independent `iframe srcdoc` / HTML export. Images and selected fonts are embedded. See [details, verification and the documented missing-timer repair](builders/evolution/README.md). Browser checks: `tests/evolution.test.py` (Python + Playwright Chromium).
+
+## Dungeon Escape Builder (Builder 08)
+
+Open [Dungeon Escape Builder](builders/dungeon-escape/index.html) from the gallery. Customize the supplied mansion exploration game with five mixed task types, an exit picker, original visual settings, images and audio. Includes live preview, JSON projects, reset, independent HTML and `iframe srcdoc` exports. The source's unavailable monster sound is disclosed without substitution. See [builder details and source limitations](builders/dungeon-escape/README.md). Browser verification: `tests/dungeon-escape.test.py` (Python + Playwright Chromium).
+
+## Jurassic RPG Builder
+
+Open [Jurassic RPG](builders/jurassic-rpg/index.html) to customize the supplied dinosaur exploration game. Includes question cards and bulk editing, hero and world artwork, lives/enemies, terrain, music, project save/load, live preview, and self-contained iframe srcdoc/HTML export. Original font and music are bundled. See [implementation notes](builders/jurassic-rpg/README.md) for the preserved mechanics, minimal source bug fixes and embedding limitations. Browser verification: `tests/jurassic-rpg.test.py` (Python + Playwright Chromium).
+
+## Independent NEW builder copies
+
+The original builders remain unchanged. These folders contain separately editable copies of all game-specific code, styles, media and source archives, with identical gameplay and export behavior:
+
+- [Spider Climb Builder New](builders/spider-climb-new/index.html)
+- [Evolution Builder New](builders/evolution-new/index.html)
+- [Dragon Escape Builder New](builders/dragon-escape-new/index.html) — copied from Dungeon Escape; its original theme is retained.
+- [Jurassic RPG Builder New](builders/jurassic-rpg-new/index.html)
+
+Only builder identities and gallery numbering differ. The stable shared site shell stylesheet remains shared; no NEW builder imports implementation files from its original counterpart. Verify with `tests/builder-copies.test.py` (Python + Playwright Chromium).
+
+## Construction Builder
+
+[Construction Builder](builders/construction/index.html) preserves the supplied «Строитель» grid exploration game by Ольга Куцепалова. Customize three question types, a mini-dictionary, board size, progress segments, interface language and 18 image slots. Includes an actual interactive preview, reset, project files, and independent iframe srcdoc/HTML exports in both original layouts. See [implementation notes](builders/construction/README.md) and `tests/construction.test.py`.
+
+### Tic-Tac-Toe Builder
+
+Open [Tic-Tac-Toe Builder](builders/tic-tac-toe/index.html) to place a responsive board on uploaded artwork, customize team characters and tokens, and build a reusable question bank. Use Teacher Mode for oral answers or Student Mode for automatic checking. Save editable projects as portable JSON, or publish a versioned standalone HTML snapshot for hosting and embedding. See [the Tic-Tac-Toe guide](builders/tic-tac-toe/README.md).

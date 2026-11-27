@@ -1,0 +1,50 @@
+
+        body { font-family: 'Poppins', sans-serif; background-color: #1a1a2e; color: #e0e0e0; display: flex; padding: 20px; gap: 30px; height: 100vh; margin: 0; box-sizing: border-box; }
+        .editor-panel, .preview-panel { background-color: #16213e; padding: 25px; border-radius: 15px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .editor-panel { width: 45%; display: flex; flex-direction: column; overflow-y: auto; }
+        .preview-panel { width: 55%; display: flex; flex-direction: column; position: relative; padding-bottom: 40px;}
+        .editor-panel::-webkit-scrollbar { width: 8px; }
+        .editor-panel::-webkit-scrollbar-thumb { background: #535c91; border-radius: 4px; }
+
+        h1, h2 { color: #f39c12; font-weight: 700; letter-spacing: 1px; font-size: 26px; margin-top: 0; text-align: center; }
+        h3 { color: #a1c4fd; font-size: 16px; margin-bottom: 10px; border-bottom: 1px solid #535c91; padding-bottom: 5px; margin-top: 20px;}
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 13px; color: #b3b3b3;}
+        input[type="text"], input[type="url"], input[type="number"], input[type="color"], select, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #535c91; background-color: #0f3460; color: #fff; box-sizing: border-box; font-family: 'Poppins', sans-serif; font-size: 13px; }
+        input[type="color"] { height: 42px; padding: 2px; cursor: pointer; }
+        textarea { resize: vertical; min-height: 140px; white-space: pre; overflow-wrap: normal; overflow-x: auto;}
+
+        .flex-row { display: flex; gap: 15px; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; }
+
+        #previewFrame { width: 100%; flex: 1; border: 2px solid #535c91; border-radius: 10px; background-color: #000; }
+        button.gen-btn { padding: 15px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; transition: 0.2s; letter-spacing: 1px; text-transform: uppercase;}
+        button.gen-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+
+        #generated-code { height: 60px; margin-top: 10px; color: #a7d129; font-family: monospace; font-size: 11px;}
+        .copyright { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+
+        .mini-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; background: #0f3460; padding: 5px; border-radius: 8px; border: 1px solid #535c91; width: 100%; max-width: 400px; margin-bottom: 15px;}
+        .m-cell { aspect-ratio: 1; background: #16213e; border: 1px solid #2a3b61; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: 0.2s;}
+        .m-cell:hover { background: #f39c12; }
+        .m-cell.start { background: #2ecc71; cursor: not-allowed; }
+        .m-cell.exit { background: #e74c3c; box-shadow: 0 0 10px #e74c3c;}
+
+        .input-with-button { display: flex; gap: 10px; }
+        .input-with-button input { flex: 1; }
+        .upload-btn { padding: 0 15px; border-radius: 8px; border: 1px solid #535c91; background-color: #0f3460; color: #f39c12; cursor: pointer; font-size: 16px; transition: 0.3s; }
+        .upload-btn:hover { background-color: rgba(243, 156, 18, 0.1); border-color: #f39c12; }
+        .hint { font-size: 11px; color: #b3b3b3; margin-top: 5px; line-height: 1.4;}
+    /* Inky Paws editor shell only; generated game CSS is unchanged. */
+body{display:block;height:auto;overflow:auto;padding:0;background:#f4f6f0;color:#23333b;font-family:Arial,sans-serif}body::before{display:none}
+.dungeon-workspace{display:grid;grid-template-columns:minmax(360px,.85fr) minmax(400px,1.15fr);gap:24px;padding:24px;max-width:1800px;margin:auto}
+.editor-panel,.preview-panel{width:auto;min-width:0;background:#fffef9;border:1px solid #d5dfd3;box-shadow:none;padding:22px;backdrop-filter:none}
+.editor-panel{max-height:calc(100vh - 140px)}.preview-panel{position:sticky;top:20px;height:calc(100vh - 140px);min-height:600px}
+h1,h2{color:#28483c;letter-spacing:0;text-align:left;font-size:24px;text-transform:none;text-shadow:none}h3{color:#3c6251;border-color:#d5dfd3}label,.checkbox-label,.subtitle,.help-text{color:#52665b}.help-text span{color:#355640}
+input[type="text"],input[type="number"],select,textarea{background:#fafbf8;color:#23333b;border-color:#cdd7cf;font-family:inherit;min-width:0}input[type="range"]{accent-color:#426e56}
+button,.gen-btn,.upload-btn{background:#eef3e8;color:#355640;border:1px solid #cdd7cf;letter-spacing:0}button:hover,.gen-btn:hover{box-shadow:none!important;transform:none!important;background:#e2ebdb}
+.checkbox-label{background:#edf2e8}.preview-panel h2{color:#28483c!important}.preview-panel .gen-btn{color:#355640!important;background:#eef3e8!important;border-color:#cdd7cf!important}
+#previewFrame{min-height:420px;border:0;margin-top:15px}#generated-code{color:#355640;min-height:100px;background:#fafbf8;border-color:#cdd7cf}.export-note{font-size:12px;line-height:1.5;color:#617267}#validation{color:#963f2e;font-size:13px}.task-card{padding:12px;border:1px solid #cdd7cf;border-radius:10px;margin:10px 0}.task-card label{margin:9px 0}.task-card button{margin-top:10px}.preview-tools{justify-content:flex-start;flex-wrap:wrap}.editor-panel>.flex-row>.gen-btn{background:#e5eddf!important;color:#355640!important;border:1px solid #cdd7cf!important}
+@media(max-width:950px){.dungeon-workspace{grid-template-columns:1fr;padding:12px}.editor-panel{max-height:none}.preview-panel{position:relative;height:700px;min-height:0}.flex-col{min-width:100px}.input-with-button{flex-wrap:wrap}.input-with-button input{width:100%}.stage-group .flex-row{flex-direction:column}.stage-group .flex-row>*{width:100%}}
+
+.preview-panel{padding-bottom:45px}.copyright{color:#617267}.hint{color:#52665b}.preview-tools{gap:6px}.mini-grid{max-width:100%}.preview-panel>div:first-child{flex-wrap:wrap}

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Evolution Builder · Inky Paws
+    </title>
+    <link rel="stylesheet" href="../flying-quiz/css/builder.css"><link rel="stylesheet" href="css/builder.css">
+  </head>
+  <body><header class="app-header"><a class="brand" href="../../index.html"><span class="brand-mark">✦</span><span>Inky Paws<small>GAME BUILDERS</small></span></a><div class="project-heading"><span class="eyebrow">BUILDER 07</span><h1>Evolution Builder</h1></div><a class="gallery-link" href="../../index.html">← All Game Builders</a></header><main class="evolution-workspace">
+    <div class="editor-panel">
+      <h1>
+        Evolution Builder
+      </h1>
+      <div class="subtitle">
+        Alina Pogudina 2026 @ELT_workshop
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Количество ступеней эволюции
+          </label>
+          <select id="stagesCount" onchange="toggleStageInputs(); debounceGenerate()">
+            <option value="1">
+              1 ступень (2 правильных ответа)
+            </option>
+            <option value="2">
+              2 ступени (4 правильных ответа)
+            </option>
+            <option value="3">
+              3 ступени (6 правильных ответов)
+            </option>
+            <option value="4">
+              4 ступени (8 правильных ответов)
+            </option>
+            <option value="5">
+              5 ступеней (10 правильных ответов)
+            </option>
+            <option value="6">
+              6 ступеней (12 правильных ответов)
+            </option>
+            <option value="7" selected="">
+              7 ступеней (14 правильных ответов)
+            </option>
+          </select>
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Язык интерфейса
+          </label>
+          <select id="uiLang" onchange="debounceGenerate()">
+            <option value="RU" selected="">
+              Русский
+            </option>
+            <option value="EN">
+              English
+            </option>
+            <option value="ES">
+              Español
+            </option>
+            <option value="FR">
+              Français
+            </option>
+            <option value="DE">
+              Deutsch
+            </option>
+            <option value="IT">
+              Italiano
+            </option>
+            <option value="PT">
+              Português
+            </option>
+            <option value="TR">
+              Türkçe
+            </option>
+          </select>
+        </div>
+      </div>
+      <h3>
+        Визуальные настройки
+      </h3>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Шрифт игры
+          </label>
+          <select id="aFont" onchange="debounceGenerate()">
+            <option value="'Jura', sans-serif" selected="">
+              Jura
+            </option>
+            <option value="'Neucha', cursive">
+              Neucha
+            </option>
+            <option value="'Montserrat', sans-serif">
+              Montserrat
+            </option>
+            <option value="'Bangers', cursive">
+              Bangers
+            </option>
+            <option value="'Russo One', sans-serif">
+              Russo One
+            </option>
+            <option value="'Caveat', cursive">
+              Caveat
+            </option>
+            <option value="'Roboto', sans-serif">
+              Roboto
+            </option>
+            <option value="'Open Sans', sans-serif">
+              Open Sans
+            </option>
+            <option value="'PT Sans', sans-serif">
+              PT Sans
+            </option>
+            <option value="'Lobster', cursive">
+              Lobster
+            </option>
+            <option value="'Pacifico', cursive">
+              Pacifico
+            </option>
+            <option value="'Amatic SC', cursive">
+              Amatic SC
+            </option>
+            <option value="'Comfortaa', sans-serif">
+              Comfortaa
+            </option>
+            <option value="'Alice', serif">
+              Alice
+            </option>
+            <option value="'Marmelad', sans-serif">
+              Marmelad
+            </option>
+            <option value="'Yanone Kaffeesatz', sans-serif">
+              Yanone Kaffeesatz
+            </option>
+            <option value="'Philosopher', sans-serif">
+              Philosopher
+            </option>
+          </select>
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Цвет Текста
+          </label>
+          <input type="color" id="aColor" value="#39ff14" onchange="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Цвет Неона (элементов)
+          </label>
+          <input type="color" id="neonColor" value="#39ff14" onchange="debounceGenerate()" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Цвет Рамки Панели
+          </label>
+          <input type="color" id="panelGlowColor" value="#39ff14" onchange="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Цвет Свечения Картинки
+          </label>
+          <input type="color" id="imageGlowColor" value="#39ff14" onchange="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Цвет слова "Эволюция!"
+          </label>
+          <input type="color" id="evoAlertColor" value="#39ff14" onchange="debounceGenerate()" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Размер Вопроса (px)
+          </label>
+          <input type="number" id="qSize" value="20" min="14" max="60" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Размер Ответов (px)
+          </label>
+          <input type="number" id="aSize" value="14" min="10" max="40" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Размер Названия Ступени (px)
+          </label>
+          <input type="number" id="stageTitleSize" value="22" min="12" max="48" oninput="debounceGenerate()" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Размер картинки (%):
+            <span id="imgScaleVal">            98
+</span>
+            %
+          </label>
+          <input type="range" id="imgScale" min="30" max="100" value="98" oninput="document.getElementById('imgScaleVal').innerText = this.value; liveUpdateScale(this.value)" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label class="checkbox-label" style="margin-top: 5px;">
+            <input type="checkbox" id="useSound" checked="" onchange="debounceGenerate()" />
+            Звуки (Вкл)
+          </label>
+        </div>
+        <div class="form-group flex-col">
+          <label class="checkbox-label" style="margin-top: 5px;">
+            <input type="checkbox" id="useDayNight" onchange="debounceGenerate()" />
+            Эффект день/ночь
+          </label>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label class="checkbox-label" style="margin-top: 5px;">
+            <input type="checkbox" id="pulseImage" onchange="debounceGenerate()" />
+            Пульсация картинки слева
+          </label>
+        </div>
+      </div>
+      <h3>
+        Настройки стартового экрана
+      </h3>
+      <div class="flex-row">
+        <div class="form-group flex-col" style="flex: 2;">
+          <label>
+            Заголовок стартового экрана
+          </label>
+          <input type="text" id="startTitle" value="READY FOR EVOLUTION?" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col" style="flex: 1;">
+          <label>
+            Размер Заголовка (px)
+          </label>
+          <input type="number" id="startTitleSize" value="50" min="20" max="100" oninput="debounceGenerate()" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          Текст кнопки Старт
+        </label>
+        <input type="text" id="startBtnText" value="START EVOLUTION" oninput="debounceGenerate()" />
+      </div>
+      <h3>
+        Настройки переходов и алертов
+      </h3>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Заголовок окна эволюции
+          </label>
+          <input type="text" id="evoAlertTitle" value="ЭВОЛЮЦИЯ!" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Текст перехода на след. этап
+          </label>
+          <input type="text" id="evoAlertText" value="Вы перешли на новую ступень!" oninput="debounceGenerate()" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Текст на сфере эволюции
+          </label>
+          <input type="text" id="dnaLabelText" value="Начать эволюцию" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Текст под картинкой ступени
+          </label>
+          <input type="text" id="progressLabelText" value="До следующей ступени" oninput="debounceGenerate()" />
+        </div>
+      </div>
+      <h3>
+        Картинки ступеней эволюции
+      </h3>
+      <div id="stagesContainer">
+        <!-- Stage 1 -->
+        <div class="form-group stage-group" id="group-stage1">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">
+              Ступень 1 (Название / Картинка)
+            </label>
+            <button class="delete-stage-btn" onclick="removeStage(1)" title="Удалить ступень">
+              ✕
+            </button>
+          </div>
+          <div class="flex-row">
+            <input type="text" id="stageName1" value="бактерия" placeholder="Название ступени" style="flex:1;" oninput="debounceGenerate()" />
+            <div class="input-with-button" style="flex:2;">
+              <input type="text" id="stageImg1" value="https://i.postimg.cc/sD9sWCV9/3.png" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('stageImg1-file').click()">
+                📂
+              </button>
+            </div>
+          </div>
+          <input type="file" id="stageImg1-file" accept="image/*" style="display:none" data-target="stageImg1" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+        <!-- Stage 2 -->
+        <div class="form-group stage-group" id="group-stage2">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">
+              Ступень 2 (Название / Картинка)
+            </label>
+            <button class="delete-stage-btn" onclick="removeStage(2)" title="Удалить ступень">
+              ✕
+            </button>
+          </div>
+          <div class="flex-row">
+            <input type="text" id="stageName2" value="многоклеточные" placeholder="Название ступени" style="flex:1;" oninput="debounceGenerate()" />
+            <div class="input-with-button" style="flex:2;">
+              <input type="text" id="stageImg2" value="https://i.postimg.cc/TYqfbvRb/4.png" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('stageImg2-file').click()">
+                📂
+              </button>
+            </div>
+          </div>
+          <input type="file" id="stageImg2-file" accept="image/*" style="display:none" data-target="stageImg2" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+        <!-- Stage 3 -->
+        <div class="form-group stage-group" id="group-stage3">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">
+              Ступень 3 (Название / Картинка)
+            </label>
+            <button class="delete-stage-btn" onclick="removeStage(3)" title="Удалить ступень">
+              ✕
+            </button>
+          </div>
+          <div class="flex-row">
+            <input type="text" id="stageName3" value="рыбы" placeholder="Название ступени" style="flex:1;" oninput="debounceGenerate()" />
+            <div class="input-with-button" style="flex:2;">
+              <input type="text" id="stageImg3" value="https://i.postimg.cc/yYXsRCVc/5.png" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('stageImg3-file').click()">
+                📂
+              </button>
+            </div>
+          </div>
+          <input type="file" id="stageImg3-file" accept="image/*" style="display:none" data-target="stageImg3" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+        <!-- Stage 4 -->
+        <div class="form-group stage-group" id="group-stage4">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">
+              Ступень 4 (Название / Картинка)
+            </label>
+            <button class="delete-stage-btn" onclick="removeStage(4)" title="Удалить ступень">
+              ✕
+            </button>
+          </div>
+          <div class="flex-row">
+            <input type="text" id="stageName4" value="первые земноводные" placeholder="Название ступени" style="flex:1;" oninput="debounceGenerate()" />
+            <div class="input-with-button" style="flex:2;">
+              <input type="text" id="stageImg4" value="https://i.postimg.cc/FsgNSX9c/6.png" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('stageImg4-file').click()">
+                📂
+              </button>
+            </div>
+          </div>
+          <input type="file" id="stageImg4-file" accept="image/*" style="display:none" data-target="stageImg4" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+        <!-- Stage 5 -->
+        <div class="form-group stage-group" id="group-stage5">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">
+              Ступень 5 (Название / Картинка)
+            </label>
+            <button class="delete-stage-btn" onclick="removeStage(5)" title="Удалить ступень">
+              ✕
+            </button>
+          </div>
+          <div class="flex-row">
+            <input type="text" id="stageName5" value="рептилии" placeholder="Название ступени" style="flex:1;" oninput="debounceGenerate()" />
+            <div class="input-with-button" style="flex:2;">
+              <input type="text" id="stageImg5" value="https://i.postimg.cc/ZKF4NzTd/7.png" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('stageImg5-file').click()">
+                📂
+              </button>
+            </div>
+          </div>
+          <input type="file" id="stageImg5-file" accept="image/*" style="display:none" data-target="stageImg5" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+        <!-- Stage 6 -->
+        <div class="form-group stage-group" id="group-stage6">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">
+              Ступень 6 (Название / Картинка)
+            </label>
+            <button class="delete-stage-btn" onclick="removeStage(6)" title="Удалить ступень">
+              ✕
+            </button>
+          </div>
+          <div class="flex-row">
+            <input type="text" id="stageName6" value="еще какие то животные" placeholder="Название ступени" style="flex:1;" oninput="debounceGenerate()" />
+            <div class="input-with-button" style="flex:2;">
+              <input type="text" id="stageImg6" value="https://i.postimg.cc/qMX4KHk8/8.png" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('stageImg6-file').click()">
+                📂
+              </button>
+            </div>
+          </div>
+          <input type="file" id="stageImg6-file" accept="image/*" style="display:none" data-target="stageImg6" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+        <!-- Stage 7 -->
+        <div class="form-group stage-group" id="group-stage7">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">
+              Ступень 7 (Название / Картинка)
+            </label>
+            <button class="delete-stage-btn" onclick="removeStage(7)" title="Удалить ступень">
+              ✕
+            </button>
+          </div>
+          <div class="flex-row">
+            <input type="text" id="stageName7" value="динозавры" placeholder="Название ступени" style="flex:1;" oninput="debounceGenerate()" />
+            <div class="input-with-button" style="flex:2;">
+              <input type="text" id="stageImg7" value="https://i.postimg.cc/ncYpmfHK/9.png" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('stageImg7-file').click()">
+                📂
+              </button>
+            </div>
+          </div>
+          <input type="file" id="stageImg7-file" accept="image/*" style="display:none" data-target="stageImg7" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+      </div>
+      <h3>
+        Другие картинки
+      </h3>
+      <div class="form-group">
+        <label>
+          Иконка / картинка сферы эволюции
+        </label>
+        <div class="input-with-button">
+          <input type="text" id="dnaImg" value="🧬" oninput="debounceGenerate()" />
+          <button class="upload-btn" onclick="document.getElementById('dnaImg-file').click()">
+            📂
+          </button>
+        </div>
+        <input type="file" id="dnaImg-file" accept="image/*" style="display:none" data-target="dnaImg" data-limit="2097152" onchange="handleImageUpload(event)" />
+        <div class="help-text">
+          Эмодзи (напр. 🧬) или ссылка / файл картинки
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          Фон игры
+        </label>
+        <div class="input-with-button">
+          <input type="text" id="bgImg" value="https://i.postimg.cc/66fmLWvR/226da0a8ac37079ffaf178224b37b831-d4c68ac7-4be3-4ece-b920-caac3b49d392.jpg" oninput="debounceGenerate()" />
+          <button class="upload-btn" onclick="document.getElementById('bgImg-file').click()" title="Загрузить файл">
+            📂
+          </button>
+        </div>
+        <input type="file" id="bgImg-file" accept="image/*" style="display:none;" data-target="bgImg" data-limit="5242880" onchange="handleImageUpload(event)" />
+        <div class="help-text">
+          Ссылка или файл (до 5 МБ). Оставьте пустым для черного фона.
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          Иконка жизни / Сердечко
+        </label>
+        <div class="input-with-button">
+          <input type="text" id="heartImg" value="https://i.postimg.cc/sD9sWCV9/3.png" oninput="debounceGenerate()" />
+          <button class="upload-btn" onclick="document.getElementById('heartImg-file').click()">
+            📂
+          </button>
+        </div>
+        <input type="file" id="heartImg-file" accept="image/*" style="display:none" data-target="heartImg" data-limit="2097152" onchange="handleImageUpload(event)" />
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Картинка при ПОБЕДЕ (опционально)
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="winImg" value="" placeholder="По умолчанию: последняя ступень" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('winImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="winImg-file" accept="image/*" style="display:none" data-target="winImg" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Картинка при ПОРАЖЕНИИ (опционально)
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="loseImg" value="" placeholder="Пусто или ссылка" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('loseImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="loseImg-file" accept="image/*" style="display:none" data-target="loseImg" data-limit="2097152" onchange="handleImageUpload(event)" />
+        </div>
+      </div>
+      <h3>
+        Логика Игры
+      </h3>
+      <div class="flex-row" style="align-items: center;">
+        <div class="form-group flex-col" style="flex: 0.8;">
+          <label>
+            Жизни (ошибки)
+          </label>
+          <input type="number" id="maxErrors" value="3" min="1" max="10" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label class="checkbox-label" style="margin-top: 10px; font-size:10px; padding:10px 10px;">
+            <input type="checkbox" id="useTimer" onchange="debounceGenerate()" />
+            Таймер
+          </label>
+        </div>
+        <div class="form-group flex-col" style="flex: 0.8;">
+          <label>
+            Время (сек)
+          </label>
+          <input type="number" id="timerSeconds" value="15" min="3" max="60" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label class="checkbox-label" style="margin-top: 10px; font-size:10px; padding:10px 10px;">
+            <input type="checkbox" id="randomizeQuestions" checked="" onchange="debounceGenerate()" />
+            Случайные вопросы
+          </label>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Победа
+          </label>
+          <input type="text" id="winMsg" value="Вы достигли вершины эволюции!" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Поражение
+          </label>
+          <input type="text" id="loseMsg" value="Эволюция прервалась!" oninput="debounceGenerate()" />
+        </div>
+      </div>
+      <h3>
+        Вопросы и Ответы
+      </h3>
+      <div class="flex-row">
+        <div class="form-group flex-col" style="flex: 1.2;">
+          <label>
+            Вопросы
+          </label>
+          <textarea id="qData" rows="8" oninput="debounceGenerate()">
+            Какого цвета небо в ясный день?
+Сколько будет 2 + 2?
+Какое животное говорит "мяу"?
+Соедини страны со столицами:
+Выберите съедобные фрукты:
+How называется столица России?
+Какой океан самый большой на Земле?
+Сколько месяцев в году?
+Какая буква идет после А в русском алфавите?
+Соедини с цветом:
+Выберите четные числа:
+Как называется наша галактика?
+В каком месяце начинается Новый год?
+Какая планета третья от Солнца?
+          </textarea>
+        </div>
+        <div class="form-group flex-col" style="flex: 1.5;">
+          <label>
+            Ответы
+          </label>
+          <textarea id="aData" rows="8" oninput="debounceGenerate()">
+            голубого|зеленого|красного
+4|3|5
+кошка|собака|корова
+Россия:Москва | Франция:Париж
++яблоко | +банан | -камень
+Москва
+Тихий|Атлантический|Индийский
+12|10|11
+Б|В|Г
+трава:зеленый | небо:синий
++2 | +4 | -3
+Млечный Путь
+Январь|Декабрь|Февраль
+Земля|Марс|Венера
+          </textarea>
+          <div class="help-text" style="font-size:10px;">
+            💡
+            <b>            Тип задания определяется автоматически по ответу:
+</b>
+            <br />
+            • 1 вариант (без черты |) ➔
+            <b>            Вписать слово
+</b>
+            <br />
+            • Варианты с
+            <b>            +
+</b>
+            и
+            <b>            -
+</b>
+            (напр. +A|-B) ➔
+            <b>            Множественный выбор
+</b>
+            <br />
+            • Варианты с двоеточием (напр. A:B) ➔
+            <b>            Сопоставление
+</b>
+            <br />
+            • Иначе (напр. A|B|C) ➔
+            <b>            Квиз (1 правильный)
+</b>
+          </div>
+        </div>
+      </div>
+      <div class="flex-row" style="margin-top:20px; gap:10px;">
+        <button class="gen-btn" onclick="saveProject()" style="flex:1; background: rgba(10, 30, 15, 0.6); color: #39ff14; border: 1px solid rgba(57,255,20,0.3); font-size:13px; padding:12px;">
+          Сохранить проект
+        </button>
+        <button class="gen-btn" onclick="document.getElementById('projectFile').click()" style="flex:1; background: rgba(10, 30, 15, 0.6); color: #39ff14; border: 1px solid rgba(57,255,20,0.3); font-size:13px; padding:12px;">
+          Загрузить проект
+        </button>
+      </div>
+      <div class="flex-row" style="margin-top:10px; gap:10px;">
+        <button class="gen-btn" id="downloadHtmlBtn" onclick="downloadHtmlFile()" style="flex:1; background: #2e7d32; color: #fff; font-size:13px; padding:12px; box-shadow:none;">
+          Скачать HTML файл
+        </button>
+        <button class="gen-btn" id="copyIframeBtn" onclick="copyIframeCode()" style="flex:1; background: linear-gradient(135deg, #225926, #39ff14); color: #000; font-size:13px; padding:12px;">
+          Скопировать iframe
+        </button>
+      </div>
+      <input type="file" id="projectFile" accept=".json" style="display:none;" onchange="loadProject(event)" />
+<button id="reset-content" type="button">Reset content / Сбросить</button><p id="validation" role="status" aria-live="polite"></p><p class="export-note">The iframe includes the complete game, images and fonts. Embed custom image URLs or upload files before export. Your host must allow srcdoc and scripts.</p>
+      <textarea aria-label="Iframe embed code" id="generated-code" readonly="" placeholder="Ваш код появится здесь...">
+      </textarea>
+    </div>
+    <div class="preview-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h2 style="color: #fff; margin:0; font-size: 20px;">
+          Предпросмотр
+        </h2>
+        <button class="gen-btn" onclick="openNewWindow()" style="background: rgba(57,255,20,0.2); color: #39ff14; border: 1px solid #39ff14; font-size: 11px; padding: 6px 12px; box-shadow: none;">
+          🔗 Открыть в новом окне
+        </button>
+      </div>
+      <div class="preview-tools"><button onclick="generateCode(true)">↻ Restart preview</button><button onclick="document.getElementById('previewFrame').requestFullscreen()">Fullscreen ⛶</button></div><iframe title="Evolution game live preview" id="previewFrame" frameborder="0" allow="autoplay; fullscreen" allowfullscreen>
+      </iframe>
+    </div>
+</main><script src="assets/bundle.js"></script><script src="js/game-template.js"></script><script src="js/original-editor.js"></script><script src="js/app.js"></script></body></html>

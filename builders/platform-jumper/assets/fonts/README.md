@@ -1,0 +1,1 @@
+Font data sourced from https://github.com/google/fonts/tree/main/ofl on 2026-09-26. Each font is provided under its accompanying SIL Open Font License. fonts.js contains original font bytes as Data URLs. Only the selected font is embedded in a game export. No font requests are made by the game.

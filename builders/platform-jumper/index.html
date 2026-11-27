@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Platform Jumper · Inky Paws Game Builders</title>
+  <link rel="stylesheet" href="css/builder.css">
+  <script defer src="js/project.js"></script>
+  <script defer src="js/media.js"></script>
+  <script defer src="js/game-styles.js"></script>
+  <script defer src="js/game-runtime.js"></script>
+  <script defer src="assets/fonts/fonts.js"></script>
+  <script defer src="js/export.js"></script>
+  <script defer src="js/editor.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">✦</span><span>Inky Paws<small>GAME BUILDERS</small></span></a>
+    <div class="project-heading"><span class="eyebrow">BUILDER 04</span><h1>Platform Jumper</h1></div>
+    <a class="gallery-link" href="../../index.html">← All Game Builders</a>
+    <div class="file-actions"><button id="save-project">Save project</button><button id="load-project">Load project</button><input id="project-file" type="file" accept=".json,application/json" hidden></div>
+  </header>
+  <main class="workspace">
+    <section class="editor" aria-label="Platform Jumper editor">
+      <nav class="tabs" aria-label="Editor sections"><button data-tab="questions" class="active" aria-pressed="true">Questions <span id="question-count">3</span></button><button data-tab="media" aria-pressed="false">Images & audio</button><button data-tab="settings" aria-pressed="false">Game settings</button></nav>
+      <div class="editor-body">
+        <section id="panel-questions"><span class="eyebrow">ONE QUESTION. ONE LEAP.</span><h2>A little higher, one answer at a time.</h2><p class="muted">Create a platform adventure with 2–6 choices per question. Wrong answers retry the current challenge; choose Endless or Lives in Game settings.</p><div class="question-toolbar"><button id="add-question">+ Add Question</button></div><div id="question-cards"></div></section>
+        <section id="panel-media" hidden><h2>Make the journey yours</h2><p class="muted">Upload images, animated GIFs, and audio to include them in your game. Web URLs remain linked. Without uploads, the game uses a built-in character, scenery, platforms, and sound effects.</p><div id="media-fields"></div></section>
+        <section id="panel-settings" hidden><h2>Set the pace</h2><div id="settings-fields"></div></section>
+      </div>
+      <footer class="editor-footer"><span id="project-state">Ready to edit</span><span>Save JSON to keep your editable project</span></footer>
+    </section>
+    <section class="preview-panel" aria-label="Game preview">
+      <div class="preview-heading"><div><span class="eyebrow">TRY IT AS YOU BUILD</span><h2>Live preview</h2></div><div class="preview-tools"><button id="restart-preview" class="primary">PREVIEW GAME</button><button id="popout">Pop out ↗</button><button id="fullscreen">Fullscreen ⛶</button></div></div>
+      <div class="preview-options"><label>Preview size <select id="preview-size"><option value="desktop">Desktop</option><option value="phone">Phone</option></select></label><span id="preview-state">Edits restart the game</span></div>
+      <div id="preview-shell" class="preview-shell"><iframe id="preview-frame" title="Platform Jumper live preview" sandbox="allow-scripts" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
+      <div id="validation" class="validation" hidden></div>
+      <div class="export-box"><div><h2>A game to take with you</h2><p>Uploaded images and audio travel with the finished game.</p></div><button id="download-game" class="primary">Download HTML ↓</button></div>
+      <section class="hosted-embed" aria-labelledby="embed-heading"><h2 id="embed-heading">Embed your hosted game</h2><ol><li>Download the game HTML above.</li><li>Upload that HTML to your GitHub Pages site, for example in a <code>games/</code> folder.</li><li>Paste its public HTTPS URL below and copy the iframe into Genially.</li></ol><label class="field">Published game HTML URL<input id="hosted-url" type="url" placeholder="https://your-site.example/games/my-game.html" autocomplete="off"></label><p class="muted">Use the finished game URL, not the builder. After edits, upload the latest HTML to that URL. Copying does not publish or upload your game.</p><button id="copy-iframe">Copy iframe</button><details id="embed-details"><summary>View iframe code</summary><textarea id="embed-code" readonly aria-label="Game iframe code" spellcheck="false"></textarea></details></section>
+    </section>
+  </main>
+  <div id="status" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>Enable JavaScript to use this builder.</noscript>
+</body>
+</html>

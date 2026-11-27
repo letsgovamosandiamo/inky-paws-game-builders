@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Spiderman Game Editor - ELT Workshop
+    </title>
+    <style>
+      @import url(&#39;https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&amp;display=swap&#39;);
+        body { font-family: &#39;Poppins&#39;, sans-serif; background-color: #1a1a2e; color: #e0e0e0; display: flex; padding: 20px; gap: 30px; height: 100vh; margin: 0; box-sizing: border-box; overflow: hidden; }
+        .editor-panel, .preview-panel { background-color: #16213e; padding: 25px; border-radius: 15px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .editor-panel { width: 45%; display: flex; flex-direction: column; overflow-y: auto; }
+        .editor-panel::-webkit-scrollbar { width: 6px; }
+        .editor-panel::-webkit-scrollbar-thumb { background: #535c91; border-radius: 3px; }
+        .preview-panel { width: 55%; display: flex; flex-direction: column; position: relative; padding-bottom: 40px;}
+
+        h1, h2 { color: #e50914; font-weight: 700; letter-spacing: 1px; font-size: 28px; margin-top: 0; text-align: center; }
+
+        /* Tab Styles */
+        .tabs-header { display: flex; gap: 5px; margin-bottom: 15px; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 10px; }
+        .tab-btn { flex: 1; background: transparent; border: none; color: #8e8eaf; padding: 8px 5px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 600; text-transform: uppercase; transition: 0.2s; text-align: center; }
+        .tab-btn.active { background: #e50914; color: #fff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        h3 { color: #a1c4fd; font-size: 16px; margin-bottom: 10px; border-bottom: 1px solid #535c91; padding-bottom: 5px; margin-top: 25px;}
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 13px; color: #b3b3b3;}
+        .label-with-btn { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        input[type=&#34;text&#34;], input[type=&#34;url&#34;], input[type=&#34;number&#34;], select, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #535c91; background-color: #0f3460; color: #fff; box-sizing: border-box; font-family: &#39;Poppins&#39;, sans-serif; font-size: 13px; }
+        input[type=&#34;color&#34;] { padding: 0; border: none; width: 100%; height: 36px; border-radius: 8px; cursor: pointer; background: transparent; }
+        input[type=&#34;range&#34;] { width: 100%; accent-color: #e50914; cursor: pointer; }
+        textarea { resize: vertical; min-height: 100px; white-space: pre; overflow-wrap: normal; overflow-x: auto;}
+
+        .flex-row { display: flex; gap: 15px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+        .flex-col { flex: 1; min-width: 120px; }
+        .color-group { display: flex; align-items: center; background: #0f3460; padding: 5px 12px; border-radius: 8px; border: 1px solid #535c91; gap: 10px; flex: 1; justify-content: center;}
+
+        /* Theme Grid */
+        .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+        .theme-card { background: #0f3460; border: 2px solid #535c91; border-radius: 10px; padding: 5px; cursor: pointer; text-align: center; transition: 0.2s; position: relative; overflow: hidden; }
+        .theme-card img { width: 100%; height: 60px; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 5px; }
+        .theme-card span { font-size: 11px; font-weight: 600; color: #b3b3b3; }
+        .theme-card.active { border-color: #e50914; background: rgba(229, 9, 20, 0.1); }
+        .theme-card.active span { color: #e50914; }
+
+        .emoji-grid { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+        .emoji-btn { background: #0f3460; border: 2px solid #535c91; border-radius: 8px; width: 40px; height: 40px; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .emoji-btn:hover { background: #e50914; border-color: #fff; transform: scale(1.1); }
+
+        .checkbox-label { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; text-transform: none; color: #fff;}
+        .checkbox-label input { width: 18px; height: 18px; cursor: pointer; accent-color: #e50914;}
+
+        .upload-btn {
+            padding: 4px 10px; font-size: 11px; font-weight: 500;
+            background: #0f3460; border: 1px solid #535c91; color: #a1c4fd;
+            border-radius: 5px; cursor: pointer;
+        }
+        .upload-btn:hover { background: #535c91; }
+
+        #previewFrame { width: 100%; flex: 1; border: 2px solid #535c91; border-radius: 10px; background-color: #000; }
+        button { background: #e50914; color: #fff; padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; transition: 0.2s; letter-spacing: 1px;}
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(229, 9, 20, 0.6); }
+
+        #generated-code { height: 100px; margin-top: 10px; color: #a7d129; font-family: monospace; font-size: 11px;}
+        .copyright { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+        .val-display { display: inline-block; background: #535c91; padding: 2px 8px; border-radius: 5px; font-size: 11px; margin-left: 10px; color: #fff;}
+    </style>
+  </head>
+  <body>
+    <div class="editor-panel">
+      <h1>
+        Spiderman Editor
+      </h1>
+      <!-- Tab Navigation -->
+      <div class="tabs-header">
+        <button class="tab-btn active" onclick="switchTab(&#39;tab-main&#39;, this)">
+          Настройки
+        </button>
+        <button class="tab-btn" onclick="switchTab(&#39;tab-graphics&#39;, this)">
+          Графика и Темы
+        </button>
+        <button class="tab-btn" onclick="switchTab(&#39;tab-task-window&#39;, this)">
+          Окно заданий
+        </button>
+        <button class="tab-btn" onclick="switchTab(&#39;tab-questions&#39;, this)">
+          Задания
+        </button>
+      </div>
+      <!-- TAB 1: Main Settings -->
+      <div id="tab-main" class="tab-content active">
+        <h3>
+          Основные настройки
+        </h3>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <label>
+              Язык интерфейса
+            </label>
+            <select id="uiLang" onchange="debounceGenerate()">
+              <option value="EN">
+                English
+              </option>
+              <option value="RU">
+                Русский
+              </option>
+              <option value="ES">
+                Español
+              </option>
+              <option value="FR">
+                Français
+              </option>
+              <option value="DE">
+                Deutsch
+              </option>
+              <option value="IT">
+                Italiano
+              </option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>
+              Название игры (Заголовок)
+            </label>
+            <input type="text" id="gameTitle" value="SPIDER CLIMB: TENSES" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Количество жизней
+            </label>
+            <input type="number" id="livesCount" value="3" min="1" max="10" oninput="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Текст кнопки проверки (CHECK)
+            </label>
+            <input type="text" id="btnCheckText" value="CHECK" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Текст кнопки Старт (START)
+            </label>
+            <input type="text" id="btnStartText" value="START" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <h3>
+          Настройки заголовка игры
+        </h3>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Шрифт заголовка
+            </label>
+            <select id="titleFont" onchange="debounceGenerate()">
+              <option value="&#39;Poppins&#39;, sans-serif">
+                Poppins
+              </option>
+              <option value="&#39;Russo One&#39;, sans-serif">
+                Russo One
+              </option>
+              <option value="&#39;Comfortaa&#39;, sans-serif">
+                Comfortaa
+              </option>
+              <option value="&#39;Montserrat&#39;, sans-serif">
+                Montserrat
+              </option>
+              <option value="&#39;Alice&#39;, serif">
+                Alice (Сказочный книга)
+              </option>
+              <option value="&#39;Kurale&#39;, serif">
+                Kurale (Фэнтези)
+              </option>
+              <option value="&#39;Kelly Slab&#39;, cursive">
+                Kelly Slab (Готического)
+              </option>
+              <option value="&#39;Pangolin&#39;, cursive">
+                Pangolin (Школьный мел)
+              </option>
+              <option value="&#39;Press Start 2P&#39;, cursive">
+                Press Start 2P (Пиксельный)
+              </option>
+              <option value="&#39;Caveat&#39;, cursive">
+                Caveat (Рукописный)
+              </option>
+              <option value="&#39;Neucha&#39;, cursive">
+                Neucha (Игривый)
+              </option>
+              <option value="&#39;Bad Script&#39;, cursive">
+                Bad Script (Почерк)
+              </option>
+              <option value="&#39;Marck Script&#39;, cursive">
+                Marck Script (Курсив)
+              </option>
+              <option value="&#39;Lobster&#39;, cursive">
+                Lobster
+              </option>
+              <option value="&#39;Pacifico&#39;, cursive">
+                Pacifico
+              </option>
+              <option value="&#39;Rubik&#39;, sans-serif">
+                Rubik
+              </option>
+              <option value="&#39;Amatic SC&#39;, cursive">
+                Amatic SC (Сказочный узкий)
+              </option>
+              <option value="&#39;Cinzel Decorative&#39;, cursive">
+                Cinzel Decorative (Эльфийский)
+              </option>
+              <option value="&#39;Uncial Antiqua&#39;, cursive">
+                Uncial Antiqua (Средневековый)
+              </option>
+              <option value="&#39;Great Vibes&#39;, cursive">
+                Great Vibes (Каллиграфия)
+              </option>
+              <option value="&#39;Yatra One&#39;, cursive">
+                Yatra One (Бомбический)
+              </option>
+            </select>
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет заголовка
+            </label>
+            <input type="color" id="titleColor" value="#ffffff" onchange="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет фона заголовка
+            </label>
+            <input type="color" id="titleBgColor" value="#16213e" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <h3>
+          Настройки кнопки Старт
+        </h3>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Шрифт кнопки
+            </label>
+            <select id="btnFont" onchange="debounceGenerate()">
+              <option value="&#39;Poppins&#39;, sans-serif">
+                Poppins
+              </option>
+              <option value="&#39;Russo One&#39;, sans-serif">
+                Russo One
+              </option>
+              <option value="&#39;Comfortaa&#39;, sans-serif">
+                Comfortaa
+              </option>
+              <option value="&#39;Montserrat&#39;, sans-serif">
+                Montserrat
+              </option>
+              <option value="&#39;Alice&#39;, serif">
+                Alice (Сказочный книга)
+              </option>
+              <option value="&#39;Kurale&#39;, serif">
+                Kurale (Фэнтези)
+              </option>
+              <option value="&#39;Kelly Slab&#39;, cursive">
+                Kelly Slab (Готического)
+              </option>
+              <option value="&#39;Pangolin&#39;, cursive">
+                Pangolin (Школьный мел)
+              </option>
+              <option value="&#39;Press Start 2P&#39;, cursive">
+                Press Start 2P (Пиксельный)
+              </option>
+              <option value="&#39;Caveat&#39;, cursive">
+                Caveat (Рукописный)
+              </option>
+              <option value="&#39;Neucha&#39;, cursive">
+                Neucha (Игривый)
+              </option>
+              <option value="&#39;Bad Script&#39;, cursive">
+                Bad Script (Почерк)
+              </option>
+              <option value="&#39;Marck Script&#39;, cursive">
+                Marck Script (Курсив)
+              </option>
+              <option value="&#39;Lobster&#39;, cursive">
+                Lobster
+              </option>
+              <option value="&#39;Pacifico&#39;, cursive">
+                Pacifico
+              </option>
+              <option value="&#39;Rubik&#39;, sans-serif">
+                Rubik
+              </option>
+              <option value="&#39;Amatic SC&#39;, cursive">
+                Amatic SC (Сказочный узкий)
+              </option>
+              <option value="&#39;Cinzel Decorative&#39;, cursive">
+                Cinzel Decorative (Эльфийский)
+              </option>
+              <option value="&#39;Uncial Antiqua&#39;, cursive">
+                Uncial Antiqua (Средневековый)
+              </option>
+              <option value="&#39;Great Vibes&#39;, cursive">
+                Great Vibes (Каллиграфия)
+              </option>
+              <option value="&#39;Yatra One&#39;, cursive">
+                Yatra One (Бомбический)
+              </option>
+            </select>
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет фона кнопки
+            </label>
+            <input type="color" id="btnColor" value="#ffffff" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Цвет текста кнопки
+            </label>
+            <input type="color" id="btnTextColor" value="#e50914" onchange="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет при наведении
+            </label>
+            <input type="color" id="btnHoverBg" value="#f0f0f0" onchange="debounceGenerate()" />
+          </div>
+        </div>
+      </div>
+      <!-- TAB 2: Graphics and Themes -->
+      <div id="tab-graphics" class="tab-content">
+        <h3>
+          Выбор темы фона
+        </h3>
+        <div class="theme-grid">
+          <div class="theme-card active" onclick="selectTheme(&#39;night&#39;, this)">
+            <img src="https://i.postimg.cc/MTkXcVRB/fon.png" alt="Ночь" />
+            <span>            Ночь
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme(&#39;fairytale&#39;, this)">
+            <img src="https://i.postimg.cc/rm6zdxWy/44f23e72083e28c173e83ec4535cae30-4a1c3b8c-9eb3-4603-985a-e066f9078ddc.jpg" alt="Сказочный" />
+            <span>            Сказочный
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme(&#39;christmas&#39;, this)">
+            <img src="https://i.postimg.cc/RFrq3KfZ/7cfdef9bc883c3763546ad6f3e76c558-dc3ad8ae-cb76-4353-a0bb-f5cc697454fa.jpg" alt="Рождество" />
+            <span>            Рождество
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme(&#39;day&#39;, this)">
+            <img src="https://i.postimg.cc/76vbC07H/c59676c6471af18e7e6af19267c8eb1c-93749487-a595-4cb8-9af8-6866be5142f4.jpg" alt="День" />
+            <span>            День
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme(&#39;flowers&#39;, this)">
+            <img src="https://i.postimg.cc/mDxhcCM2/c6a71dc3fb1973b5dcb3202bcab68a14-be11caf4-9077-4c8e-9d99-c5bace54c74f.jpg" alt="Цветы" />
+            <span>            Цветы
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme(&#39;halloween&#39;, this)">
+            <img src="https://i.postimg.cc/bJXdGkbD/eea3c5d25d1a9b098f7aac538c5b1c34-ddbd20e4-d7cc-45d2-ab1b-c74115be0be7.jpg" alt="Хэллоуин" />
+            <span>            Хэллоуин
+</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>
+            Свой фон (Ссылка или файл)
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="imgBg" value="night" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById(&#39;file-bg&#39;).click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="file-bg" accept="image/*" style="display:none;" data-target="imgBg" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            Установите &#34;Свой фон&#34; загрузив файл или указав URL.
+          </div>
+        </div>
+        <h3>
+          Персонаж и Иконка жизни (Эмоджи)
+        </h3>
+        <div class="form-group">
+          <div class="label-with-btn">
+            <label>
+              Персонаж (Spiderman)
+            </label>
+            <button class="upload-btn" onclick="document.getElementById(&#39;file-spider&#39;).click()">
+              Загрузить
+            </button>
+          </div>
+          <input type="text" id="imgSpider" value="https://i.postimg.cc/pTsshqrs/ko-FEJna.png" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group" style="background: rgba(0,0,0,0.2); padding: 10px 15px; border-radius: 10px; margin-bottom: 15px;">
+          <label>
+            Размер Спайдермена
+            <span id="spiderSizeVal" class="val-display">            65px
+</span>
+          </label>
+          <input type="range" id="spiderSize" min="30" max="150" value="65" oninput="updateVal(&#39;spiderSize&#39;, &#39;spiderSizeVal&#39;); debounceGenerate()" />
+        </div>
+        <div class="form-group">
+          <label>
+            Символ или Эмоджи жизни
+          </label>
+          <div class="emoji-grid">
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;❤️&#39;)">
+              ❤️
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;💙&#39;)">
+              💙
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;🎃&#39;)">
+              🎃
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;❄️&#39;)">
+              ❄️
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;🎅&#39;)">
+              🎅
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;🌸&#39;)">
+              🌸
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;⭐&#39;)">
+              ⭐
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji(&#39;💎&#39;)">
+              💎
+            </div>
+          </div>
+          <input type="text" id="imgLife" value="❤️" oninput="debounceGenerate()" />
+          <div class="hint">
+            Выберите из набора или введите свой эмоджи/символ.
+          </div>
+        </div>
+      </div>
+      <!-- TAB 3: Task Window Customization -->
+      <div id="tab-task-window" class="tab-content">
+        <h3>
+          Оформление Окна заданий
+        </h3>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Цвет фона окна
+            </label>
+            <input type="color" id="boardBgColor" value="#141414" oninput="updateTaskBoardStyle(); debounceGenerate()" onchange="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Прозрачность фона (0-100)
+            </label>
+            <input type="number" id="boardOpacity" value="90" min="0" max="100" oninput="updateTaskBoardStyle(); debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Шрифт текста заданий
+            </label>
+            <select id="fontFamily" onchange="updateTaskBoardStyle(); debounceGenerate()">
+              <option value="&#39;Poppins&#39;, sans-serif">
+                Poppins
+              </option>
+              <option value="&#39;Russo One&#39;, sans-serif">
+                Russo One
+              </option>
+              <option value="&#39;Comfortaa&#39;, sans-serif">
+                Comfortaa
+              </option>
+              <option value="&#39;Montserrat&#39;, sans-serif">
+                Montserrat
+              </option>
+              <option value="&#39;Alice&#39;, serif">
+                Alice (Сказочный книга)
+              </option>
+              <option value="&#39;Kurale&#39;, serif">
+                Kurale (Фэнтези)
+              </option>
+              <option value="&#39;Kelly Slab&#39;, cursive">
+                Kelly Slab (Готического)
+              </option>
+              <option value="&#39;Pangolin&#39;, cursive">
+                Pangolin (Школьный мел)
+              </option>
+              <option value="&#39;Press Start 2P&#39;, cursive">
+                Press Start 2P (Пиксельный)
+              </option>
+              <option value="&#39;Caveat&#39;, cursive">
+                Caveat (Рукописный)
+              </option>
+              <option value="&#39;Neucha&#39;, cursive">
+                Neucha (Игривый)
+              </option>
+              <option value="&#39;Bad Script&#39;, cursive">
+                Bad Script (Почерк)
+              </option>
+              <option value="&#39;Marck Script&#39;, cursive">
+                Marck Script (Курсив)
+              </option>
+              <option value="&#39;Lobster&#39;, cursive">
+                Lobster
+              </option>
+              <option value="&#39;Pacifico&#39;, cursive">
+                Pacifico
+              </option>
+              <option value="&#39;Rubik&#39;, sans-serif">
+                Rubik
+              </option>
+              <option value="&#39;Amatic SC&#39;, cursive">
+                Amatic SC (Сказочный узкий)
+              </option>
+              <option value="&#39;Cinzel Decorative&#39;, cursive">
+                Cinzel Decorative (Эльфийский)
+              </option>
+              <option value="&#39;Uncial Antiqua&#39;, cursive">
+                Uncial Antiqua (Средневековый)
+              </option>
+              <option value="&#39;Great Vibes&#39;, cursive">
+                Great Vibes (Каллиграфия)
+              </option>
+              <option value="&#39;Yatra One&#39;, cursive">
+                Yatra One (Бомбический)
+              </option>
+            </select>
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет текста заданий
+            </label>
+            <input type="color" id="fontColor" value="#ffffff" oninput="updateTaskBoardStyle(); debounceGenerate()" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>
+            Размер шрифта:
+            <span id="fSizeLbl">            24
+</span>
+            px
+          </label>
+          <input type="range" id="fontSize" min="14" max="40" value="24" oninput="document.getElementById(&#39;fSizeLbl&#39;).innerText=this.value; updateTaskBoardStyle(); debounceGenerate()" />
+        </div>
+        <div class="flex-row" style="align-items: center; background: rgba(0,0,0,0.2); padding: 10px 15px; border-radius: 10px; margin-bottom: 15px;">
+          <div class="form-group flex-col" style="flex: 2; margin-bottom: 0;">
+            <label class="checkbox-label" style="margin: 0;">
+              <input type="checkbox" id="useBoardNeon" checked="" onchange="updateTaskBoardStyle(); debounceGenerate()" />
+              Неоновое свечение рамки окна
+            </label>
+          </div>
+          <div class="form-group flex-col" style="margin-bottom: 0;">
+            <label style="margin-bottom: 2px;">
+              Цвет Свечения
+            </label>
+            <input type="color" id="boardNeonColor" value="#cccccc" oninput="updateTaskBoardStyle(); debounceGenerate()" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <!-- JIVOY PREDPROSMOTR RAMKI (LIVE PREVIEW IN EDITOR) -->
+        <h3>
+          Живой предпросмотр рамки
+        </h3>
+        <div id="editor-board-preview" style="padding: 25px; border-radius: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; transition: 0.2s; background: rgba(20,20,20,0.9); border: 4px solid #cccccc; box-shadow: 0 0 25px #cccccc, inset 0 0 15px #cccccc;">
+          <div id="editor-question-preview" style="font-weight: bold; line-height: 1.4; color: #ffffff; font-size: 24px;">
+            Sample Question (Preview)
+          </div>
+          <div style="display: flex; gap: 10px; justify-content: center; width: 100%; flex-wrap: wrap;">
+            <button type="button" class="editor-btn-ans-preview" style="background-color: rgba(255,255,255,0.1); color: #ffffff; border: 2px solid #ccc; padding: 10px 20px; border-radius: 10px; cursor: pointer; text-transform: uppercase; font-family: &#39;Poppins&#39;, sans-serif;">
+              Option A
+            </button>
+            <button type="button" class="editor-btn-ans-preview" style="background-color: rgba(255,255,255,0.1); color: #ffffff; border: 2px solid #ccc; padding: 10px 20px; border-radius: 10px; cursor: pointer; text-transform: uppercase; font-family: &#39;Poppins&#39;, sans-serif;">
+              Option B
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- TAB 4: Questions -->
+      <div id="tab-questions" class="tab-content">
+        <h3>
+          Настройка заданий (Макс 15)
+        </h3>
+        <div class="form-group">
+          <label>
+            Тип игры
+          </label>
+          <select id="gameMode" onchange="toggleTaskInputs(); debounceGenerate()">
+            <option value="quiz">
+              Quiz (Вопросы с вариантами)
+            </option>
+            <option value="unscramble">
+              Unscramble (Собрать предложение)
+            </option>
+            <option value="fill">
+              Fill in the blank (Вписать слово)
+            </option>
+            <option value="discuss">
+              Discussion (Только предложения)
+            </option>
+          </select>
+        </div>
+        <div id="input-quiz">
+          <div class="flex-row" style="align-items: flex-start;">
+            <div class="form-group" style="flex:1;">
+              <label>
+                ВОПРОСЫ
+              </label>
+              <textarea id="qList" oninput="debounceGenerate()">
+                He ... playing now.
+They ... go to school.
+What ... your name?
+              </textarea>
+            </div>
+            <div class="form-group" style="flex:1.5;">
+              <label>
+                ОТВЕТЫ (Прав | Неправ)
+              </label>
+              <textarea id="aList" oninput="debounceGenerate()">
+                is | are | am
+don&#39;t | doesn&#39;t | isn&#39;t
+is | are | am
+              </textarea>
+            </div>
+          </div>
+        </div>
+        <div id="input-simple" style="display:none;">
+          <div class="form-group">
+            <label>
+              Предложения
+            </label>
+            <textarea id="simpleList" oninput="debounceGenerate()">
+              I am a student.
+She likes reading books.
+We went to the park yesterday.
+            </textarea>
+          </div>
+        </div>
+        <div id="input-fill" style="display:none;">
+          <div class="flex-row" style="align-items: flex-start;">
+            <div class="form-group" style="flex:1;">
+              <label>
+                ПРЕДЛОЖЕНИЯ С ПРОПУСКОМ
+              </label>
+              <textarea id="fillQList" oninput="debounceGenerate()">
+                He ___ playing now.
+They ___ go to school.
+What ___ your name?
+              </textarea>
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>
+                ПРАВИЛЬНЫЙ ОТВЕТ
+              </label>
+              <textarea id="fillAList" oninput="debounceGenerate()">
+                is
+don&#39;t
+is
+              </textarea>
+            </div>
+          </div>
+        </div>
+        <div id="input-unscramble" style="display:none;">
+          <div class="flex-row" style="align-items: flex-start;">
+            <div class="form-group" style="flex:1;">
+              <label>
+                ВОПРОСЫ / ПОДСКАЗКИ
+              </label>
+              <textarea id="unscrambleQList" oninput="debounceGenerate()">
+                Translate: Я студент
+Translate: Ей нравится читать книги
+Translate: Мы ходили в парк вчера
+              </textarea>
+            </div>
+            <div class="form-group" style="flex:1.5;">
+              <label>
+                ПРЕДЛОЖЕНИЯ ДЛЯ СБОРКИ
+              </label>
+              <textarea id="unscrambleAList" oninput="debounceGenerate()">
+                I am a student.
+She likes reading books.
+We went to the park yesterday.
+              </textarea>
+            </div>
+          </div>
+        </div>
+        <h3>
+          Финальные экраны
+        </h3>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <div class="label-with-btn">
+              <label>
+                Картинка при победе
+              </label>
+              <button class="upload-btn" onclick="document.getElementById(&#39;file-win&#39;).click()">
+                Загрузить
+              </button>
+            </div>
+            <input type="text" id="imgWin" value="https://i.postimg.cc/KzTnFfLK/pngwing-com-(1)8.png" oninput="debounceGenerate()" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>
+              Текст при победе
+            </label>
+            <input type="text" id="winText" value="Awesome! You saved the city!" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <div class="label-with-btn">
+              <label>
+                Картинка при поражении
+              </label>
+              <button class="upload-btn" onclick="document.getElementById(&#39;file-lose&#39;).click()">
+                Загрузить
+              </button>
+            </div>
+            <input type="text" id="imgLose" value="https://i.postimg.cc/26Y5b7M2/93083f64289a951284d34d32857268c5-ee427d88-0009-478d-b42d-af1c151b02e3.jpg" oninput="debounceGenerate()" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>
+              Текст при поражении
+            </label>
+            <input type="text" id="loseText" value="GAME OVER. TRY AGAIN" oninput="debounceGenerate()" />
+          </div>
+        </div>
+      </div>
+      <div class="flex-row" style="margin-top:15px; gap:10px;">
+        <button onclick="saveProject()" style="flex:1; background: linear-gradient(90deg, #a1c4fd, #c2e9fb); color: #1a1a2e;">
+          Сохранить проект
+        </button>
+        <button onclick="document.getElementById(&#39;file-project&#39;).click()" style="flex:1; background: linear-gradient(90deg, #84fab0, #8fd3f4); color: #1a1a2e;">
+          Загрузить проект
+        </button>
+      </div>
+      <div class="flex-row" style="margin-top:10px; gap:10px;">
+        <button id="downloadHtmlBtn" onclick="downloadHtmlFile()" style="flex:1;">
+          Скачать HTML файл
+        </button>
+        <button id="copyIframeBtn" onclick="copyIframeCode()" style="flex:1; background: linear-gradient(90deg, #fbc2eb, #a6c1ee); color: #1a1a2e;">
+          Скопировать iframe
+        </button>
+      </div>
+      <textarea id="generated-code" readonly="" placeholder="Здесь появится готовый код...">
+      </textarea>
+    </div>
+    <div class="preview-panel">
+      <h2>
+        Предпросмотр
+      </h2>
+      <iframe id="previewFrame" src="" frameborder="0" allow="autoplay" onload="syncPreviewState()">
+      </iframe>
+      <p class="copyright">
+        ©2026 Alina Pogudina @ELT_workshop
+      </p>
+    </div>
+    <!-- Hidden file inputs -->
+    <input type="file" id="file-spider" accept="image/*" style="display:none;" />
+    <input type="file" id="file-win" accept="image/*" style="display:none;" />
+    <input type="file" id="file-lose" accept="image/*" style="display:none;" />
+    <input type="file" id="file-project" accept=".json" style="display:none;" />
+    <input type="file" id="file-bg" accept="image/*" style="display:none;" />
+    <script>
+      const themesMap = {
+            night: &#34;https://i.postimg.cc/MTkXcVRB/fon.png&#34;,
+            fairytale: &#34;https://i.postimg.cc/rm6zdxWy/44f23e72083e28c173e83ec4535cae30-4a1c3b8c-9eb3-4603-985a-e066f9078ddc.jpg&#34;,
+            christmas: &#34;https://i.postimg.cc/RFrq3KfZ/7cfdef9bc883c3763546ad6f3e76c558-dc3ad8ae-cb76-4353-a0bb-f5cc697454fa.jpg&#34;,
+            day: &#34;https://i.postimg.cc/76vbC07H/c59676c6471af18e7e6af19267c8eb1c-93749487-a595-4cb8-9af8-6866be5142f4.jpg&#34;,
+            flowers: &#34;https://i.postimg.cc/mDxhcCM2/c6a71dc3fb1973b5dcb3202bcab68a14-be11caf4-9077-4c8e-9d99-c5bace54c74f.jpg&#34;,
+            halloween: &#34;https://i.postimg.cc/bJXdGkbD/eea3c5d25d1a9b098f7aac538c5b1c34-ddbd20e4-d7cc-45d2-ab1b-c74115be0be7.jpg&#34;
+        };
+
+        function switchTab(tabId, el) {
+            document.querySelectorAll(&#39;.tab-content&#39;).forEach(tab =&gt; tab.classList.remove(&#39;active&#39;));
+            document.querySelectorAll(&#39;.tab-btn&#39;).forEach(btn =&gt; btn.classList.remove(&#39;active&#39;));
+            document.getElementById(tabId).classList.add(&#39;active&#39;);
+            el.classList.add(&#39;active&#39;);
+            syncPreviewState();
+        }
+
+        function updateTaskBoardStyle() {
+            try {
+                const bgColor = document.getElementById(&#39;boardBgColor&#39;).value;
+                const opacity = parseFloat(document.getElementById(&#39;boardOpacity&#39;).value) / 100 || 0.9;
+                const rgb = hexToRgb(bgColor);
+                const bgString = &#39;rgba(&#39; + rgb.r + &#39;, &#39; + rgb.g + &#39;, &#39; + rgb.b + &#39;, &#39; + opacity + &#39;)&#39;;
+
+                const fontFamily = document.getElementById(&#39;fontFamily&#39;).value;
+                const fontColor = document.getElementById(&#39;fontColor&#39;).value;
+                const fontSize = document.getElementById(&#39;fontSize&#39;).value + &#39;px&#39;;
+
+                const useNeon = document.getElementById(&#39;useBoardNeon&#39;).checked;
+                const neonColor = document.getElementById(&#39;boardNeonColor&#39;).value;
+
+                // 1. Update Left Panel Live Preview Box
+                const leftBoard = document.getElementById(&#39;editor-board-preview&#39;);
+                if (leftBoard) {
+                    leftBoard.style.setProperty(&#39;background&#39;, bgString, &#39;important&#39;);
+                    leftBoard.style.setProperty(&#39;font-family&#39;, fontFamily, &#39;important&#39;);
+                    if (useNeon) {
+                        leftBoard.style.setProperty(&#39;border&#39;, &#39;4px solid &#39; + neonColor, &#39;important&#39;);
+                        leftBoard.style.setProperty(&#39;box-shadow&#39;, &#39;0 0 25px &#39; + neonColor + &#39;, inset 0 0 15px &#39; + neonColor, &#39;important&#39;);
+                    } else {
+                        leftBoard.style.setProperty(&#39;border&#39;, &#39;4px solid #ccc&#39;, &#39;important&#39;);
+                        leftBoard.style.setProperty(&#39;box-shadow&#39;, &#39;0 0 25px rgba(204, 204, 204, 0.6), inset 0 0 15px rgba(204, 204, 204, 0.4)&#39;, &#39;important&#39;);
+                    }
+                }
+                const leftQuestion = document.getElementById(&#39;editor-question-preview&#39;);
+                if (leftQuestion) {
+                    leftQuestion.style.setProperty(&#39;font-family&#39;, fontFamily, &#39;important&#39;);
+                    leftQuestion.style.setProperty(&#39;font-size&#39;, fontSize, &#39;important&#39;);
+                    leftQuestion.style.setProperty(&#39;color&#39;, fontColor, &#39;important&#39;);
+                }
+                document.querySelectorAll(&#39;.editor-btn-ans-preview&#39;).forEach(btn =&gt; {
+                    btn.style.setProperty(&#39;font-family&#39;, fontFamily, &#39;important&#39;);
+                    btn.style.setProperty(&#39;font-size&#39;, &#39;calc(&#39; + fontSize + &#39; * 0.85)&#39;, &#39;important&#39;);
+                });
+
+                // 2. Update Right Iframe Preview
+                const iframe = document.getElementById(&#39;previewFrame&#39;);
+                if (!iframe || !iframe.contentWindow || !iframe.contentWindow.document) return;
+                const doc = iframe.contentWindow.document;
+
+                const board = doc.getElementById(&#39;board-task&#39;);
+                if (board) {
+                    board.style.setProperty(&#39;background&#39;, bgString, &#39;important&#39;);
+                    board.style.setProperty(&#39;font-family&#39;, fontFamily, &#39;important&#39;);
+
+                    if (useNeon) {
+                        board.style.setProperty(&#39;border&#39;, &#39;4px solid &#39; + neonColor, &#39;important&#39;);
+                        board.style.setProperty(&#39;box-shadow&#39;, &#39;0 0 25px &#39; + neonColor + &#39;, inset 0 0 15px &#39; + neonColor, &#39;important&#39;);
+                    } else {
+                        board.style.setProperty(&#39;border&#39;, &#39;4px solid #ccc&#39;, &#39;important&#39;);
+                        board.style.setProperty(&#39;box-shadow&#39;, &#39;0 0 25px rgba(204, 204, 204, 0.6), inset 0 0 15px rgba(204, 204, 204, 0.4)&#39;, &#39;important&#39;);
+                    }
+                }
+
+                const question = doc.getElementById(&#39;lbl-question&#39;);
+                if (question) {
+                    question.style.setProperty(&#39;font-family&#39;, fontFamily, &#39;important&#39;);
+                    question.style.setProperty(&#39;font-size&#39;, fontSize, &#39;important&#39;);
+                    question.style.setProperty(&#39;color&#39;, fontColor, &#39;important&#39;);
+                }
+
+                doc.querySelectorAll(&#39;.elt-btn-ans&#39;).forEach(btn =&gt; {
+                    btn.style.setProperty(&#39;font-family&#39;, fontFamily, &#39;important&#39;);
+                    btn.style.setProperty(&#39;font-size&#39;, &#39;calc(&#39; + fontSize + &#39; * 0.85)&#39;, &#39;important&#39;);
+                });
+            } catch (e) {
+                console.log(&#34;Style update error:&#34;, e);
+            }
+        }
+
+        function setLifeEmoji(emoji) {
+            document.getElementById(&#39;imgLife&#39;).value = emoji;
+            debounceGenerate();
+        }
+
+        function syncPreviewState() {
+            try {
+                updateTaskBoardStyle();
+            } catch (err) {
+                console.log(&#34;Preview sync notice:&#34;, err);
+            }
+        }
+
+        function selectTheme(themeName, el) {
+            document.querySelectorAll(&#39;.theme-card&#39;).forEach(card =&gt; card.classList.remove(&#39;active&#39;));
+            el.classList.add(&#39;active&#39;);
+            document.getElementById(&#39;imgBg&#39;).value = themeName;
+            debounceGenerate();
+        }
+
+        function fileToBase64(file, callback, targetId) {
+            const reader = new FileReader();
+            reader.onload = (e) =&gt; {
+                const img = new Image();
+                img.onload = () =&gt; {
+                    const canvas = document.createElement(&#39;canvas&#39;);
+                    let maxDim = 400;
+                    if (targetId === &#39;imgBg&#39;) maxDim = 1024;
+                    if (targetId === &#39;imgSpider&#39;) maxDim = 250;
+
+                    let width = img.width;
+                    let height = img.height;
+                    if (width &gt; height) {
+                        if (width &gt; maxDim) {
+                            height *= maxDim / width;
+                            width = maxDim;
+                        }
+                    } else {
+                        if (height &gt; maxDim) {
+                            width *= maxDim / height;
+                            height = maxDim;
+                        }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext(&#39;2d&#39;);
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const base64 = canvas.toDataURL(file.type || &#39;image/png&#39;, 0.8);
+                    callback(base64);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            const targetId = event.target.dataset.target;
+            if (file) {
+                fileToBase64(file, (base64) =&gt; {
+                    document.getElementById(targetId).value = base64;
+                    document.querySelectorAll(&#39;.theme-card&#39;).forEach(card =&gt; card.classList.remove(&#39;active&#39;));
+                    debounceGenerate();
+                }, targetId);
+            }
+        }
+
+        function setupImageUpload(inputId, targetId) {
+            document.getElementById(inputId).addEventListener(&#39;change&#39;, (event) =&gt; {
+                const file = event.target.files[0];
+                if (file) {
+                    fileToBase64(file, (base64) =&gt; {
+                        document.getElementById(targetId).value = base64;
+                        debounceGenerate();
+                    }, targetId);
+                }
+            });
+        }
+
+        setupImageUpload(&#39;file-spider&#39;, &#39;imgSpider&#39;);
+        setupImageUpload(&#39;file-win&#39;, &#39;imgWin&#39;);
+        setupImageUpload(&#39;file-lose&#39;, &#39;imgLose&#39;);
+
+        document.getElementById(&#39;file-project&#39;).addEventListener(&#39;change&#39;, (event) =&gt; {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) =&gt; {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.uiLang !== undefined) document.getElementById(&#39;uiLang&#39;).value = data.uiLang;
+                    if (data.gameTitle !== undefined) document.getElementById(&#39;gameTitle&#39;).value = data.gameTitle;
+                    if (data.livesCount !== undefined) document.getElementById(&#39;livesCount&#39;).value = data.livesCount;
+                    if (data.titleFont !== undefined) document.getElementById(&#39;titleFont&#39;).value = data.titleFont;
+                    if (data.titleColor !== undefined) document.getElementById(&#39;titleColor&#39;).value = data.titleColor;
+                    if (data.titleBgColor !== undefined) document.getElementById(&#39;titleBgColor&#39;).value = data.titleBgColor;
+                    if (data.btnFont !== undefined) document.getElementById(&#39;btnFont&#39;).value = data.btnFont;
+                    if (data.btnColor !== undefined) document.getElementById(&#39;btnColor&#39;).value = data.btnColor;
+                    if (data.btnTextColor !== undefined) document.getElementById(&#39;btnTextColor&#39;).value = data.btnTextColor;
+                    if (data.btnHoverColor !== undefined) document.getElementById(&#39;btnHoverBg&#39;).value = data.btnHoverColor;
+                    if (data.imgBg !== undefined) {
+                        document.getElementById(&#39;imgBg&#39;).value = data.imgBg;
+                        document.querySelectorAll(&#39;.theme-grid .theme-card&#39;).forEach(card =&gt; {
+                            card.classList.remove(&#39;active&#39;);
+                            const titleText = card.querySelector(&#39;span&#39;).innerText.toLowerCase();
+                            if ((data.imgBg === &#39;night&#39; &amp;&amp; titleText.includes(&#39;ночь&#39;)) ||
+                                (data.imgBg === &#39;fairytale&#39; &amp;&amp; titleText.includes(&#39;сказочный&#39;)) ||
+                                (data.imgBg === &#39;christmas&#39; &amp;&amp; titleText.includes(&#39;рождество&#39;)) ||
+                                (data.imgBg === &#39;day&#39; &amp;&amp; titleText.includes(&#39;день&#39;)) ||
+                                (data.imgBg === &#39;flowers&#39; &amp;&amp; titleText.includes(&#39;цветы&#39;)) ||
+                                (data.imgBg === &#39;halloween&#39; &amp;&amp; titleText.includes(&#39;хэллоуин&#39;))) {
+                                card.classList.add(&#39;active&#39;);
+                            }
+                        });
+                    }
+                    if (data.boardBgColor !== undefined) document.getElementById(&#39;boardBgColor&#39;).value = data.boardBgColor;
+                    if (data.boardOpacity !== undefined) document.getElementById(&#39;boardOpacity&#39;).value = data.boardOpacity;
+                    if (data.fontFamily !== undefined) document.getElementById(&#39;fontFamily&#39;).value = data.fontFamily;
+                    if (data.fontColor !== undefined) document.getElementById(&#39;fontColor&#39;).value = data.fontColor;
+                    if (data.fontSize !== undefined) {
+                        document.getElementById(&#39;fontSize&#39;).value = data.fontSize;
+                        document.getElementById(&#39;fSizeLbl&#39;).innerText = data.fontSize;
+                    }
+                    if (data.useBoardNeon !== undefined) document.getElementById(&#39;useBoardNeon&#39;).checked = data.useBoardNeon;
+                    if (data.boardNeonColor !== undefined) document.getElementById(&#39;boardNeonColor&#39;).value = data.boardNeonColor;
+                    if (data.gameMode !== undefined) {
+                        document.getElementById(&#39;gameMode&#39;).value = data.gameMode;
+                        toggleTaskInputs();
+                    }
+                    if (data.qList !== undefined) document.getElementById(&#39;qList&#39;).value = data.qList;
+                    if (data.aList !== undefined) document.getElementById(&#39;aList&#39;).value = data.aList;
+                    if (data.simpleList !== undefined) document.getElementById(&#39;simpleList&#39;).value = data.simpleList;
+                    if (data.fillQList !== undefined) document.getElementById(&#39;fillQList&#39;).value = data.fillQList;
+                    if (data.fillAList !== undefined) document.getElementById(&#39;fillAList&#39;).value = data.fillAList;
+                    if (data.imgSpider !== undefined) document.getElementById(&#39;imgSpider&#39;).value = data.imgSpider;
+                    if (data.spiderSize !== undefined) {
+                        document.getElementById(&#39;spiderSize&#39;).value = data.spiderSize;
+                        document.getElementById(&#39;spiderSizeVal&#39;).innerText = data.spiderSize + &#39;px&#39;;
+                    }
+                    if (data.imgLife !== undefined) document.getElementById(&#39;imgLife&#39;).value = data.imgLife;
+                    if (data.imgWin !== undefined) document.getElementById(&#39;imgWin&#39;).value = data.imgWin;
+                    if (data.imgLose !== undefined) document.getElementById(&#39;imgLose&#39;).value = data.imgLose;
+                    if (data.winText !== undefined) document.getElementById(&#39;winText&#39;).value = data.winText;
+                    if (data.loseText !== undefined) document.getElementById(&#39;loseText&#39;).value = data.loseText;
+                    if (data.btnCheckText !== undefined) document.getElementById(&#39;btnCheckText&#39;).value = data.btnCheckText;
+                    if (data.btnStartText !== undefined) document.getElementById(&#39;btnStartText&#39;).value = data.btnStartText;
+                    if (data.unscrambleQList !== undefined) document.getElementById(&#39;unscrambleQList&#39;).value = data.unscrambleQList;
+                    if (data.unscrambleAList !== undefined) document.getElementById(&#39;unscrambleAList&#39;).value = data.unscrambleAList;
+
+                    debounceGenerate();
+                    event.target.value = &#39;&#39;;
+                } catch (err) {
+                    alert(&#39;Ошибка при чтении файла проекта: &#39; + err.message);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function saveProject() {
+            const projectData = {
+                uiLang: document.getElementById(&#39;uiLang&#39;).value,
+                gameTitle: document.getElementById(&#39;gameTitle&#39;).value,
+                livesCount: document.getElementById(&#39;livesCount&#39;).value,
+                titleFont: document.getElementById(&#39;titleFont&#39;).value,
+                titleColor: document.getElementById(&#39;titleColor&#39;).value,
+                titleBgColor: document.getElementById(&#39;titleBgColor&#39;).value,
+                btnFont: document.getElementById(&#39;btnFont&#39;).value,
+                btnColor: document.getElementById(&#39;btnColor&#39;).value,
+                btnTextColor: document.getElementById(&#39;btnTextColor&#39;).value,
+                btnHoverColor: document.getElementById(&#39;btnHoverBg&#39;).value,
+                imgBg: document.getElementById(&#39;imgBg&#39;).value,
+                boardBgColor: document.getElementById(&#39;boardBgColor&#39;).value,
+                boardOpacity: document.getElementById(&#39;boardOpacity&#39;).value,
+                fontFamily: document.getElementById(&#39;fontFamily&#39;).value,
+                fontColor: document.getElementById(&#39;fontColor&#39;).value,
+                fontSize: document.getElementById(&#39;fontSize&#39;).value,
+                useBoardNeon: document.getElementById(&#39;useBoardNeon&#39;).checked,
+                boardNeonColor: document.getElementById(&#39;boardNeonColor&#39;).value,
+                gameMode: document.getElementById(&#39;gameMode&#39;).value,
+                qList: document.getElementById(&#39;qList&#39;).value,
+                aList: document.getElementById(&#39;aList&#39;).value,
+                simpleList: document.getElementById(&#39;simpleList&#39;).value,
+                fillQList: document.getElementById(&#39;fillQList&#39;).value,
+                fillAList: document.getElementById(&#39;fillAList&#39;).value,
+                imgSpider: document.getElementById(&#39;imgSpider&#39;).value,
+                spiderSize: document.getElementById(&#39;spiderSize&#39;).value,
+                imgLife: document.getElementById(&#39;imgLife&#39;).value,
+                imgWin: document.getElementById(&#39;imgWin&#39;).value,
+                imgLose: document.getElementById(&#39;imgLose&#39;).value,
+                winText: document.getElementById(&#39;winText&#39;).value,
+                loseText: document.getElementById(&#39;loseText&#39;).value,
+                btnCheckText: document.getElementById(&#39;btnCheckText&#39;).value,
+                btnStartText: document.getElementById(&#39;btnStartText&#39;).value
+            };
+
+            const jsonStr = JSON.stringify(projectData, null, 2);
+            const blob = new Blob([jsonStr], { type: &#39;application/json&#39; });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement(&#39;a&#39;);
+            a.href = url;
+            a.download = (projectData.gameTitle.trim() || &#39;spiderman_game&#39;) + &#39;_project.json&#39;;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function toggleTaskInputs() {
+            let mode = document.getElementById(&#39;gameMode&#39;).value;
+            document.getElementById(&#39;input-quiz&#39;).style.display = mode === &#39;quiz&#39; ? &#39;block&#39; : &#39;none&#39;;
+            document.getElementById(&#39;input-simple&#39;).style.display = mode === &#39;discuss&#39; ? &#39;block&#39; : &#39;none&#39;;
+            document.getElementById(&#39;input-fill&#39;).style.display = mode === &#39;fill&#39; ? &#39;block&#39; : &#39;none&#39;;
+            document.getElementById(&#39;input-unscramble&#39;).style.display = mode === &#39;unscramble&#39; ? &#39;block&#39; : &#39;none&#39;;
+        }
+
+        function updateVal(inputId, displayId) {
+            document.getElementById(displayId).innerText = document.getElementById(inputId).value + &#39;px&#39;;
+        }
+
+        function getInputs() {
+            let mode = document.getElementById(&#39;gameMode&#39;).value;
+            let tasks = [];
+            if(mode === &#39;quiz&#39;) { 
+                let q = document.getElementById(&#39;qList&#39;).value.split(&#39;\n&#39;).map(s=&gt;s.trim()).filter(s=&gt;s);
+                let a = document.getElementById(&#39;aList&#39;).value.split(&#39;\n&#39;).map(s=&gt;s.trim()).filter(s=&gt;s); 
+                for(let i=0; i&lt;Math.min(q.length, a.length); i++) { 
+                    let p = a[i].split(&#39;|&#39;).map(s=&gt;s.trim()).filter(s=&gt;s); 
+                    if(p.length &gt; 0) {
+                        if (p.length === 1) {
+                            tasks.push({q: q[i], c: p[0], mode: &#39;fill&#39;});
+                        } else {
+                            tasks.push({q: q[i], c: p[0], w: p.slice(1), mode: &#39;quiz&#39;});
+                        }
+                    } 
+                }
+            }
+            else if (mode === &#39;fill&#39;) { 
+                let q = document.getElementById(&#39;fillQList&#39;).value.split(&#39;\n&#39;).map(s=&gt;s.trim()).filter(s=&gt;s);
+                let a = document.getElementById(&#39;fillAList&#39;).value.split(&#39;\n&#39;).map(s=&gt;s.trim()).filter(s=&gt;s); 
+                for(let i=0; i&lt;Math.min(q.length,a.length); i++) tasks.push({q:q[i],c:a[i],mode:&#39;fill&#39;}); 
+            }
+            else if (mode === &#39;unscramble&#39;) {
+                let q = document.getElementById(&#39;unscrambleQList&#39;).value.split(&#39;\n&#39;).map(s=&gt;s.trim()).filter(s=&gt;s);
+                let a = document.getElementById(&#39;unscrambleAList&#39;).value.split(&#39;\n&#39;).map(s=&gt;s.trim()).filter(s=&gt;s); 
+                for(let i=0; i&lt;Math.min(q.length, a.length); i++) tasks.push({q:q[i] || &#34;&#34;,c:a[i],mode:&#39;unscramble&#39;});
+            }
+            else { 
+                document.getElementById(&#39;simpleList&#39;).value.split(&#39;\n&#39;).map(s=&gt;s.trim()).filter(s=&gt;s).forEach(l=&gt;tasks.push({q:l,mode:mode}));
+            }
+            if(tasks.length===0) tasks=[{q:&#34;No tasks configured!&#34;, c:&#34;Ok&#34;, w:[], mode:&#39;quiz&#39;}];
+
+            // Resolve theme
+            let resolvedBg = document.getElementById(&#39;imgBg&#39;).value.trim();
+            if (themesMap[resolvedBg]) {
+                resolvedBg = themesMap[resolvedBg];
+            }
+
+            return {
+                lang: document.getElementById(&#39;uiLang&#39;).value,
+                title: document.getElementById(&#39;gameTitle&#39;).value,
+                livesCount: parseInt(document.getElementById(&#39;livesCount&#39;).value) || 3,
+                titleFont: document.getElementById(&#39;titleFont&#39;).value,
+                titleColor: document.getElementById(&#39;titleColor&#39;).value,
+                titleBgColor: document.getElementById(&#39;titleBgColor&#39;).value,
+                btnFont: document.getElementById(&#39;btnFont&#39;).value,
+                btnColor: document.getElementById(&#39;btnColor&#39;).value,
+                btnTextColor: document.getElementById(&#39;btnTextColor&#39;).value,
+                btnHoverColor: document.getElementById(&#39;btnHoverBg&#39;).value,
+                boardBgColor: document.getElementById(&#39;boardBgColor&#39;).value,
+                boardOpacity: parseFloat(document.getElementById(&#39;boardOpacity&#39;).value) / 100 || 0.9,
+                fontFamily: document.getElementById(&#39;fontFamily&#39;).value,
+                fontColor: document.getElementById(&#39;fontColor&#39;).value,
+                fontSize: document.getElementById(&#39;fontSize&#39;).value,
+                useBoardNeon: document.getElementById(&#39;useBoardNeon&#39;).checked,
+                boardNeonColor: document.getElementById(&#39;boardNeonColor&#39;).value,
+                mode: mode,
+                tasks: tasks.slice(0, 15),
+                imgSpider: document.getElementById(&#39;imgSpider&#39;).value,
+                spiderSize: parseInt(document.getElementById(&#39;spiderSize&#39;).value) || 65,
+                imgLife: document.getElementById(&#39;imgLife&#39;).value,
+                imgLose: document.getElementById(&#39;imgLose&#39;).value,
+                imgWin: document.getElementById(&#39;imgWin&#39;).value,
+                winText: document.getElementById(&#39;winText&#39;).value,
+                loseText: document.getElementById(&#39;loseText&#39;).value,
+                btnCheckText: document.getElementById(&#39;btnCheckText&#39;).value,
+                btnStartText: document.getElementById(&#39;btnStartText&#39;).value,
+                imgBg: resolvedBg
+            };
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : {r: 0, g: 0, b: 0};
+        }
+
+        function generateCode() {
+            const conf = getInputs();
+
+            // Set up lives html inside game (supports both emojis and custom image URLs)
+            let lifeIconsHtml = &#39;&#39;;
+            for(let i=0; i&lt;conf.livesCount; i++) {
+                if (conf.imgLife) {
+                    if (conf.imgLife.length &lt;= 4) {
+                        lifeIconsHtml += &#39;&lt;div class=&#34;elt-heart emoji-heart&#34; style=&#34;background: none; clip-path: none; font-size: 26px; display: inline-flex; align-items: center; justify-content: center; width: auto; height: auto;&#34;&gt;&#39; + conf.imgLife + &#39;&lt;/div&gt;&#39;;
+                    } else {
+                        lifeIconsHtml += &#39;&lt;div class=&#34;elt-heart img-heart&#34; style=&#34;background: url(\&#39;&#39; + conf.imgLife + &#39;\&#39;) center/contain no-repeat; clip-path: none; background-color: transparent;&#34;&gt;&lt;/div&gt;&#39;;
+                    }
+                } else {
+                    lifeIconsHtml += &#39;&lt;div class=&#34;elt-heart&#34;&gt;&lt;/div&gt;&#39;;
+                }
+            }
+
+            const rgbBg = hexToRgb(conf.boardBgColor);
+            const boardBgString = &#39;rgba(&#39; + rgbBg.r + &#39;, &#39; + rgbBg.g + &#39;, &#39; + rgbBg.b + &#39;, &#39; + conf.boardOpacity + &#39;)&#39;;
+
+            const rgbTitleBg = hexToRgb(conf.titleBgColor);
+            const titleBgString = &#39;rgba(&#39; + rgbTitleBg.r + &#39;, &#39; + rgbTitleBg.g + &#39;, &#39; + rgbTitleBg.b + &#39;, 0.95)&#39;;
+
+            const boardNeonStyle = conf.useBoardNeon ? 
+                &#39;border: 4px solid &#39; + conf.boardNeonColor + &#39; !important; box-shadow: 0 0 25px &#39; + conf.boardNeonColor + &#39;, inset 0 0 15px &#39; + conf.boardNeonColor + &#39; !important;&#39; : 
+                &#39;border: 4px solid #ccc !important; box-shadow: 0 0 25px rgba(204, 204, 204, 0.6), inset 0 0 15px rgba(204, 204, 204, 0.4) !important;&#39;;
+
+            // Safe HTML template for iframe
+            const safeHtmlCode = &#39;&lt;!DOCTYPE html&gt;&#39; + 
+&#39;&lt;html lang=&#34;&#39; + conf.lang.toLowerCase() + &#39;&#34;&gt;&#39; +
+&#39;&lt;head&gt;&#39; +
+&#39;&lt;style&gt;&#39; +
+&#39;    @import url(\&#39;https://fonts.googleapis.com/css2?family=Alice&amp;family=Amatic+SC:wght@700&amp;family=Bad+Script&amp;family=Caveat:wght@700&amp;family=Comfortaa:wght@700&amp;family=Jura:wght@700&amp;family=Kurale&amp;family=Lobster&amp;family=Montserrat:wght@700;800&amp;family=Neucha&amp;family=Pacifico&amp;family=Roboto:wght@700&amp;family=Russo+One&amp;family=Rubik:wght@700&amp;family=Poppins:wght@700&amp;family=Kelly+Slab&amp;family=Pangolin&amp;family=Playfair+Display:ital,wght@0,700;1,700&amp;family=Press+Start+2P&amp;family=Marck+Script&amp;family=Great+Vibes&amp;family=Cinzel+Decorative&amp;family=Uncial+Antiqua&amp;family=Yatra+One&amp;display=swap\&#39;);&#39; +
+&#39;    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }&#39; +
+&#39;    #elt-app { position: absolute; inset: 0; width: 100%; height: 100%; background: url(\&#39;&#39; + conf.imgBg + &#39;\&#39;) center/100% 100% no-repeat; user-select: none; box-sizing: border-box; overflow: hidden; font-family: \&#39;Montserrat\&#39;, sans-serif;}&#39; +
+&#39;    #elt-app:focus { outline: none; }&#39; +
+&#39;    * { box-sizing: border-box; }&#39; +
+&#39;    .elt-top-bar { position: absolute; top: 35px; right: 25px; left: 20px; display: flex; justify-content: space-between; z-index: 20; pointer-events: none;}&#39; +
+&#39;    .elt-lives { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 50%; }&#39; +
+&#39;    .elt-heart { width: 30px; height: 30px; background-color: #ff4757; display: inline-block; position: relative; margin: 0 5px !important; clip-path: polygon(10% 0, 40% 0, 50% 10%, 60% 0, 90% 0, 100% 10%, 100% 40%, 50% 90%, 0 40%, 0 10%); transform: scale(1.1); transition: 0.3s;}&#39; +
+&#39;    .elt-heart.lost { opacity: 0; transform: scale(0.2); }&#39; +
+&#39;    .elt-heart.img-heart { background-color: transparent !important; clip-path: none !important; border-radius: 0 !important; }&#39; +
+&#39;    .elt-heart.emoji-heart { background-color: transparent !important; clip-path: none !important; }&#39; +
+&#39;    .elt-dot { position: absolute; width: 14px; height: 14px; background: #ffd700; border-radius: 50%; box-shadow: 0 0 10px #ffd700, 0 0 20px #ff8c00; transform: translate(-50%, -50%); z-index: 5; animation: dotFlicker 1.5s infinite alternate; transition: 0.4s; }&#39; +
+&#39;    .elt-dot.done { background: #555; box-shadow: inset 0 0 5px #000; animation: none; }&#39; +
+&#39;    @keyframes dotFlicker { from { opacity: 0.5; transform: translate(-50%, -50%) scale(0.8); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 15px #ffd700, 0 0 30px #ff8c00; } }&#39; +
+&#39;    #elt-space-hint { position: absolute; background: #fff; color: #000; font-family: \&#39;Montserrat\&#39;, sans-serif; font-weight: 800; padding: 4px 10px; border-radius: 5px; font-size: 14px; transform: translate(-50%, -160%); display: none; z-index: 15; pointer-events: none; box-shadow: 0 4px 10px rgba(0,0,0,0.5);}&#39; +
+&#39;    #elt-spidey { position: absolute; width: &#39; + conf.spiderSize + &#39;px; height: &#39; + conf.spiderSize + &#39;px; background: url(\&#39;&#39; + conf.imgSpider + &#39;\&#39;) center/contain no-repeat; transform: translate(-50%, -50%); transition: left 0.1s linear, top 0.1s linear; z-index: 10; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); display: none;}&#39; +
+&#39;    #elt-spidey.flip { transform: translate(-50%, -50%) scaleX(-1); }&#39; +
+&#39;    .elt-task-board { position: absolute; top: 26%; right: 6%; width: 40vw; max-width: 500px; min-height: 150px; background: &#39; + boardBgString + &#39; !important; border-radius: 20px; padding: 25px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 20px; opacity: 0; pointer-events: none; transition: transform 0.3s, opacity 0.3s; backdrop-filter: blur(5px); z-index: 40; &#39; + boardNeonStyle + &#39; }&#39; +
+&#39;    .elt-task-board.show { opacity: 1; pointer-events: auto; transform: scale(1); }&#39; +
+&#39;    @keyframes errorShake { 0%, 100% { transform: translateX(0) scale(1); } 20% { transform: translateX(-15px) scale(1); } 40% { transform: translateX(15px) scale(1); } 60% { transform: translateX(-15px) scale(1); } 80% { transform: translateX(15px) scale(1); } }&#39; +
+&#39;    .elt-task-board.error-state { animation: errorShake 0.5s ease-in-out !important; border-color: #ff4757 !important; box-shadow: 0 0 30px rgba(255, 71, 87, 0.8), inset 0 0 20px rgba(255, 71, 87, 0.5) !important; }&#39; +
+&#39;    @keyframes explodeBoard { 0% { transform: scale(1); opacity: 1; filter: brightness(1); } 30% { transform: scale(1.1); filter: brightness(1.5) contrast(1.2); box-shadow: 0 0 40px #ffd700; border-color: #ffd700;} 100% { transform: scale(0); opacity: 0; filter: brightness(2); } }&#39; +
+&#39;    .elt-task-board.exploding { animation: explodeBoard 0.5s ease-out forwards !important; pointer-events: none !important; }&#39; +
+&#39;    .elt-fragment { position: absolute; width: 10px; height: 10px; border-radius: 2px; pointer-events: none; z-index: 100; animation: fragmentFly 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards; box-shadow: 0 0 10px rgba(255,255,255,0.5); }&#39; +
+&#39;    @keyframes fragmentFly { 0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: 1; } 100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) rotate(var(--rot)) scale(0); opacity: 0; } }&#39; +
+&#39;    .elt-question { font-family: &#39; + conf.fontFamily + &#39; !important; font-size: &#39; + conf.fontSize + &#39;px !important; color: &#39; + conf.fontColor + &#39; !important; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); line-height: 1.4;}&#39; +
+&#39;    .elt-ans-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%;}&#39; +
+&#39;    .elt-btn-ans, .elt-btn-main { appearance: none !important; -webkit-appearance: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; text-transform: uppercase !important; letter-spacing: 1px !important; line-height: normal !important; text-align: center !important; text-decoration: none !important; }&#39; +
+&#39;    .elt-btn-ans { background-color: rgba(255,255,255,0.1) !important; color: #ffffff !important; border: 2px solid #ccc !important; padding: 10px 20px !important; border-radius: 10px !important; font-family: &#39; + conf.fontFamily + &#39; !important; font-size: calc(&#39; + conf.fontSize + &#39;px * 0.85) !important; cursor: pointer !important; transition: all 0.2s !important; box-shadow: 0 4px 10px rgba(0,0,0,0.5) !important;}&#39; +
+&#39;    .elt-btn-ans:hover { background-color: #555 !important; transform: scale(1.05) !important; border-color: #fff !important;}&#39; +
+&#39;    .elt-btn-check { padding: 8px 20px !important; font-size: 14px !important; background-color: #333333 !important; border-color: #555555 !important; text-shadow: none !important; box-shadow: 0 4px 8px rgba(0,0,0,0.5) !important; }&#39; +
+&#39;    .elt-btn-check:hover { background-color: #444444 !important; border-color: #777777 !important; }&#39; +
+&#39;    .elt-btn-main { background-color: #e50914 !important; color: #ffffff !important; font-family: \&#39;Montserrat\&#39;, sans-serif !important; font-weight: 800 !important; padding: 15px 40px !important; font-size: 18px !important; border: 3px solid #e0e0e0 !important; border-radius: 12px !important; cursor: pointer !important; transition: all 0.2s !important; box-shadow: 0 0 15px rgba(224, 224, 224, 0.5), 0 4px 10px rgba(0,0,0,0.6) !important;}&#39; +
+&#39;    .elt-btn-main:hover { background-color: #ff4757 !important; transform: scale(1.05) !important; border-color: #ffffff !important; box-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 6px 15px rgba(0,0,0,0.7) !important;}&#39; +
+&#39;    .elt-btn-custom-check { appearance: none !important; -webkit-appearance: none !important; background-color: #333333 !important; color: #ffffff !important; font-family: \&#39;Montserrat\&#39;, sans-serif !important; font-weight: 800 !important; padding: 8px 24px !important; font-size: 14px !important; border: 2px solid #555555 !important; border-radius: 10px !important; cursor: pointer !important; transition: all 0.2s !important; box-shadow: 0 4px 10px rgba(0,0,0,0.5) !important; text-transform: uppercase !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }&#39; +
+&#39;    .elt-btn-custom-check:hover { background-color: #444444 !important; border-color: #777777 !important; transform: scale(1.05) !important; }&#39; +
+&#39;    .elt-input-text { appearance: none !important; -webkit-appearance: none !important; width: 80% !important; max-width: 300px !important; padding: 12px 20px !important; font-family: \&#39;Montserrat\&#39;, sans-serif !important; font-size: 20px !important; font-weight: 700 !important; color: #fff !important; background: rgba(0,0,0,0.6) !important; border: 2px solid #ffd700 !important; border-radius: 10px !important; text-align: center !important; margin-bottom: 10px !important; box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 10px rgba(255,215,0,0.3) !important; outline: none !important; transition: 0.3s !important;}&#39; +
+&#39;    .elt-input-text:focus { box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 20px rgba(255,215,0,0.8) !important; border-color: #fff !important; }&#39; +
+&#39;    .elt-word-bank, .elt-word-target { display: flex !important; flex-wrap: wrap !important; gap: 10px !important; align-items: center !important; justify-content: center !important; width: 100%; min-height: 60px; padding: 15px; border: 2px dashed #666; border-radius: 10px;}&#39; +
+&#39;    .elt-word-target { border-color: #a1c4fd; background: rgba(161, 196, 253, 0.1);}&#39; +
+&#39;    .elt-word { background: rgba(0,0,0,0.6) !important; color: #ffffff !important; padding: 8px 18px !important; margin: 5px !important; border-radius: 8px !important; font-family: \&#39;Montserrat\&#39;, sans-serif !important; font-weight: 700 !important; cursor: pointer !important; transition: 0.2s !important; user-select: none !important; border: 2px solid #ffd700 !important; box-shadow: 0 0 10px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.2) !important; height: auto !important; line-height: normal !important; display: inline-block !important;}&#39; +
+&#39;    .elt-word:hover { transform: translateY(-3px) !important; box-shadow: 0 0 15px #ffd700, inset 0 0 15px #ffd700 !important; background: rgba(255, 215, 0, 0.2) !important; }&#39; +
+&#39;    .elt-controls { position: absolute; bottom: 20px; right: 5%; display: flex; gap: 20px; align-items: center; z-index: 30; opacity: 0.6; transition: 0.2s;}&#39; +
+&#39;    .elt-controls:hover { opacity: 1; }&#39; +
+&#39;    .elt-dpad { width: 140px; height: 140px; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; gap: 4px; }&#39; +
+&#39;    .elt-dbtn { background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255,255,255,0.4); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #ffffff !important; cursor: pointer; user-select: none; backdrop-filter: blur(2px);}&#39; +
+&#39;    .elt-dbtn:active { background: rgba(255,255,255,0.4); transform: scale(0.9); }&#39; +
+&#39;    .up { grid-column: 2; grid-row: 1; } .left { grid-column: 1; grid-row: 2; } .right { grid-column: 3; grid-row: 2; } .down { grid-column: 2; grid-row: 3; }&#39; +
+&#39;    .elt-space-btn { width: 80px; height: 80px; border-radius: 50%; background: rgba(229, 9, 20, 0.5); border: 3px solid rgba(255,255,255,0.4); color: #ffffff !important; font-family: \&#39;Montserrat\&#39;, sans-serif; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; backdrop-filter: blur(2px);}&#39; +
+&#39;    .elt-space-btn:active { transform: scale(0.9); background: rgba(229, 9, 20, 0.8); }&#39; +
+&#39;    #screen-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; padding: 20px; background: rgba(28, 28, 30, 0.85) !important; }&#39; +
+&#39;    .elt-title-huge { background: &#39; + titleBgString + &#39; !important; color: &#39; + conf.titleColor + &#39; !important; font-family: &#39; + conf.titleFont + &#39; !important; font-weight: 800; font-size: clamp(24px, 4vw, 50px); padding: 20px 40px !important; border-radius: 20px; border: 4px solid &#39; + conf.titleColor + &#39;; margin-bottom: 40px !important; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; max-width: 95%; line-height: normal !important; word-wrap: break-word;}&#39; +
+&#39;    .elt-btn-huge { appearance: none !important; -webkit-appearance: none !important; background-color: &#39; + conf.btnColor + &#39; !important; color: &#39; + conf.btnTextColor + &#39; !important; font-family: &#39; + conf.btnFont + &#39; !important; font-weight: 800 !important; font-size: clamp(20px, 3vw, 30px) !important; padding: 20px 50px !important; border: none !important; border-radius: 40px !important; cursor: pointer !important; transition: all 0.2s !important; box-shadow: 0 5px 15px rgba(0,0,0,0.5) !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: normal !important; text-transform: uppercase !important;}&#39; +
+&#39;    .elt-btn-huge:hover { transform: scale(1.1) !important; background-color: &#39; + conf.btnHoverColor + &#39; !important; color: &#39; + conf.btnColor + &#39; !important;}&#39; +
+&#39;    #screen-win { position: absolute; inset: 0; background: rgba(28, 28, 30, 0.85) !important; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 60; transition: 0.5s; overflow: hidden;}&#39; +
+&#39;    .elt-win-img { width: 280px; height: 280px; object-fit: contain; filter: drop-shadow(0 0 25px rgba(255,255,255,0.9)); animation: floatImg 3s ease-in-out infinite; z-index: 2; margin-bottom: 20px;}&#39; +
+&#39;    .elt-win-text { background: &#39; + titleBgString + &#39; !important; color: #ffffff !important; font-family: \&#39;Montserrat\&#39;, sans-serif; font-weight: 800; font-size: clamp(24px, 4vw, 50px); padding: 20px 40px !important; border-radius: 20px; border: 4px solid #fff; margin-bottom: 40px !important; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; max-width: 95%; line-height: normal !important; word-wrap: break-word; z-index: 2;}&#39; +
+&#39;    @keyframes floatImg { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }&#39; +
+&#39;    .elt-gold-spark { position: absolute; width: 6px; height: 6px; background: #fff; border-radius: 50%; box-shadow: 0 0 10px #fff, 0 0 20px #ffd700, 0 0 30px #ff8c00; animation: sparkFade 1s linear forwards; pointer-events: none; z-index: 1;}&#39; +
+&#39;    @keyframes sparkFade { 0% { transform: scale(0) translateY(0); opacity: 1; } 50% { transform: scale(1.5) translateY(-30px); opacity: 1; } 100% { transform: scale(0) translateY(-60px); opacity: 0; } }&#39; +
+&#39;    #screen-over { position: absolute; inset: 0; background: rgba(28, 28, 30, 0.85) !important; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 60; transition: 0.5s; padding: 20px;}&#39; +
+&#39;    .elt-lose-img { width: 330px; height: 330px; object-fit: cover; border-radius: 20px; border: 5px solid #e50914; margin-bottom: 25px; box-shadow: 0 0 30px rgba(229,9,20,0.5); animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }&#39; +
+&#39;    .elt-lose-text { color: #ffffff !important; font-weight: 800; font-size: min(6vw, 36px); margin-bottom: 30px; text-align: center; font-family: \&#39;Montserrat\&#39;, sans-serif;}&#39; +
+&#39;    .elt-hidden { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; z-index: -10 !important; }&#39; +
+&#39;    @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }&#39; +
+&#39;&lt;/style&gt;&#39; +
+&#39;&lt;/head&gt;&#39; +
+&#39;&lt;body&gt;&#39; +
+&#39;&lt;div id=&#34;elt-app&#34; tabindex=&#34;0&#34;&gt;&#39; +
+&#39;    &lt;div class=&#34;elt-top-bar&#34;&gt;&lt;div style=&#34;opacity:0;&#34;&gt;&lt;/div&gt;&lt;div class=&#34;elt-lives&#34; id=&#34;elt-lives&#34;&gt;&lt;/div&gt;&lt;/div&gt;&#39; +
+&#39;    &lt;div id=&#34;dots-container&#34;&gt;&lt;/div&gt;&lt;div id=&#34;elt-spidey&#34;&gt;&lt;/div&gt;&lt;div id=&#34;elt-space-hint&#34;&gt;SPACE&lt;/div&gt;&#39; +
+&#39;    &lt;div class=&#34;elt-controls&#34;&gt;&#39; +
+&#39;        &lt;div class=&#34;elt-dpad&#34;&gt;&#39; +
+&#39;            &lt;div class=&#34;elt-dbtn up&#34; onpointerdown=&#34;game.move(0,-1)&#34; onpointerup=&#34;game.stopMove()&#34; onpointerleave=&#34;game.stopMove()&#34;&gt;⬆️&lt;/div&gt;&#39; +
+&#39;            &lt;div class=&#34;elt-dbtn left&#34; onpointerdown=&#34;game.move(-1,0)&#34; onpointerup=&#34;game.stopMove()&#34; onpointerleave=&#34;game.stopMove()&#34;&gt;⬅️&lt;/div&gt;&#39; +
+&#39;            &lt;div class=&#34;elt-dbtn right&#34; onpointerdown=&#34;game.move(1,0)&#34; onpointerup=&#34;game.stopMove()&#34; onpointerleave=&#34;game.stopMove()&#34;&gt;➡️&lt;/div&gt;&#39; +
+&#39;            &lt;div class=&#34;elt-dbtn down&#34; onpointerdown=&#34;game.move(0,1)&#34; onpointerup=&#34;game.stopMove()&#34; onpointerleave=&#34;game.stopMove()&#34;&gt;⬇️&lt;/div&gt;&#39; +
+&#39;        &lt;/div&gt;&#39; +
+&#39;        &lt;div class=&#34;elt-space-btn&#34; onclick=&#34;game.triggerSpace()&#34;&gt;SPACE&lt;/div&gt;&#39; +
+&#39;    &lt;/div&gt;&#39; +
+&#39;    &lt;div class=&#34;elt-task-board&#34; id=&#34;board-task&#34;&gt;&lt;div class=&#34;elt-question&#34; id=&#34;lbl-question&#34;&gt;&lt;/div&gt;&lt;div id=&#34;box-answers&#34;&gt;&lt;/div&gt;&lt;/div&gt;&#39; +
+&#39;    &lt;div id=&#34;screen-start&#34;&gt;&lt;div class=&#34;elt-title-huge&#34;&gt;&#39; + conf.title + &#39;&lt;/div&gt;&lt;button class=&#34;elt-btn-huge&#34; id=&#34;btn-start&#34;&gt;&lt;/button&gt;&lt;/div&gt;&#39; +
+&#39;    &lt;div id=&#34;screen-over&#34; class=&#34;elt-hidden&#34;&gt;&lt;img src=&#34;&#39; + conf.imgLose + &#39;&#34; class=&#34;elt-lose-img&#34;&gt;&lt;div class=&#34;elt-lose-text&#34;&gt;&#39; + conf.loseText + &#39;&lt;/div&gt;&lt;button class=&#34;elt-btn-main&#34; id=&#34;btn-try&#34;&gt;&lt;/button&gt;&lt;/div&gt;&#39; +
+&#39;    &lt;div id=&#34;screen-win&#34; class=&#34;elt-hidden&#34;&gt;&lt;img src=&#34;&#39; + conf.imgWin + &#39;&#34; class=&#34;elt-win-img&#34;&gt;&lt;div class=&#34;elt-lose-text&#34; style=&#34;color:#ffd700&#34;&gt;&#39; + conf.winText + &#39;&lt;/div&gt;&lt;button class=&#34;elt-btn-main&#34; id=&#34;btn-win-restart&#34; style=&#34;position:relative;z-index:10;&#34;&gt;&lt;/button&gt;&lt;/div&gt;&#39; +
+&#39;&lt;/div&gt;&#39; +
+&#39;&lt;script&gt;&#39; +
+&#39;(function(){&#39; +
+&#39;    const dict = { EN: { start: &#34;START&#34;, try: &#34;RESTART&#34;, check: &#34;CHECK&#34;, next: &#34;NEXT&#34;, unscramble: &#34;Put the words in the right order&#34;, playagain: &#34;PLAY AGAIN&#34; }, RU: { start: &#34;ИГРАТЬ&#34;, try: &#34;ЗАНОВО&#34;, check: &#34;ПРОВЕРИТЬ&#34;, next: &#34;ДАЛЕЕ&#34;, unscramble: &#34;Расставьте слова в правильном порядке&#34;, playagain: &#34;ИГРАТЬ ЕЩЕ РАЗ&#34; }, ES: { start: &#34;JUGAR&#34;, try: &#34;REINICIAR&#34;, check: &#34;COMPROBAR&#34;, next: &#34;SIGUIENTE&#34;, unscramble: &#34;Pon las palabras in el orden correcto&#34;, playagain: &#34;JUGAR DE NUEVO&#34; }, FR: { start: &#34;JOUER&#34;, try: &#34;RECOMMENCER&#34;, check: &#34;VÉRIFIER&#34;, next: &#34;SUIVANT&#34;, unscramble: &#34;Mettez les mots dans le bon ordre&#34;, playagain: &#34;REJOUER&#34; }, DE: { start: &#34;START&#34;, try: &#34;NEUSTART&#34;, check: &#34;PRÜFEN&#34;, next: &#34;WEITER&#34;, unscramble: &#34;Bringen Sie die Wörter in die richtige Reihenfolge&#34;, playagain: &#34;NOCHMAL SPIELEN&#34; }, IT: { start: &#34;INIZIA&#34;, try: &#34;RIAVVIA&#34;, check: &#34;CONTROLLA&#34;, next: &#34;AVANTI&#34;, unscramble: &#34;Metti le parole nel giusto ordine&#34;, playagain: &#34;GIOCA DI NUOVO&#34; }};&#39; +
+&#39;    const lang = dict[\&#39;&#39; + conf.lang + &#39;\&#39;] || dict.EN;&#39; +
+&#39;    document.getElementById(\&#39;btn-start\&#39;).innerText = \&#39;&#39; + conf.btnStartText + &#39;\&#39; || lang.start; document.getElementById(\&#39;btn-try\&#39;).innerText=lang.try; document.getElementById(\&#39;btn-win-restart\&#39;).innerText=lang.playagain;&#39; +
+&#39;    const TASKS = &#39; + JSON.stringify(conf.tasks) + &#39;;&#39; +
+&#39;    const GRID = [{x:28.5,y:18.5},{x:38,y:18.5},{x:46.5,y:18.5},{x:28.5,y:34},{x:38,y:34},{x:46.5,y:34},{x:28.5,y:50.5},{x:38,y:50.5},{x:46.5,y:50.5},{x:28.5,y:67.5},{x:38,y:67.5},{x:46.5,y:67.5},{x:28.5,y:83.5},{x:38,y:83.5},{x:46.5,y:83.5}];&#39; +
+&#39;    const MAX_LIVES = &#39; + conf.livesCount + &#39;;&#39; +
+&#39;    const game = {&#39; +
+&#39;        lives:MAX_LIVES,isPlaying:false,isActive:false,tasksCompleted:0,spideyX:38,spideyY:95,moveX:0,moveY:0,fwInterval:null,focusInterval:null,allDots:[],currentNearDot:null,&#39; +
+&#39;        spideyEl:document.getElementById(\&#39;elt-spidey\&#39;),hintEl:document.getElementById(\&#39;elt-space-hint\&#39;),appArea:document.getElementById(\&#39;elt-app\&#39;),boardTask:document.getElementById(\&#39;board-task\&#39;),dotsContainer:document.getElementById(\&#39;dots-container\&#39;),&#39; +
+&#39;        init:function(){&#39; +
+&#39;            document.getElementById(\&#39;btn-start\&#39;).onclick=()=&gt;this.startGame(); document.getElementById(\&#39;btn-try\&#39;).onclick=()=&gt;this.startGame(); document.getElementById(\&#39;btn-win-restart\&#39;).onclick=()=&gt;this.startGame();&#39; +
+&#39;            const keys=[\&#39;ArrowUp\&#39;,\&#39;ArrowDown\&#39;,\&#39;ArrowLeft\&#39;,\&#39;ArrowRight\&#39;,\&#39; \&#39;,\&#39;Spacebar\&#39;];&#39; +
+&#39;            const onKDown=(e)=&gt;{let i=e.target.tagName&amp;&amp;e.target.tagName.toLowerCase()===\&#39;input\&#39;;if(keys.includes(e.key)||keys.includes(e.code)){if(!i){e.preventDefault();e.stopPropagation()}}if(i||!this.isPlaying)return;if(e.key===\&#39;ArrowUp\&#39;||e.code===\&#39;ArrowUp\&#39;)this.move(0,-1);if(e.key===\&#39;ArrowDown\&#39;||e.code===\&#39;ArrowDown\&#39;)this.move(0,1);if(e.key===\&#39;ArrowLeft\&#39;||e.code===\&#39;ArrowLeft\&#39;)this.move(-1,0);if(e.key===\&#39;ArrowRight\&#39;||e.code===\&#39;ArrowRight\&#39;)this.move(1,0);if(e.key===\&#39; \&#39;||e.code===\&#39;Space\&#39;)this.triggerSpace()};&#39; +
+&#39;            const onKUp=(e)=&gt;{let i=e.target.tagName&amp;&amp;e.target.tagName.toLowerCase()===\&#39;input\&#39;;if((keys.includes(e.key)||keys.includes(e.code))&amp;&amp;!i){e.preventDefault();e.stopPropagation();this.stopMove()}};&#39; +
+&#39;            window.addEventListener(\&#39;keydown\&#39;,onKDown,{passive:false,capture:true}); window.addEventListener(\&#39;keyup\&#39;,onKUp,{passive:false,capture:true});&#39; +
+&#39;            this.appArea.addEventListener(\&#39;pointerdown\&#39;,(e)=&gt;{if(e.target.tagName!==\&#39;INPUT\&#39;){window.focus();this.appArea.focus()}});&#39; +
+&#39;        },&#39; +
+&#39;        startGame:function(){&#39; +
+&#39;            document.activeElement.blur(); window.focus(); this.appArea.focus(); this.isActive=true; clearInterval(this.focusInterval);&#39; +
+&#39;            this.focusInterval=setInterval(()=&gt;{if(this.isActive &amp;&amp; window.parent === window){let a=document.activeElement;if(a&amp;&amp;a.tagName.toLowerCase()===\&#39;input\&#39;)return;window.focus();this.appArea.focus()}},250);&#39; +
+&#39;            document.getElementById(\&#39;screen-start\&#39;).style.display=\&#39;none\&#39;; document.getElementById(\&#39;screen-over\&#39;).classList.add(\&#39;elt-hidden\&#39;); document.getElementById(\&#39;screen-win\&#39;).classList.add(\&#39;elt-hidden\&#39;); clearInterval(this.fwInterval);&#39; +
+&#39;            this.lives=MAX_LIVES; this.tasksCompleted=0; this.updateLives(); this.spideyX=38; this.spideyY=95; this.spideyEl.style.display=\&#39;block\&#39;; this.updateSpidey(); this.generateDots(); this.boardTask.classList.remove(\&#39;show\&#39;,\&#39;error-state\&#39;,\&#39;exploding\&#39;); this.isPlaying=true; this.loop();&#39; +
+&#39;        },&#39; +
+&#39;        updateLives:function(){&#39; +
+&#39;            let h=&#34;&#34;;&#39; +
+&#39;            for(let i=0;i&lt;this.lives;i++){&#39; +
+&#39;                if (\&#39;&#39; + conf.imgLife + &#39;\&#39;) {&#39; +
+&#39;                    if (\&#39;&#39; + conf.imgLife + &#39;\&#39;.length &lt;= 4) {&#39; +
+&#39;                        h += \&#39;&lt;div class=&#34;elt-heart emoji-heart&#34; style=&#34;background: none; clip-path: none; font-size: 26px; display: inline-flex; align-items: center; justify-content: center; width: auto; height: auto;&#34;&gt;\&#39; + \&#39;&#39; + conf.imgLife + &#39;\&#39; + \&#39;&lt;/div&gt;\&#39;;&#39; +
+&#39;                    } else {&#39; +
+&#39;                        h += \&#39;&lt;div class=&#34;elt-heart img-heart&#34; style=&#34;background: url(\\\&#39;&#39; + conf.imgLife + &#39;\\\&#39;) center/contain no-repeat; clip-path: none; background-color: transparent;&#34;&gt;&lt;/div&gt;\&#39;;&#39; +
+&#39;                    }&#39; +
+&#39;                } else {&#39; +
+&#39;                    h += \&#39;&lt;div class=&#34;elt-heart&#34;&gt;&lt;/div&gt;\&#39;;&#39; +
+&#39;                }&#39; +
+&#39;            }&#39; +
+&#39;            document.getElementById(\&#39;elt-lives\&#39;).innerHTML=h;&#39; +
+&#39;        },&#39; +
+&#39;        generateDots:function(){&#39; +
+&#39;            this.dotsContainer.innerHTML=\&#39;\&#39;;this.allDots=[];let s=[...GRID].sort(()=&gt;.5-Math.random());&#39; +
+&#39;            s.forEach((c,i)=&gt;{let d=document.createElement(\&#39;div\&#39;);d.className=\&#39;elt-dot\&#39;;d.style.left=c.x+\&#39;%\&#39;;d.style.top=c.y+\&#39;%\&#39;;let r=i&lt;TASKS.length;let t=r?TASKS[i]:null;let o={el:d,x:c.x,y:c.y,isReal:r,task:t,done:false};this.allDots.push(o);this.dotsContainer.appendChild(d)})&#39; +
+&#39;        },&#39; +
+&#39;        move:function(dx,dy){if(!this.isPlaying)return;this.moveX=dx;this.moveY=dy;if(dx===-1)this.spideyEl.classList.add(\&#39;flip\&#39;);if(dx===1)this.spideyEl.classList.remove(\&#39;flip\&#39;)},&#39; +
+&#39;        stopMove:function(){this.moveX=0;this.moveY=0},&#39; +
+&#39;        triggerSpace:function(){if(!this.isPlaying||!this.currentNearDot)return;let d=this.currentNearDot;if(d.done)return;if(!d.isReal){d.done=true;d.el.classList.add(\&#39;done\&#39;);this.hintEl.style.display=\&#39;none\&#39;;return}this.isPlaying=false;this.stopMove();this.hintEl.style.display=\&#39;none\&#39;;this.openTask(d.task,d)},&#39; +
+&#39;        loop:function(){if(!this.isPlaying)return;if(this.moveX!==0||this.moveY!==0){this.spideyX+=this.moveX*.5;this.spideyY+=this.moveY*.5;if(this.spideyX&lt;25.5)this.spideyX=25.5;if(this.spideyX&gt;48.5)this.spideyX=48.5;if(this.spideyY&lt;17.5)this.spideyY=17.5;if(this.spideyY&gt;95)this.spideyY=95;this.updateSpidey();this.checkProximity()}requestAnimationFrame(()=&gt;this.loop())},&#39; +
+&#39;        updateSpidey:function(){this.spideyEl.style.left=this.spideyX+\&#39;%\&#39;;this.spideyEl.style.top=this.spideyY+\&#39;%\&#39;;this.hintEl.style.left=this.spideyX+\&#39;%\&#39;;this.hintEl.style.top=this.spideyY+\&#39;%\&#39;},&#39; +
+&#39;        checkProximity:function(){let f=null;this.allDots.forEach(d=&gt;{if(d.done)return;let t=Math.hypot(this.spideyX-d.x,this.spideyY-d.y);if(t&lt;5)f=d});this.currentNearDot=f;this.hintEl.style.display=f?\&#39;block\&#39;:\&#39;none\&#39;;if(this.tasksCompleted&gt;=TASKS.length)this.win()},&#39; +
+&#39;        openTask:function(t,d){&#39; +
+&#39;            this.boardTask.classList.remove(\&#39;error-state\&#39;);this.boardTask.classList.add(\&#39;show\&#39;);let a=document.getElementById(\&#39;box-answers\&#39;);a.innerHTML=\&#39;\&#39;;&#39; +
+&#39;            let curMode = t.mode || \&#39;&#39; + conf.mode + &#39;\&#39;;&#39; +
+&#39;            if(curMode===\&#39;discuss\&#39;){document.getElementById(\&#39;lbl-question\&#39;).innerText=t.q;let b=document.createElement(\&#39;button\&#39;);b.className=\&#39;elt-btn-custom-check\&#39;;b.innerText=\&#39;&#39; + conf.btnCheckText + &#39;\&#39; || lang.check;b.onclick=()=&gt;this.taskSuccess(d);a.appendChild(b)}&#39; +
+&#39;            else if(curMode===\&#39;quiz\&#39;){document.getElementById(\&#39;lbl-question\&#39;).innerText=t.q;let g=document.createElement(\&#39;div\&#39;);g.className=\&#39;elt-ans-grid\&#39;;let o=[{t:t.c,corr:true}];t.w.forEach(w=&gt;o.push({t:w,corr:false}));o.sort(()=&gt;.5-Math.random());&#39; +
+&#39;            o.forEach(opt=&gt;{let b=document.createElement(\&#39;button\&#39;);b.className=\&#39;elt-btn-ans\&#39;;b.innerText=opt.t;b.onclick=()=&gt;{if(opt.corr)this.taskSuccess(d);else this.taskFail()};g.appendChild(b)});a.appendChild(g)}&#39; +
+&#39;            else if(curMode===\&#39;fill\&#39;){document.getElementById(\&#39;lbl-question\&#39;).innerText=t.q;let i=document.createElement(\&#39;input\&#39;);i.type=\&#39;text\&#39;;i.className=\&#39;elt-input-text\&#39;;i.autocomplete=\&#39;off\&#39;;i.spellcheck=false;let c=document.createElement(\&#39;button\&#39;);c.className=\&#39;elt-btn-custom-check\&#39;;c.innerText=\&#39;&#39; + conf.btnCheckText + &#39;\&#39; || lang.check;const ch=()=&gt;{let u=i.value.trim().toLowerCase(),r=t.c.trim().toLowerCase();if(u===r)this.taskSuccess(d);else{this.taskFail();setTimeout(()=&gt;i.focus(),500)}};c.onclick=ch;i.onkeydown=(e)=&gt;{if(e.key===\&#39;Enter\&#39;){e.preventDefault();ch()}};a.appendChild(i);a.appendChild(document.createElement(\&#39;br\&#39;));a.appendChild(c);setTimeout(()=&gt;i.focus(),300)}&#39; +
+&#39;            else if(curMode===\&#39;unscramble\&#39;){document.getElementById(\&#39;lbl-question\&#39;).innerText=t.q || (lang.unscramble+\&#34;:\&#34;);let sentence=t.c || t.q;let w=sentence.split(\&#39; \&#39;).sort(()=&gt;.5-Math.random());let b=document.createElement(\&#39;div\&#39;);b.className=\&#39;elt-word-bank\&#39;;let tg=document.createElement(\&#39;div\&#39;);tg.className=\&#39;elt-word-target\&#39;;let c=document.createElement(\&#39;button\&#39;);c.className=\&#39;elt-btn-custom-check\&#39;;c.innerText=\&#39;&#39; + conf.btnCheckText + &#39;\&#39; || lang.check;c.style.marginTop=\&#34;10px\&#34;;c.style.display=\&#34;none\&#34;;const u=()=&gt;{c.style.display=(b.children.length===0)?\&#34;inline-block\&#34;:\&#34;none\&#34;};w.forEach(wd=&gt;{let we=document.createElement(\&#39;div\&#39;);we.className=\&#39;elt-word\&#39;;we.innerText=wd;we.onclick=()=&gt;{if(we.parentElement===b)tg.appendChild(we);else b.appendChild(we);u()};b.appendChild(we)});c.onclick=()=&gt;{let an=Array.from(tg.children).map(el=&gt;el.innerText).join(\&#39; \&#39;);if(an===sentence)this.taskSuccess(d);else{this.taskFail();setTimeout(()=&gt;{if(this.lives&gt;0){while(tg.firstChild)b.appendChild(tg.firstChild);u()}},400)}};a.appendChild(tg);a.appendChild(b);a.appendChild(c)}&#39; +
+&#39;        },&#39; +
+&#39;        createShatterEffect:function(){let x=this.boardTask.offsetLeft+this.boardTask.offsetWidth/2,y=this.boardTask.offsetTop+this.boardTask.offsetHeight/2,c=[\&#39;#1a1a1a\&#39;,\&#39;#ccc\&#39;,\&#39;#e50914\&#39;,\&#39;#ffd700\&#39;];for(let i=0;i&lt;35;i++){let p=document.createElement(\&#39;div\&#39;);p.className=\&#39;elt-fragment\&#39;;let a=(Math.random()*360)*Math.PI/180,d=100+Math.random()*250;p.style.setProperty(\&#39;--tx\&#39;,(Math.cos(a)*d)+\&#39;px\&#39;);p.style.setProperty(\&#39;--ty\&#39;,(Math.sin(a)*d)+\&#39;px\&#39;);p.style.setProperty(\&#39;--rot\&#39;,(Math.random()*720-360)+\&#39;deg\&#39;);p.style.left=x+\&#39;px\&#39;;p.style.top=y+\&#39;px\&#39;;p.style.background=c[Math.floor(Math.random()*c.length)];p.style.width=(5+Math.random()*15)+\&#39;px\&#39;;p.style.height=p.style.width;this.appArea.appendChild(p);setTimeout(()=&gt;p.remove(),800)} },&#39; +
+&#39;        taskSuccess:function(d){this.boardTask.classList.add(\&#39;exploding\&#39;);this.createShatterEffect();d.done=true;d.el.classList.add(\&#39;done\&#39;);this.tasksCompleted++;window.focus();this.appArea.focus();setTimeout(()=&gt;{this.boardTask.classList.remove(\&#39;show\&#39;,\&#39;exploding\&#39;);this.isPlaying=true;this.loop();this.checkProximity()},600)},&#39; +
+&#39;        taskFail:function(){this.lives--;this.updateLives();if(this.lives&lt;=0){this.isActive=false;clearInterval(this.focusInterval);this.boardTask.classList.remove(\&#39;show\&#39;);setTimeout(()=&gt;document.getElementById(\&#39;screen-over\&#39;).classList.remove(\&#39;elt-hidden\&#39;),500)}else{this.boardTask.classList.remove(\&#39;error-state\&#39;);void this.boardTask.offsetWidth;this.boardTask.classList.add(\&#39;error-state\&#39;);setTimeout(()=&gt;this.boardTask.classList.remove(\&#39;error-state\&#39;),500)}},&#39; +
+&#39;        win:function(){this.isPlaying=false;this.isActive=false;clearInterval(this.focusInterval);document.getElementById(\&#39;screen-win\&#39;).classList.remove(\&#39;elt-hidden\&#39;);let w=document.getElementById(\&#39;screen-win\&#39;);this.fwInterval=setInterval(()=&gt;{let s=document.createElement(\&#39;div\&#39;);s.className=\&#39;elt-gold-spark\&#39;;s.style.left=(10+Math.random()*80)+\&#39;%\&#39;;s.style.top=(10+Math.random()*80)+\&#39;%\&#39;;w.appendChild(s);setTimeout(()=&gt;s.remove(),1e3)},100)}&#39; +
+&#39;    };&#39; +
+&#39;    window.game = game; game.init();&#39; +
+&#39;})();&#39; +
+&#39;&lt;\/script&gt;&#39; +
+&#39;&lt;/body&gt;&#39; +
+&#39;&lt;/html&gt;&#39;;
+
+const escapedHTML = safeHtmlCode.replace(/&amp;/g, &#39;&amp;amp;&#39;).replace(/&#34;/g, &#39;&amp;quot;&#39;);
+            const iframeCode = `&lt;iframe style=&#34;width: 100%; height: 100%; border: none; background: transparent;&#34; allowtransparency=&#34;true&#34; srcdoc=&#34;${escapedHTML}&#34;&gt;&lt;/iframe&gt;`;
+
+            document.getElementById(&#39;generated-code&#39;).value = iframeCode;
+            document.getElementById(&#39;previewFrame&#39;).srcdoc = safeHtmlCode;
+            setTimeout(syncPreviewState, 100);
+            setTimeout(syncPreviewState, 350);
+        }
+
+        function downloadHtmlFile() {
+            generateCode(); 
+            const htmlContent = document.getElementById(&#39;previewFrame&#39;).srcdoc;
+            const blob = new Blob([htmlContent], { type: &#39;text/html;charset=utf-8&#39; });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement(&#39;a&#39;);
+            a.href = url;
+            a.download = (document.getElementById(&#39;gameTitle&#39;).value.trim().toLowerCase().replace(/[^a-z0-9]/g, &#39;_&#39;) || &#39;spiderman_game&#39;) + &#39;.html&#39;;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            const btn = document.getElementById(&#39;downloadHtmlBtn&#39;);
+            btn.innerText = &#39;ФАЙЛ СКАЧАН!&#39;;
+            btn.style.background = &#39;#2ecc71&#39;;
+            setTimeout(() =&gt; { 
+                btn.innerText = &#39;Скачать HTML файл&#39;; 
+                btn.style.background = &#39;#e50914&#39;;
+            }, 2000);
+        }
+
+        function copyIframeCode() {
+            generateCode();
+            const htmlCode = document.getElementById(&#39;generated-code&#39;).value;
+
+            const tempArea = document.createElement(&#39;textarea&#39;);
+            tempArea.value = htmlCode;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand(&#39;copy&#39;);
+            document.body.removeChild(tempArea);
+
+            const btn = document.getElementById(&#39;copyIframeBtn&#39;); btn.innerText = &#39;iframe скопирован!&#39;; btn.style.background = &#39;#2ecc71&#39;;
+            setTimeout(() =&gt; { btn.innerText = &#39;Скопировать iframe&#39;; btn.style.background = &#39;linear-gradient(90deg, #fbc2eb, #a6c1ee); color: #1a1a2e;&#39;; }, 2000);
+        }
+
+        let previewTimeout;
+        function debounceGenerate() {
+            clearTimeout(previewTimeout);
+            previewTimeout = setTimeout(generateCode, 800);
+        }
+
+        document.querySelectorAll(&#39;input:not([type=&#34;range&#34;]), select, textarea&#39;).forEach(el =&gt; {
+            el.addEventListener(&#39;input&#39;, debounceGenerate);
+            el.addEventListener(&#39;change&#39;, debounceGenerate);
+        });
+
+        toggleTaskInputs();
+        debounceGenerate();
+        setInterval(syncPreviewState, 250);
+    </script>
+  </body>
+</html>

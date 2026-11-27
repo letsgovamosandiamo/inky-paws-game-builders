@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Jurassic RPG Builder · Inky Paws
+    </title>
+    <link rel="stylesheet" href="../flying-quiz/css/builder.css"><link rel="stylesheet" href="css/builder.css">
+  </head>
+  <body><header class="app-header"><a class="brand" href="../../index.html"><span class="brand-mark">✦</span><span>Inky Paws<small>GAME BUILDERS</small></span></a><div class="project-heading"><span class="eyebrow">BUILDER 09</span><h1>Jurassic RPG Builder</h1></div><a class="gallery-link" href="../../index.html">← All Game Builders</a></header><main class="jurassic-workspace">
+    
+    <div class="editor-panel">
+      <h1>
+        RPG Builder
+      </h1>
+      <div class="subtitle">
+        Стиль: Парк Юрского Периода 🦖
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col" style="flex: 1.5;">
+          <label>
+            Название игры
+          </label>
+          <input type="text" id="gameTitle" value="JURASSIC ADVENTURE" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col" style="flex: 2.5;">
+          <label>
+            Подзаголовок (по желанию)
+          </label>
+          <input type="text" id="gameSubtitle" value="Find artifacts. Avoid predators!" oninput="debounceGenerate()" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Язык
+          </label>
+          <select id="uiLang" onchange="debounceGenerate()">
+            <option value="EN">
+              English
+            </option>
+            <option value="RU" selected="">
+              Русский
+            </option>
+            <option value="ES">
+              Español
+            </option>
+            <option value="FR">
+              Français
+            </option>
+            <option value="DE">
+              Deutsch
+            </option>
+            <option value="IT">
+              Italiano
+            </option>
+            <option value="PT">
+              Português
+            </option>
+            <option value="TR">
+              Türkçe
+            </option>
+          </select>
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Жизни
+          </label>
+          <input type="number" id="maxLives" value="3" min="1" max="10" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Враги
+          </label>
+          <input type="number" id="enemyCount" value="15" min="0" max="50" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Размер героя
+          </label>
+          <input type="range" id="charSize" min="30" max="150" step="5" value="70" oninput="debounceGenerate()" style="width: 100%; margin-top: 10px; accent-color: #facc15; cursor: pointer;" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          Музыка (URL)
+        </label>
+        <input type="file" id="bgmUrl-file" accept="audio/*" data-target="bgmUrl" data-limit="10485760" onchange="handleFileUpload(event)"><input type="text" id="bgmUrl" value="https://archive.org/download/zabavnoe-zvuchanie-kapelek-mp-3cut.net-quiet/zabavnoe-zvuchanie-kapelek%20%28mp3cut.net%29QUIET.mp3" oninput="debounceGenerate()" />
+      </div>
+      <div class="form-group">
+        <label>
+          Тип Фона
+        </label>
+        <select id="bgType" onchange="toggleCustomBg(); debounceGenerate()">
+          <option value="grass" selected="">
+            Трава
+          </option>
+          <option value="sand">
+            Песок
+          </option>
+          <option value="dirt">
+            Земля
+          </option>
+          <option value="lava">
+            Лава
+          </option>
+          <option value="sky">
+            Небо
+          </option>
+          <option value="water">
+            Вода/Болото
+          </option>
+          <option value="custom">
+            Свой фон
+          </option>
+        </select>
+      </div>
+      <div class="form-group" id="customBgGroup" style="display: none;">
+        <div class="flex-row">
+          <div class="form-group flex-col" style="flex: 2;">
+            <label>
+              Свой Фон (URL)
+            </label>
+            <div class="input-with-button">
+              <input type="text" id="bgImg" value="" oninput="debounceGenerate()" />
+              <button class="upload-btn" onclick="document.getElementById('bgImg-file').click()">
+                📂
+              </button>
+            </div>
+            <input type="file" id="bgImg-file" accept="image/*" style="display:none;" data-target="bgImg" data-limit="5242880" onchange="handleFileUpload(event)" />
+          </div>
+          <div class="form-group flex-col" style="flex: 1.2;">
+            <label>
+              Размер/Повтор
+            </label>
+            <select id="bgSize" onchange="debounceGenerate()">
+              <option value="tile" selected="">
+                Замостить (200px)
+              </option>
+              <option value="tile_large">
+                Замостить (500px)
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="useSound" checked="" onchange="debounceGenerate()" />
+          🔊 Музыка и звуки
+        </label>
+      </div>
+      <h3>
+        Иконки
+      </h3>
+      <div class="form-group">
+        <label style="display:flex; justify-content:space-between; align-items:center;">
+          <span>          Герои (каждый с новой строки)
+</span>
+          <button class="upload-btn" onclick="document.getElementById('heroes-files').click()" style="padding: 2px 8px; font-size: 11px; height: auto; border-radius: 6px;">
+            📂 Загрузить с ПК
+          </button>
+        </label>
+        <textarea id="heroesImg" rows="6" oninput="debounceGenerate()">
+          🦖
+🦕
+🦎
+🐢
+🐉
+🦅
+        </textarea>
+        <input type="file" id="heroes-files" accept="image/*" multiple="" style="display:none;" onchange="handleHeroesUpload(event)" />
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Преграда 1
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="obs1Img" value="🌴" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('obs1Img-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="obs1Img-file" accept="image/*" style="display:none;" data-target="obs1Img" data-limit="2097152" onchange="handleFileUpload(event)" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Преграда 2
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="obs2Img" value="🌋" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('obs2Img-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="obs2Img-file" accept="image/*" style="display:none;" data-target="obs2Img" data-limit="2097152" onchange="handleFileUpload(event)" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Враг
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="enemyImg" value="🐊" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('enemyImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="enemyImg-file" accept="image/*" style="display:none;" data-target="enemyImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Артефакт
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="artImg" value="🦴" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('artImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="artImg-file" accept="image/*" style="display:none;" data-target="artImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group flex-col">
+          <label>
+            Доп. Жизнь
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="appleImg" value="🍎" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('appleImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="appleImg-file" accept="image/*" style="display:none;" data-target="appleImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+        </div>
+        <div class="form-group flex-col">
+          <label>
+            Иконка ХП
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="lifeImg" value="🥚" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('lifeImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="lifeImg-file" accept="image/*" style="display:none;" data-target="lifeImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+        </div>
+      </div>
+      <h3>
+        Вопросы (Выбор вариантов)
+      </h3>
+      <div class="flex-row">
+        <div class="form-group flex-col" style="flex: 1.2;">
+          <label>
+            Вопросы
+          </label>
+          <textarea id="qData" rows="3" oninput="debounceGenerate()">
+            Кем был Тираннозавр?
+У кого из них 3 рога?
+          </textarea>
+        </div>
+        <div class="form-group flex-col" style="flex: 1.5;">
+          <label>
+            Ответы (прав|ошибка|ошибка)
+          </label>
+          <textarea id="aData" rows="3" oninput="debounceGenerate()">
+            Хищником|Травоядным|Всеядным
+Трицератопс|Стегозавр|Велоцираптор
+          </textarea>
+        </div>
+      </div>
+      <h3>
+        Вопросы (Ввод Текста)
+      </h3>
+      <div class="flex-row">
+        <div class="form-group flex-col" style="flex: 1.2;">
+          <label>
+            Вопросы
+          </label>
+          <textarea id="qDataText" rows="3" oninput="debounceGenerate()">
+            У Брахиозавра была длинная...
+Что откладывали динозавры?
+          </textarea>
+        </div>
+        <div class="form-group flex-col" style="flex: 1.5;">
+          <label>
+            Ответ
+          </label>
+          <textarea id="aDataText" rows="3" oninput="debounceGenerate()">
+            Шея
+Яйца
+          </textarea>
+        </div>
+      </div>
+      <div class="flex-row" style="margin-top:20px; gap:10px;">
+        <button class="dl-btn" onclick="saveProject()" style="flex:1; margin-top:0; padding: 12px 10px; font-size: 13px;">
+          📥 СОХРАНИТЬ ПРОЕКТ
+        </button>
+        <button class="dl-btn" onclick="document.getElementById('projectFile').click()" style="flex:1; margin-top:0; padding: 12px 10px; font-size: 13px;">
+          📤 ЗАГРУЗИТЬ ПРОЕКТ
+        </button>
+      </div>
+      <input type="file" id="projectFile" accept=".json" style="display:none;" onchange="loadProject(event)" />
+      <button class="dl-btn" id="downloadHtmlBtn" onclick="downloadHTML()">
+        💾 СКАЧАТЬ КАК HTML ИГРУ
+      </button>
+<button id="copyIframeBtn" class="dl-btn" onclick="copyIframeCode()">Copy iframe</button><button id="reset-content">Reset content / Сбросить</button><p class="export-note">Complete srcdoc export includes music and fonts. Upload media or embed URLs before export. Hosts must permit srcdoc and scripts.</p><p id="validation" role="status" aria-live="polite"></p><textarea id="generated-code" aria-label="Iframe embed code" readonly></textarea></div><div class="preview-panel">
+      <h2 style="color: #fff; margin-top:0; font-size: 20px;">
+        Предпросмотр (кликните по игре для упр. клавиатурой)
+      </h2>
+      <div class="preview-tools"><button onclick="generateCode(true)">↻ Restart preview</button><button onclick="openNewWindow()">Pop out ↗</button><button onclick="document.getElementById('previewFrame').requestFullscreen()">Fullscreen ⛶</button></div><iframe title="Jurassic RPG live preview" allowfullscreen id="previewFrame" srcdoc="" frameborder="0" allow="autoplay; fullscreen">
+      </iframe>
+    </div>
+</main><script src="assets/bundle.js"></script><script src="js/original-editor.js"></script><script src="js/game-template.js"></script><script src="js/app.js"></script></body></html>

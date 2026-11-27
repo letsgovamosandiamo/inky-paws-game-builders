@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Construction Builder · Inky Paws</title>
+    <link rel="stylesheet" href="../flying-quiz/css/builder.css"><link rel="stylesheet" href="css/builder.css">
+  </head>
+  <body><header class="app-header"><a class="brand" href="../../index.html"><span class="brand-mark">✦</span><span>Inky Paws<small>GAME BUILDERS</small></span></a><div class="project-heading"><span class="eyebrow">BUILDER 14</span><h1>Construction Builder</h1></div><a class="gallery-link" href="../../index.html">← All Game Builders</a></header>
+    <header class="top">
+      <div>
+        <h1>
+          Редактор игры «Строитель» * Автор: Ольга Куцепалова
+        </h1>
+        <p>
+          Один сюжетный шаблон — раскопки, экспедиция, космос, детектив или волшебный мир
+        </p>
+      </div>
+      <div class="actions">
+        <button class="btn secondary" id="saveProject">
+          Сохранить настройки
+        </button>
+        <button class="btn secondary" id="loadProject">
+          Загрузить настройки
+        </button>
+        <button class="btn secondary" id="reset-content">Reset content / Сбросить</button><button class="btn" id="downloadGame">
+          Скачать игру HTML
+        </button>
+      </div>
+    </header>
+    <main class="layout">
+      <section class="editor">
+        <div class="card">
+          <h2>
+            1. Сюжет и правила
+          </h2>
+          <div class="body">
+            <div class="grid2">
+              <div class="field">
+                <label>
+                  Название игры
+                </label>
+                <input id="title" value="SITE DIG: PHRASAL VERBS" />
+              </div>
+              <div class="field">
+                <label>
+                  Название находок во множественном числе
+                </label>
+                <input id="findsLabel" value="инструменты" />
+              </div>
+              <div class="field">
+                <label>
+                  Подзаголовок
+                </label>
+                <input id="subtitle" value="Исследуйте поле, находите предметы и выполняйте задания." />
+              </div>
+              <div class="field">
+                <label>
+                  Сюжетное действие
+                </label>
+                <input id="actionText" value="Исследуйте соседние клетки" />
+              </div>
+              <div class="field">
+                <label for="livesCount">Lives Count</label>
+                <input id="livesCount" type="number" min="1" step="1" value="3" required />
+              </div>
+              <div class="field">
+                <label>
+                  Размер поля
+                </label>
+                <select id="gridSize">
+                  <option>
+                    6
+                  </option>
+                  <option selected="">
+                    8
+                  </option>
+                  <option>
+                    10
+                  </option>
+                  <option>
+                    12
+                  </option>
+                </select>
+              </div>
+              <div class="field">
+                <label>
+                  Сегментов прогресса
+                </label>
+                <select id="segments">
+                  <option>
+                    5
+                  </option>
+                  <option selected="">
+                    8
+                  </option>
+                  <option>
+                    10
+                  </option>
+                  <option>
+                    12
+                  </option>
+                </select>
+              </div>
+              <div class="field">
+                <label>
+                  Язык игрового интерфейса
+                </label>
+                <select id="interfaceLang">
+                  <option value="ru" selected="">
+                    Русский
+                  </option>
+                  <option value="en">
+                    English
+                  </option>
+                  <option value="fr">
+                    Français
+                  </option>
+                  <option value="de">
+                    Deutsch
+                  </option>
+                  <option value="zh">
+                    中文
+                  </option>
+                  <option value="ja">
+                    日本語
+                  </option>
+                  <option value="ko">
+                    한국어
+                  </option>
+                </select>
+              </div>
+              <div class="field">
+                <label>
+                  Текст победы
+                </label>
+                <input id="winTitle" value="Миссия выполнена!" />
+              </div>
+              <div class="field">
+                <label>
+                  Подпись прогресса
+                </label>
+                <input id="progressLabel" value="Готовность" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>
+            2. Набор из 18 ассетов
+          </h2>
+          <div class="body">
+            <p class="help">
+              Нажмите «Выберите файл» в нужной карточке. Все изображения встраиваются в итоговый HTML. Загруженные рамки заменяют стандартные границы и подложки, сохраняя мягкое скругление и тень.
+            </p>
+            <div class="asset-grid" id="assetGrid">
+              <div class="asset" data-asset="background">
+                <b>                1. Общий фон
+</b>
+                <div class="asset-preview" id="pv-background">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="header">
+                <b>                2. Панель заголовка
+</b>
+                <div class="asset-preview" id="pv-header">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="gridFrame">
+                <b>                3. Рамка игрового поля
+</b>
+                <div class="asset-preview" id="pv-gridFrame">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="closedTile">
+                <b>                4. Закрытая клетка
+</b>
+                <div class="asset-preview" id="pv-closedTile">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="openTile">
+                <b>                5. Открытая клетка
+</b>
+                <div class="asset-preview" id="pv-openTile">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="player">
+                <b>                6. Персонаж игрока
+</b>
+                <div class="asset-preview" id="pv-player">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="find">
+                <b>                7. Изображение находки
+</b>
+                <div class="asset-preview" id="pv-find">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="progressOff">
+                <b>                8. Пустой сегмент прогресса
+</b>
+                <div class="asset-preview" id="pv-progressOff">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="progressOn">
+                <b>                9. Заполненный сегмент
+</b>
+                <div class="asset-preview" id="pv-progressOn">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="topActive">
+                <b>                10. Верхний объект в процессе
+</b>
+                <div class="asset-preview" id="pv-topActive">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="topDone">
+                <b>                11. Завершённый верхний объект
+</b>
+                <div class="asset-preview" id="pv-topDone">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="modal">
+                <b>                12. Карточка задания
+</b>
+                <div class="asset-preview" id="pv-modal">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="button">
+                <b>                13. Фон основной кнопки
+</b>
+                <div class="asset-preview" id="pv-button">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="reward">
+                <b>                14. Финальная награда
+</b>
+                <div class="asset-preview" id="pv-reward">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="logo">
+                <b>                15. Логотип / эмблема
+</b>
+                <div class="asset-preview" id="pv-logo">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+              <div class="asset" data-asset="progressFrame">
+                <b>                16. Фон панели прогресса
+</b>
+                <div class="asset-preview" id="pv-progressFrame">
+                  <span>                  не загружен
+</span>
+                </div>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <button type="button">
+                  очистить
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>3. Add Questions</h2>
+          <div class="body">
+            <div class="field"><label for="multipleChoiceList">Multiple Choice</label>
+              <p class="help">One question per line. Enter the correct answer first, followed by 1–3 wrong answers. Answers are shuffled during play.</p>
+              <div class="format">Question | Correct Answer | Wrong Answer 1 | Wrong Answer 2 | Wrong Answer 3</div>
+              <textarea id="multipleChoiceList" rows="8" spellcheck="false">What is the capital of France? | Paris | London | Rome | Berlin
+Which animal can fly? | Eagle | Elephant | Tiger | Dolphin
+What is 5 + 3? | 8 | 6 | 7 | 9</textarea>
+            </div>
+            <div class="field"><label for="typedAnswerList">Type the Answer</label>
+              <p class="help">One question per line. Capitalization and spaces around answers are ignored.</p>
+              <div class="format">Question | Correct Answer</div>
+              <textarea id="typedAnswerList" rows="6" spellcheck="false">Complete the sentence: She ___ playing tennis. | is
+What is the past tense of go? | went</textarea>
+            </div>
+            <button class="btn dark" id="refresh">Add / Update Questions</button>
+            <div class="status" id="status" role="status" aria-live="polite"></div>
+            <p class="help">Separate fields with |. Empty lines are ignored. Both question types can be used together.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>
+            4. Экспорт для Genially — поле 16:9
+          </h2>
+          <div class="body">
+            <p class="help">
+              Редактор соберёт единый DIV-код 16:9 со всей игрой, механикой и встроенными изображениями. Ссылка и отдельный HTML-файл не требуются.
+            </p>
+            <div class="field">
+              <label>
+                Готовый DIV-код для Insert → Other
+              </label>
+              <textarea id="geniallyCode" readonly="" placeholder="Нажмите «Создать DIV-код»">
+              </textarea>
+              <small>              Код может быть очень длинным — это нормально: внутри находятся все загруженные картинки.
+</small>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn dark" id="buildGenially">
+                Создать DIV-код
+              </button>
+              <button type="button" class="btn" id="copyGenially">
+                Скопировать код для Genially
+              </button>
+            </div>
+            <div class="note">
+              В Genially откройте Insert → Other и вставьте весь код целиком, начиная с &lt;div и заканчивая &lt;/div&gt;.
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="preview-wrap">
+          <div class="preview-head">
+            <b>            Live preview / Предпросмотр игры
+</b>
+            <span id="questionCount">            0 заданий
+</span>
+          </div>
+          <div class="field"><label for="exportMode">Original game layout / Формат игры</label><select id="exportMode"><option value="genially">16:9 embed (Genially)</option><option value="web">Standalone scrolling layout</option></select></div><div class="preview" id="preview"><iframe id="previewFrame" title="Construction game live preview" allow="autoplay; fullscreen" allowfullscreen></iframe>
+          </div>
+          <div class="preview-actions"><button class="btn secondary" id="restartPreview">↻ Restart preview</button><button class="btn secondary" id="fullscreenPreview">Fullscreen ⛶</button>
+            <button type="button" class="btn dark" id="testGame">
+              Открыть тестовую игру
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+ <script src="js/game-template.js"></script><script src="js/original-editor.js"></script><script src="js/app.js"></script></body></html>

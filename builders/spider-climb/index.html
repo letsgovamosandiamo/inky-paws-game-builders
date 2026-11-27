@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Spider Climb Builder · Inky Paws
+    </title>
+    <link rel="stylesheet" href="../flying-quiz/css/builder.css"><link rel="stylesheet" href="css/builder.css">
+  </head>
+  <body><header class="app-header"><a class="brand" href="../../index.html"><span class="brand-mark">✦</span><span>Inky Paws<small>GAME BUILDERS</small></span></a><div class="project-heading"><span class="eyebrow">BUILDER 06</span><h1>Spider Climb Builder</h1></div><a class="gallery-link" href="../../index.html">← All Game Builders</a></header><main class="spider-workspace">
+    <div class="editor-panel">
+      <h1>
+        Spider Climb
+      </h1>
+      <!-- Tab Navigation -->
+      <div class="tabs-header">
+        <button class="tab-btn active" onclick="switchTab('tab-main', this)">
+          Настройки
+        </button>
+        <button class="tab-btn" onclick="switchTab('tab-graphics', this)">
+          Графика и Темы
+        </button>
+        <button class="tab-btn" onclick="switchTab('tab-task-window', this)">
+          Окно заданий
+        </button>
+        <button class="tab-btn" onclick="switchTab('tab-questions', this)">
+          Задания
+        </button>
+      </div>
+      <!-- TAB 1: Main Settings -->
+      <div id="tab-main" class="tab-content active">
+        <h3>
+          Основные настройки
+        </h3>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <label>
+              Язык интерфейса
+            </label>
+            <select id="uiLang" onchange="debounceGenerate()">
+              <option value="EN">
+                English
+              </option>
+              <option value="RU">
+                Русский
+              </option>
+              <option value="ES">
+                Español
+              </option>
+              <option value="FR">
+                Français
+              </option>
+              <option value="DE">
+                Deutsch
+              </option>
+              <option value="IT">
+                Italiano
+              </option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>
+              Название игры (Заголовок)
+            </label>
+            <input type="text" id="gameTitle" value="SPIDER CLIMB: TENSES" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Количество жизней
+            </label>
+            <input type="number" id="livesCount" value="3" min="1" max="10" oninput="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Текст кнопки проверки (CHECK)
+            </label>
+            <input type="text" id="btnCheckText" value="CHECK" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Текст кнопки Старт (START)
+            </label>
+            <input type="text" id="btnStartText" value="START" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <h3>
+          Настройки заголовка игры
+        </h3>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Шрифт заголовка
+            </label>
+            <select id="titleFont" onchange="debounceGenerate()">
+              <option value="'Poppins', sans-serif">
+                Poppins
+              </option>
+              <option value="'Russo One', sans-serif">
+                Russo One
+              </option>
+              <option value="'Comfortaa', sans-serif">
+                Comfortaa
+              </option>
+              <option value="'Montserrat', sans-serif">
+                Montserrat
+              </option>
+              <option value="'Alice', serif">
+                Alice (Сказочный книга)
+              </option>
+              <option value="'Kurale', serif">
+                Kurale (Фэнтези)
+              </option>
+              <option value="'Kelly Slab', cursive">
+                Kelly Slab (Готического)
+              </option>
+              <option value="'Pangolin', cursive">
+                Pangolin (Школьный мел)
+              </option>
+              <option value="'Press Start 2P', cursive">
+                Press Start 2P (Пиксельный)
+              </option>
+              <option value="'Caveat', cursive">
+                Caveat (Рукописный)
+              </option>
+              <option value="'Neucha', cursive">
+                Neucha (Игривый)
+              </option>
+              <option value="'Bad Script', cursive">
+                Bad Script (Почерк)
+              </option>
+              <option value="'Marck Script', cursive">
+                Marck Script (Курсив)
+              </option>
+              <option value="'Lobster', cursive">
+                Lobster
+              </option>
+              <option value="'Pacifico', cursive">
+                Pacifico
+              </option>
+              <option value="'Rubik', sans-serif">
+                Rubik
+              </option>
+              <option value="'Amatic SC', cursive">
+                Amatic SC (Сказочный узкий)
+              </option>
+              <option value="'Cinzel Decorative', cursive">
+                Cinzel Decorative (Эльфийский)
+              </option>
+              <option value="'Uncial Antiqua', cursive">
+                Uncial Antiqua (Средневековый)
+              </option>
+              <option value="'Great Vibes', cursive">
+                Great Vibes (Каллиграфия)
+              </option>
+              <option value="'Yatra One', cursive">
+                Yatra One (Бомбический)
+              </option>
+            </select>
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет заголовка
+            </label>
+            <input type="color" id="titleColor" value="#ffffff" onchange="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет фона заголовка
+            </label>
+            <input type="color" id="titleBgColor" value="#16213e" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <h3>
+          Настройки кнопки Старт
+        </h3>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Шрифт кнопки
+            </label>
+            <select id="btnFont" onchange="debounceGenerate()">
+              <option value="'Poppins', sans-serif">
+                Poppins
+              </option>
+              <option value="'Russo One', sans-serif">
+                Russo One
+              </option>
+              <option value="'Comfortaa', sans-serif">
+                Comfortaa
+              </option>
+              <option value="'Montserrat', sans-serif">
+                Montserrat
+              </option>
+              <option value="'Alice', serif">
+                Alice (Сказочный книга)
+              </option>
+              <option value="'Kurale', serif">
+                Kurale (Фэнтези)
+              </option>
+              <option value="'Kelly Slab', cursive">
+                Kelly Slab (Готического)
+              </option>
+              <option value="'Pangolin', cursive">
+                Pangolin (Школьный мел)
+              </option>
+              <option value="'Press Start 2P', cursive">
+                Press Start 2P (Пиксельный)
+              </option>
+              <option value="'Caveat', cursive">
+                Caveat (Рукописный)
+              </option>
+              <option value="'Neucha', cursive">
+                Neucha (Игривый)
+              </option>
+              <option value="'Bad Script', cursive">
+                Bad Script (Почерк)
+              </option>
+              <option value="'Marck Script', cursive">
+                Marck Script (Курсив)
+              </option>
+              <option value="'Lobster', cursive">
+                Lobster
+              </option>
+              <option value="'Pacifico', cursive">
+                Pacifico
+              </option>
+              <option value="'Rubik', sans-serif">
+                Rubik
+              </option>
+              <option value="'Amatic SC', cursive">
+                Amatic SC (Сказочный узкий)
+              </option>
+              <option value="'Cinzel Decorative', cursive">
+                Cinzel Decorative (Эльфийский)
+              </option>
+              <option value="'Uncial Antiqua', cursive">
+                Uncial Antiqua (Средневековый)
+              </option>
+              <option value="'Great Vibes', cursive">
+                Great Vibes (Каллиграфия)
+              </option>
+              <option value="'Yatra One', cursive">
+                Yatra One (Бомбический)
+              </option>
+            </select>
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет фона кнопки
+            </label>
+            <input type="color" id="btnColor" value="#ffffff" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Цвет текста кнопки
+            </label>
+            <input type="color" id="btnTextColor" value="#e50914" onchange="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет при наведении
+            </label>
+            <input type="color" id="btnHoverBg" value="#f0f0f0" onchange="debounceGenerate()" />
+          </div>
+        </div>
+      </div>
+      <!-- TAB 2: Graphics and Themes -->
+      <div id="tab-graphics" class="tab-content">
+        <h3>
+          Выбор темы фона
+        </h3>
+        <div class="theme-grid">
+          <div class="theme-card active" onclick="selectTheme('night', this)">
+            <img src="https://i.postimg.cc/MTkXcVRB/fon.png" alt="Ночь" />
+            <span>            Ночь
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme('fairytale', this)">
+            <img src="https://i.postimg.cc/rm6zdxWy/44f23e72083e28c173e83ec4535cae30-4a1c3b8c-9eb3-4603-985a-e066f9078ddc.jpg" alt="Сказочный" />
+            <span>            Сказочный
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme('christmas', this)">
+            <img src="https://i.postimg.cc/RFrq3KfZ/7cfdef9bc883c3763546ad6f3e76c558-dc3ad8ae-cb76-4353-a0bb-f5cc697454fa.jpg" alt="Рождество" />
+            <span>            Рождество
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme('day', this)">
+            <img src="https://i.postimg.cc/76vbC07H/c59676c6471af18e7e6af19267c8eb1c-93749487-a595-4cb8-9af8-6866be5142f4.jpg" alt="День" />
+            <span>            День
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme('flowers', this)">
+            <img src="https://i.postimg.cc/mDxhcCM2/c6a71dc3fb1973b5dcb3202bcab68a14-be11caf4-9077-4c8e-9d99-c5bace54c74f.jpg" alt="Цветы" />
+            <span>            Цветы
+</span>
+          </div>
+          <div class="theme-card" onclick="selectTheme('halloween', this)">
+            <img src="https://i.postimg.cc/bJXdGkbD/eea3c5d25d1a9b098f7aac538c5b1c34-ddbd20e4-d7cc-45d2-ab1b-c74115be0be7.jpg" alt="Хэллоуин" />
+            <span>            Хэллоуин
+</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>
+            Свой фон (Ссылка или файл)
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="imgBg" value="night" oninput="debounceGenerate()" />
+            <button class="upload-btn" onclick="document.getElementById('file-bg').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="file-bg" accept="image/*" style="display:none;" data-target="imgBg" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            Установите "Свой фон" загрузив файл или указав URL.
+          </div>
+        </div>
+        <h3>
+          Персонаж и Иконка жизни (Эмоджи)
+        </h3>
+        <div class="form-group">
+          <div class="label-with-btn">
+            <label>
+              Персонаж (Spiderman)
+            </label>
+            <button class="upload-btn" onclick="document.getElementById('file-spider').click()">
+              Загрузить
+            </button>
+          </div>
+          <input type="text" id="imgSpider" value="https://i.postimg.cc/pTsshqrs/ko-FEJna.png" oninput="debounceGenerate()" />
+        </div>
+        <div class="form-group" style="background: rgba(0,0,0,0.2); padding: 10px 15px; border-radius: 10px; margin-bottom: 15px;">
+          <label>
+            Размер Спайдермена
+            <span id="spiderSizeVal" class="val-display">            65px
+</span>
+          </label>
+          <input type="range" id="spiderSize" min="30" max="150" value="65" oninput="updateVal('spiderSize', 'spiderSizeVal'); debounceGenerate()" />
+        </div>
+        <div class="form-group">
+          <label>
+            Символ или Эмоджи жизни
+          </label>
+          <div class="emoji-grid">
+            <div class="emoji-btn" onclick="setLifeEmoji('❤️')">
+              ❤️
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji('💙')">
+              💙
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji('🎃')">
+              🎃
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji('❄️')">
+              ❄️
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji('🎅')">
+              🎅
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji('🌸')">
+              🌸
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji('⭐')">
+              ⭐
+            </div>
+            <div class="emoji-btn" onclick="setLifeEmoji('💎')">
+              💎
+            </div>
+          </div>
+          <input type="text" id="imgLife" value="❤️" oninput="debounceGenerate()" />
+          <div class="hint">
+            Выберите из набора или введите свой эмоджи/символ.
+          </div>
+        </div>
+      </div>
+      <!-- TAB 3: Task Window Customization -->
+      <div id="tab-task-window" class="tab-content">
+        <h3>
+          Оформление Окна заданий
+        </h3>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Цвет фона окна
+            </label>
+            <input type="color" id="boardBgColor" value="#141414" oninput="updateTaskBoardStyle(); debounceGenerate()" onchange="debounceGenerate()" />
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Прозрачность фона (0-100)
+            </label>
+            <input type="number" id="boardOpacity" value="90" min="0" max="100" oninput="updateTaskBoardStyle(); debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group flex-col">
+            <label>
+              Шрифт текста заданий
+            </label>
+            <select id="fontFamily" onchange="updateTaskBoardStyle(); debounceGenerate()">
+              <option value="'Poppins', sans-serif">
+                Poppins
+              </option>
+              <option value="'Russo One', sans-serif">
+                Russo One
+              </option>
+              <option value="'Comfortaa', sans-serif">
+                Comfortaa
+              </option>
+              <option value="'Montserrat', sans-serif">
+                Montserrat
+              </option>
+              <option value="'Alice', serif">
+                Alice (Сказочный книга)
+              </option>
+              <option value="'Kurale', serif">
+                Kurale (Фэнтези)
+              </option>
+              <option value="'Kelly Slab', cursive">
+                Kelly Slab (Готического)
+              </option>
+              <option value="'Pangolin', cursive">
+                Pangolin (Школьный мел)
+              </option>
+              <option value="'Press Start 2P', cursive">
+                Press Start 2P (Пиксельный)
+              </option>
+              <option value="'Caveat', cursive">
+                Caveat (Рукописный)
+              </option>
+              <option value="'Neucha', cursive">
+                Neucha (Игривый)
+              </option>
+              <option value="'Bad Script', cursive">
+                Bad Script (Почерк)
+              </option>
+              <option value="'Marck Script', cursive">
+                Marck Script (Курсив)
+              </option>
+              <option value="'Lobster', cursive">
+                Lobster
+              </option>
+              <option value="'Pacifico', cursive">
+                Pacifico
+              </option>
+              <option value="'Rubik', sans-serif">
+                Rubik
+              </option>
+              <option value="'Amatic SC', cursive">
+                Amatic SC (Сказочный узкий)
+              </option>
+              <option value="'Cinzel Decorative', cursive">
+                Cinzel Decorative (Эльфийский)
+              </option>
+              <option value="'Uncial Antiqua', cursive">
+                Uncial Antiqua (Средневековый)
+              </option>
+              <option value="'Great Vibes', cursive">
+                Great Vibes (Каллиграфия)
+              </option>
+              <option value="'Yatra One', cursive">
+                Yatra One (Бомбический)
+              </option>
+            </select>
+          </div>
+          <div class="form-group flex-col">
+            <label>
+              Цвет текста заданий
+            </label>
+            <input type="color" id="fontColor" value="#ffffff" oninput="updateTaskBoardStyle(); debounceGenerate()" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>
+            Размер шрифта:
+            <span id="fSizeLbl">            24
+</span>
+            px
+          </label>
+          <input type="range" id="fontSize" min="14" max="40" value="24" oninput="document.getElementById('fSizeLbl').innerText=this.value; updateTaskBoardStyle(); debounceGenerate()" />
+        </div>
+        <div class="flex-row" style="align-items: center; background: rgba(0,0,0,0.2); padding: 10px 15px; border-radius: 10px; margin-bottom: 15px;">
+          <div class="form-group flex-col" style="flex: 2; margin-bottom: 0;">
+            <label class="checkbox-label" style="margin: 0;">
+              <input type="checkbox" id="useBoardNeon" checked="" onchange="updateTaskBoardStyle(); debounceGenerate()" />
+              Неоновое свечение рамки окна
+            </label>
+          </div>
+          <div class="form-group flex-col" style="margin-bottom: 0;">
+            <label style="margin-bottom: 2px;">
+              Цвет Свечения
+            </label>
+            <input type="color" id="boardNeonColor" value="#cccccc" oninput="updateTaskBoardStyle(); debounceGenerate()" onchange="debounceGenerate()" />
+          </div>
+        </div>
+        <!-- JIVOY PREDPROSMOTR RAMKI (LIVE PREVIEW IN EDITOR) -->
+        <h3>
+          Живой предпросмотр рамки
+        </h3>
+        <div id="editor-board-preview" style="padding: 25px; border-radius: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; transition: 0.2s; background: rgba(20,20,20,0.9); border: 4px solid #cccccc; box-shadow: 0 0 25px #cccccc, inset 0 0 15px #cccccc;">
+          <div id="editor-question-preview" style="font-weight: bold; line-height: 1.4; color: #ffffff; font-size: 24px;">
+            Sample Question (Preview)
+          </div>
+          <div style="display: flex; gap: 10px; justify-content: center; width: 100%; flex-wrap: wrap;">
+            <button type="button" class="editor-btn-ans-preview" style="background-color: rgba(255,255,255,0.1); color: #ffffff; border: 2px solid #ccc; padding: 10px 20px; border-radius: 10px; cursor: pointer; text-transform: uppercase; font-family: 'Poppins', sans-serif;">
+              Option A
+            </button>
+            <button type="button" class="editor-btn-ans-preview" style="background-color: rgba(255,255,255,0.1); color: #ffffff; border: 2px solid #ccc; padding: 10px 20px; border-radius: 10px; cursor: pointer; text-transform: uppercase; font-family: 'Poppins', sans-serif;">
+              Option B
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- TAB 4: Questions -->
+      <div id="tab-questions" class="tab-content">
+        <h3>
+          Настройка заданий (Макс 15)
+        </h3>
+        <div class="form-group">
+          <label>
+            Тип игры
+          </label>
+          <select id="gameMode" onchange="toggleTaskInputs(); debounceGenerate()">
+            <option value="quiz">
+              Quiz (Вопросы с вариантами)
+            </option>
+            <option value="unscramble">
+              Unscramble (Собрать предложение)
+            </option>
+            <option value="fill">
+              Fill in the blank (Вписать слово)
+            </option>
+            <option value="discuss">
+              Discussion (Только предложения)
+            </option>
+          </select>
+        </div>
+        <div id="input-quiz">
+          <div class="flex-row" style="align-items: flex-start;">
+            <div class="form-group" style="flex:1;">
+              <label>
+                ВОПРОСЫ
+              </label>
+              <textarea id="qList" oninput="debounceGenerate()">
+                He ... playing now.
+They ... go to school.
+What ... your name?
+              </textarea>
+            </div>
+            <div class="form-group" style="flex:1.5;">
+              <label>
+                ОТВЕТЫ (Прав | Неправ)
+              </label>
+              <textarea id="aList" oninput="debounceGenerate()">
+                is | are | am
+don't | doesn't | isn't
+is | are | am
+              </textarea>
+            </div>
+          </div>
+        </div>
+        <div id="input-simple" style="display:none;">
+          <div class="form-group">
+            <label>
+              Предложения
+            </label>
+            <textarea id="simpleList" oninput="debounceGenerate()">
+              I am a student.
+She likes reading books.
+We went to the park yesterday.
+            </textarea>
+          </div>
+        </div>
+        <div id="input-fill" style="display:none;">
+          <div class="flex-row" style="align-items: flex-start;">
+            <div class="form-group" style="flex:1;">
+              <label>
+                ПРЕДЛОЖЕНИЯ С ПРОПУСКОМ
+              </label>
+              <textarea id="fillQList" oninput="debounceGenerate()">
+                He ___ playing now.
+They ___ go to school.
+What ___ your name?
+              </textarea>
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>
+                ПРАВИЛЬНЫЙ ОТВЕТ
+              </label>
+              <textarea id="fillAList" oninput="debounceGenerate()">
+                is
+don't
+is
+              </textarea>
+            </div>
+          </div>
+        </div>
+        <div id="input-unscramble" style="display:none;">
+          <div class="flex-row" style="align-items: flex-start;">
+            <div class="form-group" style="flex:1;">
+              <label>
+                ВОПРОСЫ / ПОДСКАЗКИ
+              </label>
+              <textarea id="unscrambleQList" oninput="debounceGenerate()">
+                Translate: Я студент
+Translate: Ей нравится читать книги
+Translate: Мы ходили в парк вчера
+              </textarea>
+            </div>
+            <div class="form-group" style="flex:1.5;">
+              <label>
+                ПРЕДЛОЖЕНИЯ ДЛЯ СБОРКИ
+              </label>
+              <textarea id="unscrambleAList" oninput="debounceGenerate()">
+                I am a student.
+She likes reading books.
+We went to the park yesterday.
+              </textarea>
+            </div>
+          </div>
+        </div>
+        <h3>
+          Финальные экраны
+        </h3>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <div class="label-with-btn">
+              <label>
+                Картинка при победе
+              </label>
+              <button class="upload-btn" onclick="document.getElementById('file-win').click()">
+                Загрузить
+              </button>
+            </div>
+            <input type="text" id="imgWin" value="https://i.postimg.cc/KzTnFfLK/pngwing-com-(1)8.png" oninput="debounceGenerate()" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>
+              Текст при победе
+            </label>
+            <input type="text" id="winText" value="Awesome! You saved the city!" oninput="debounceGenerate()" />
+          </div>
+        </div>
+        <div class="flex-row">
+          <div class="form-group" style="flex:1;">
+            <div class="label-with-btn">
+              <label>
+                Картинка при поражении
+              </label>
+              <button class="upload-btn" onclick="document.getElementById('file-lose').click()">
+                Загрузить
+              </button>
+            </div>
+            <input type="text" id="imgLose" value="https://i.postimg.cc/26Y5b7M2/93083f64289a951284d34d32857268c5-ee427d88-0009-478d-b42d-af1c151b02e3.jpg" oninput="debounceGenerate()" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>
+              Текст при поражении
+            </label>
+            <input type="text" id="loseText" value="GAME OVER. TRY AGAIN" oninput="debounceGenerate()" />
+          </div>
+        </div>
+      </div>
+      <div class="flex-row" style="margin-top:15px; gap:10px;">
+        <button onclick="saveProject()" style="flex:1; background: linear-gradient(90deg, #a1c4fd, #c2e9fb); color: #1a1a2e;">
+          Сохранить проект
+        </button>
+        <button onclick="document.getElementById('file-project').click()" style="flex:1; background: linear-gradient(90deg, #84fab0, #8fd3f4); color: #1a1a2e;">
+          Загрузить проект
+        </button>
+      </div>
+      <div class="flex-row" style="margin-top:10px; gap:10px;">
+        <button id="downloadHtmlBtn" onclick="downloadHtmlFile()" style="flex:1;">
+          Скачать HTML файл
+        </button>
+        <button id="copyIframeBtn" onclick="copyIframeCode()" style="flex:1; background: linear-gradient(90deg, #fbc2eb, #a6c1ee); color: #1a1a2e;">
+          Скопировать iframe
+        </button>
+      </div>
+<button id="reset-content" type="button">Reset content / Сбросить</button><p id="validation" role="status" aria-live="polite"></p><p class="embed-note">Export uses a complete iframe srcdoc. Uploaded images and built-in artwork/fonts are embedded. Embed custom image URLs or upload files before exporting. Genially must permit srcdoc and scripts.</p>
+      <textarea aria-label="Iframe embed code" id="generated-code" readonly="" placeholder="Здесь появится готовый код...">
+      </textarea>
+    </div>
+    <div class="preview-panel">
+      <h2>
+        Предпросмотр
+      </h2>
+      <div class="preview-tools"><button onclick="generateCode(true)">↻ Restart preview</button><button onclick="document.getElementById('previewFrame').requestFullscreen()">Fullscreen ⛶</button></div><iframe title="Spider Climb live preview" id="previewFrame" frameborder="0" allow="autoplay; fullscreen" allowfullscreen>
+      </iframe>
+      <p class="copyright">
+        ©2026 Alina Pogudina @ELT_workshop
+      </p>
+    </div>
+    </main><!-- Hidden file inputs -->
+    <input type="file" id="file-spider" accept="image/*" style="display:none;" />
+    <input type="file" id="file-win" accept="image/*" style="display:none;" />
+    <input type="file" id="file-lose" accept="image/*" style="display:none;" />
+    <input type="file" id="file-project" accept=".json" style="display:none;" />
+
+<script src="assets/bundle.js"></script><script src="js/game-template.js"></script><script src="js/original-editor.js"></script><script src="js/app.js"></script></body></html>

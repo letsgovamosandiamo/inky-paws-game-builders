@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#131d2c" />
+    <title>
+      You&#39;re in the Picture! · English Game Matters
+    </title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+:root{--bg:#fff8ec;--panel:#ffffff;--panel2:#fff0db;--line:#e9d9c6;--txt:#263c47;--mut:#687b83;--orange:#ff986c;--mint:#bce8cb;--blue:#a7dce6}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 0 0,#fff1d4,#fff9ee 52%,#eaf9f4);color:var(--txt);font-family:'DM Sans',system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.hidden{display:none!important}header{height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,45px);border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:13px;font-family:Outfit,sans-serif;font-weight:900;font-size:clamp(17px,2vw,24px);letter-spacing:-.7px}.brand small{display:block;font:700 10px 'DM Sans',sans-serif;letter-spacing:2px;color:var(--mut)}.logo{width:44px;height:44px;border-radius:15px;background:var(--orange);color:#152333;display:grid;place-items:center;font-size:27px}.btn{border:1px solid var(--line);border-radius:13px;padding:12px 17px;color:var(--txt);background:#fff4e7;font-weight:700;transition:.2s}.btn:hover{background:#ffe7d3}.btn.primary{background:var(--orange);color:#263c47;border-color:var(--orange)}.btn.mint{background:var(--mint);color:#263c47;border-color:var(--mint)}.btn.small{padding:8px 12px;font-size:12px}.btn.ghost{background:transparent}.btn.active{border-color:var(--orange);color:var(--orange)}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.shell{max-width:1450px;margin:auto;padding:clamp(16px,2.4vw,34px)}.tiny{font-size:11px;letter-spacing:2.2px;font-weight:800;color:var(--mut);text-transform:uppercase}h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:Outfit,sans-serif;letter-spacing:-.7px}h1{font-size:clamp(36px,5vw,66px);line-height:1.04}h2{font-size:clamp(25px,3vw,36px)}h3{font-size:22px}p{color:var(--mut);line-height:1.6}.panel{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:22px}.homeHero{display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:center;min-height:440px}.homeHero h1 span{color:var(--orange)}.heroPics{display:flex;align-items:center;justify-content:center;gap:12px}.heroPics img{width:31%;border-radius:20px;box-shadow:0 15px 35px #a7876a33;transform:rotate(-5deg)}.heroPics img:nth-child(2){transform:translateY(-20px);width:35%}.heroPics img:nth-child(3){transform:rotate(5deg)}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:20px 0 35px}.stepNum{color:var(--orange);font-weight:900;font-size:24px}.teacherGrid{display:grid;grid-template-columns:270px minmax(0,1fr) 285px;gap:16px;align-items:start}.teacherGrid>.panel{min-width:0}.student{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--line);border-radius:13px;margin:8px 0;background:#fff9f1}.student.selected{border-color:var(--orange)}.student img{width:40px;height:40px;object-fit:cover;border-radius:11px}.student .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;color:inherit;text-align:left}.miniX{border:0;background:transparent;color:var(--mut);font-size:20px}.drop{display:block;border:1px dashed #b7a898;border-radius:16px;text-align:center;padding:20px;cursor:pointer;color:var(--blue);font-weight:700}.drop input{display:none}.sceneGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-height:66vh;overflow:auto;padding-right:4px}.scenePick{border:2px solid transparent;border-radius:13px;padding:0;overflow:hidden;background:#fff5e8;color:var(--txt);text-align:left}.scenePick.active{border-color:var(--orange)}.scenePick img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}.scenePick span{display:block;font-size:11px;padding:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.previewFrame{position:relative;aspect-ratio:3/4;width:min(100%,350px);margin:auto;overflow:hidden;border-radius:18px;background:#ded5c9}.faceLayer{position:absolute;overflow:hidden;z-index:1;clip-path:ellipse(49% 49% at 50% 50%);background:#f3d8b9}.faceLayer img{width:100%;height:100%;object-fit:cover;display:block;transform-origin:center}.sceneImage{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:2;pointer-events:none}.loading{position:absolute;inset:0;z-index:7;background:#fff7e9ef;display:grid;place-items:center;color:var(--mut);font-weight:800}.spinner{width:35px;height:35px;border:3px solid #ffffff33;border-top-color:var(--orange);border-radius:50%;animation:spin .8s linear infinite;margin:auto auto 10px}@keyframes spin{to{transform:rotate(360deg)}}.formrow{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:12px 0;font-size:12px}.formrow input{width:56%;accent-color:var(--orange)}select,.textInput{width:100%;background:#fffaf3;border:1px solid #dbcdbd;color:var(--txt);border-radius:11px;padding:11px}.muted{font-size:13px;color:var(--mut)}.teacherTop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.teacherTop h2{margin:0}.teacherActions{display:grid;gap:9px}.teacherActions .btn{width:100%}.gameTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}.worldTabs{display:flex;gap:7px;flex-wrap:wrap}.gameLayout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}.playArea{background:#eaf5f1;border:1px solid var(--line);border-radius:24px;padding:15px;min-width:0}.stageHolder{display:flex;align-items:center;justify-content:center;min-height:300px;overflow:auto;max-height:74vh;padding:8px}.stage{width:min(100%,450px);aspect-ratio:3/4;position:relative;flex-shrink:0;transform-origin:center;overflow:hidden;border-radius:18px;background:#e5ded5}.curtain{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#ffe1b8f7,#c4eee4fa);text-align:center;padding:25px}.curtain h2{font-size:clamp(32px,5vw,55px);margin:12px 0}.count{font:900 110px Outfit,sans-serif;color:var(--orange)}.stageInfo{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:12px 0}.question{border:1px solid var(--line);background:#fff9f1;border-radius:15px;padding:15px;margin:11px 0}.question .tiny{color:var(--orange)}.question p{color:var(--txt);font-size:17px;font-weight:700;margin:10px 0 0}.question.locked{opacity:.5}.question .btn{margin-top:10px}.gameTools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:center;margin-top:12px}.gameTools .btn{font-size:12px}.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.galleryCard{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:9px}.galleryCard img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px}.galleryCard button{width:100%;margin-top:8px}.confetti{position:fixed;z-index:100;top:-20px;width:9px;height:15px;pointer-events:none;animation:fall 2.4s linear forwards}@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(780deg);opacity:0}}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#f8e9d2;color:#172336;padding:13px 22px;border-radius:13px;z-index:110;font-weight:700;box-shadow:0 8px 30px #0006}.pill{font-size:12px;color:var(--mut);padding:6px 10px;background:#fff4e7;border-radius:99px}.divider{border-top:1px solid var(--line);margin:20px 0}.foot{padding:25px;text-align:center;color:var(--mut);font-size:11px}@media(max-width:1100px){.teacherGrid{grid-template-columns:230px minmax(0,1fr)}.teacherGrid>.panel:last-child{grid-column:1/-1}.gameLayout{grid-template-columns:minmax(0,1fr) 285px}}@media(max-width:720px){header{height:64px}.brand{font-size:15px}.brand small{font-size:8px;letter-spacing:1px}.logo{width:35px;height:35px}.homeHero{grid-template-columns:1fr;min-height:0}.heroPics{max-height:220px}.heroPics img{max-height:220px;object-fit:cover}.steps{grid-template-columns:1fr}.teacherGrid,.gameLayout{grid-template-columns:1fr}.teacherGrid>.panel:last-child{grid-column:auto}.sceneGrid{grid-template-columns:repeat(3,1fr);max-height:400px}.gameLayout aside{order:2}.stageHolder{max-height:none;min-height:0}.stage{width:min(100%,380px)}.panel{padding:16px}.shell{padding:13px}.gameTop{align-items:start}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;scroll-behavior:auto!important}}
+ .brandLogo{width:66px;height:60px;object-fit:contain;flex-shrink:0}@media(max-width:720px){.brandLogo{width:46px;height:45px}}
+    </style>
+    <style>
+      .heroPics .heroCard{container-type:inline-size;position:relative;width:31%;transform:rotate(-5deg);filter:drop-shadow(0 16px 14px #a8a1a055)}.heroPics .heroCard:nth-child(2){width:35%;transform:translateY(-20px)}.heroPics .heroCard:nth-child(3){transform:rotate(5deg)}.heroPics .heroCard img{width:100%;transform:none;display:block;box-shadow:none}.heroEmoji{position:absolute;transform:translate(-50%,-50%);font-size:19cqw;line-height:1;filter:drop-shadow(0 1px 2px #263c4755)}
+.homeHero{background:#ffffff8c;border:1px solid #f0e2cd;border-radius:30px;padding:clamp(18px,3vw,42px);min-height:470px}.homeHero h1{font-size:clamp(40px,5.3vw,76px)}.panel{box-shadow:0 6px 25px #9f8b7020}.btn{box-shadow:0 2px 0 #aa8e7230}.btn.active{background:#ffeadc;color:#b45b40}.question.locked{opacity:.72}.scenePick.active{box-shadow:0 0 0 2px #ff986c}.loading{color:#263c47}.drop{color:#356e80}.pill{background:#fff3e2}.curtain .tiny{color:#526d74}.count{color:#f46d59}
+@media(max-width:720px){.homeHero{padding:22px}.heroPics{padding-top:12px}.heroEmoji{font-size:19cqw}}
+    </style>
+    <style>
+      /* v4: actual separate play/gallery experiences; distraction-free lesson presentation */
+#viewNav .btn{min-width:132px}#viewNav .btn.current{background:var(--orange);border-color:var(--orange);color:var(--txt)}
+.galleryHead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(204px,1fr));gap:18px}
+.galleryCard{padding:9px;border-radius:19px;background:#fff;border:1px solid #eadcc9;overflow:hidden;box-shadow:0 5px 22px #9f8b7018}
+.galleryArtwork{width:100%;aspect-ratio:3/4;position:relative;overflow:hidden;background:#e8e0d5;border-radius:14px}
+.galleryArtwork .sceneImage{object-fit:fill}
+.galleryCaption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 4px 6px}
+.galleryCaption strong{display:block;font:800 16px Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.galleryCaption span{display:block;color:var(--mut);font-size:12px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.galleryCard .galleryOpen{width:100%;margin:0;background:#e9f5ec}
+.galleryEmpty{grid-column:1/-1;text-align:center;padding:60px 20px;border:2px dashed var(--line);border-radius:24px;background:#fff}
+.presentation{position:fixed;inset:0;z-index:200;display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,29%);width:100vw;height:100dvh;background:#fffaf0;color:var(--txt);overscroll-behavior:contain}
+.presentation:fullscreen{width:100%;height:100%;background:#fffaf0}
+.presentation .presentPicture{position:relative;background:radial-gradient(ellipse at center,#f6eedf 0%,#e7f5ec 100%);min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;padding:14px 45px}
+.presentStageHolder{width:100%;height:100%;display:grid;place-items:center;min-width:0;min-height:0}
+.presentation .stage{border-radius:21px;height:auto;width:min(100%,calc((100dvh - 28px)*.75));max-height:calc(100dvh - 28px);aspect-ratio:3/4;box-shadow:0 20px 60px #55706330;transform:none!important}
+.presentation .presentQuestions{background:#fffdf8;border-left:1px solid #efdfcc;padding:clamp(18px,2.5vw,38px) clamp(18px,2vw,30px);display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto}
+.presentation .presentQuestions>.tiny{font-size:13px;color:#dc8563;margin-bottom:19px}
+.presentation .question{background:#fff6e9;border-radius:18px;padding:18px 16px;margin:8px 0 15px;box-shadow:none;cursor:default}
+.presentation .question p{font:800 clamp(18px,1.6vw,25px)/1.35 Outfit,sans-serif;margin-top:12px}
+.presentation .question.locked{cursor:pointer;background:#f7f4ed;border:1px dashed #d4c6b6;opacity:.87}
+.presentation .question.locked:hover{background:#fff0dd}
+.presentation .question .btn{margin-top:13px;padding:9px 12px;font-size:12px}
+.presentation .question .tiny{color:#e48061}
+.presentHint{color:#9d9a90;font-size:12px;margin-top:auto;padding-top:20px}
+.presentNav,.presentExit{position:absolute;z-index:9;border:1px solid #e8d7bd;background:#fffdf4e8;color:#354e58;display:grid;place-items:center;box-shadow:0 3px 18px #455a601e}
+.presentNav{top:50%;transform:translateY(-50%);width:42px;height:58px;border-radius:16px;font:400 42px Outfit,sans-serif;opacity:.5;transition:opacity .2s}
+.presentNav:hover,.presentNav:focus-visible{opacity:1}.presentBack{left:10px}.presentNext{right:10px}
+.presentExit{right:14px;top:14px;width:36px;height:36px;border-radius:50%;font-size:14px;opacity:.68}
+.presentExit:hover,.presentExit:focus-visible{opacity:1}
+.presentProgress{position:absolute;z-index:9;left:50%;bottom:12px;transform:translateX(-50%);font:800 12px Outfit,sans-serif;letter-spacing:2px;color:#617078;background:#fffdf4df;border:1px solid #ede1cf;border-radius:50px;padding:7px 13px}
+.presentation .curtain{background:linear-gradient(155deg,#ffe8baf5,#cceee3f4);border-radius:21px}
+.presentation .curtain h2{font-size:clamp(25px,4vw,52px);text-align:center}
+.presentation .count{font-size:clamp(70px,10vw,170px)}
+@media(max-width:900px){.presentation{grid-template-columns:minmax(0,1fr) minmax(245px,32%)}.presentation .presentPicture{padding:12px 32px}.presentation .presentQuestions{padding:22px 16px}.presentation .question{padding:13px}.presentNav{width:30px;height:48px;font-size:32px}.presentBack{left:3px}.presentNext{right:3px}}
+@media(max-width:680px){.presentation{grid-template-columns:1fr;grid-template-rows:minmax(0,58dvh) minmax(0,42dvh);overflow:hidden}.presentation .presentPicture{padding:8px 25px}.presentation .stage{width:min(100%,calc((58dvh - 18px)*.75));max-height:calc(58dvh - 18px)}.presentation .presentQuestions{border-left:0;border-top:1px solid var(--line);padding:12px 16px}.presentation .presentQuestions>.tiny{font-size:11px;margin-bottom:7px}.presentation .question{padding:10px 13px;margin:4px 0 7px;border-radius:12px}.presentation .question p{font-size:17px;margin:6px 0}.presentHint{display:none}.presentExit{right:6px;top:6px}.presentProgress{bottom:5px;font-size:10px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.galleryCaption strong{font-size:13px}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img class="brandLogo" src="assets/egm-logo.webp" alt="English Game Matters" />
+        <div>
+          YOU&#39;RE IN THE PICTURE!
+          <small>          ENGLISH GAME MATTERS · PHOTO STUDIO
+</small>
+        </div>
+      </div>
+      <button id="homeNav" class="btn small">
+        ⌂ Home
+      </button>
+    </header>
+    <div id="home" class="shell">
+      <section class="homeHero">
+        <div>
+          <div class="tiny">
+            THE CLASSROOM IS THE STORY
+          </div>
+          <h1>
+            Look who&#39;s
+            <span>            in the picture!
+</span>
+          </h1>
+          <p>
+            47 amazing adventures. One familiar face. A whole lot of classroom laughter!
+          </p>
+          <div class="row">
+            <button id="teacherStart" class="btn primary">
+              ✦ Teacher mode
+            </button>
+            <button id="playStart" class="btn mint">
+              ▶ Play
+            </button>
+            <button id="galleryStart" class="btn">
+              ▦ Class Gallery
+            </button>
+            <button id="howStart" class="btn">
+              How to play ↓
+            </button>
+          </div>
+          <p class="muted" style="margin-top:17px">
+            4 collections · 47 illustrated scenes · Made for your class
+          </p>
+        </div>
+        <div class="heroPics">
+          <div class="heroCard">
+            <img src="assets/jobs-07.webp" />
+            <span class="heroEmoji" style="left:49.5%;top:18.45%">            😄
+</span>
+          </div>
+          <div class="heroCard">
+            <img src="assets/powers-01.webp" />
+            <span class="heroEmoji" style="left:49.08%;top:19.66%">            🤩
+</span>
+          </div>
+          <div class="heroCard">
+            <img src="assets/countries-03.webp" />
+            <span class="heroEmoji" style="left:50%;top:25.86%">            😊
+</span>
+          </div>
+        </div>
+      </section>
+      <section id="how">
+        <div class="tiny">
+          HOW TO PLAY
+        </div>
+        <h2>
+          Prepare once. Surprise everyone.
+        </h2>
+        <div class="steps">
+          <div class="panel">
+            <div class="stepNum">
+              01
+            </div>
+            <h3>
+              Teacher mode
+            </h3>
+            <p>
+              Upload your class photos once. Fine-tune each face once, then let the game mix students and scenes automatically.
+            </p>
+          </div>
+          <div class="panel">
+            <div class="stepNum">
+              02
+            </div>
+            <h3>
+              Choose your adventure
+            </h3>
+            <p>
+              Explore Dream Jobs, Caught in Action, Around the World or Impossible Me. Start the countdown, or open your personalized Class Gallery.
+            </p>
+          </div>
+          <div class="panel">
+            <div class="stepNum">
+              03
+            </div>
+            <h3>
+              3, 2, 1… Surprise!
+            </h3>
+            <p>
+              Reveal the character with a sound and confetti, then unlock speaking questions one at a time. Download or print the pictures.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="teacher" class="shell hidden">
+      <div class="teacherTop">
+        <div>
+          <div class="tiny">
+            PRIVATE SETUP · NOT SHOWN TO STUDENTS
+          </div>
+          <h2>
+            Teacher studio
+          </h2>
+        </div>
+        <div class="row">
+          <button class="btn" id="teacherHome">
+            ← Home
+          </button>
+          <button class="btn mint" id="teacherPlay">
+            ▶ Start the magic
+          </button>
+        </div>
+      </div>
+      <div class="teacherGrid">
+        <aside class="panel">
+          <div class="tiny">
+            01 · CAST
+          </div>
+          <h3>
+            Your class photos
+          </h3>
+          <div id="studentList">
+          </div>
+          <label class="drop">
+            ＋ Add student photos
+            <input type="file" id="photos" accept="image/*" multiple="" />
+          </label>
+          <p class="muted" style="margin-top:12px">
+            Photos stay on this device. Rename a student by selecting their photo.
+          </p>
+          <div class="divider">
+          </div>
+          <div class="tiny">
+            02 · COLLECTION
+          </div>
+          <div id="teacherWorlds" style="display:grid;gap:7px;margin-top:12px">
+          </div>
+        </aside>
+        <main class="panel">
+          <div class="tiny">
+            03 · PREVIEW SCENES
+          </div>
+          <h3 id="teacherCollectionTitle">
+            Dream Jobs
+          </h3>
+          <div id="teacherScenes" class="sceneGrid">
+          </div>
+        </main>
+        <aside class="panel">
+          <div class="tiny">
+            04 · PREVIEW &amp; ADJUST
+          </div>
+          <h3 id="teacherSceneTitle">
+            Doctor
+          </h3>
+          <div class="previewFrame" id="teacherFrame">
+            <div class="faceLayer" id="teacherFace">
+            </div>
+            <img class="sceneImage" id="teacherImage" />
+            <div class="loading hidden" id="teacherLoader">
+              <div>
+                <div class="spinner">
+                </div>
+                Loading scene…
+              </div>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:10px">
+            Adjust the selected student once. Their face settings work automatically in every scene.
+          </p>
+          <div class="muted">
+            Preview any scene to check the face position. No scene assignments needed.
+          </div>
+          <div class="formrow">
+            <label>
+              Face size
+            </label>
+            <input id="cropScale" type="range" min="0.6" max="3" step="0.02" value="1" />
+          </div>
+          <div class="formrow">
+            <label>
+              Move left / right
+            </label>
+            <input id="cropX" type="range" min="-100" max="100" step="1" value="0" />
+          </div>
+          <div class="formrow">
+            <label>
+              Move up / down
+            </label>
+            <input id="cropY" type="range" min="-100" max="100" step="1" value="0" />
+          </div>
+          <div class="teacherActions">
+            <button class="btn" id="savePreview">
+              ↓ Download this picture
+            </button>
+            <button class="btn" id="printPreview">
+              ▤ Print picture
+            </button>
+            <div class="divider">
+            </div>
+            <button class="btn primary" id="exportLibrary">
+              ↓ Export student library
+            </button>
+            <label class="drop">
+              ↑ Import saved library
+              <input type="file" id="importLibrary" accept=".json,application/json" />
+            </label>
+            <button class="btn" id="clearLibrary">
+              Clear library
+            </button>
+          </div>
+          <p class="muted" style="margin-top:12px">
+            Library export contains student photos. Keep the file private and obtain appropriate permission before using children&#39;s photographs.
+          </p>
+        </aside>
+      </div>
+    </div>
+    <div id="play" class="shell hidden">
+      <div class="gameTop">
+        <div>
+          <div class="tiny" id="sceneCounter">
+            01 / 12
+          </div>
+          <h2 id="playTitle" style="margin:4px 0">
+            Dream Jobs
+          </h2>
+        </div>
+        <div class="row">
+          <button class="btn small" id="backTeacher">
+            ⚙ Teacher mode
+          </button>
+          <button class="btn small" id="playHome">
+            ⌂ Home
+          </button>
+        </div>
+      </div>
+      <div class="row" id="viewNav" style="margin-bottom:14px">
+        <button class="btn mint" id="goPlay">
+          ▶ Play
+        </button>
+        <button class="btn" id="goGallery">
+          ▦ Class Gallery
+        </button>
+        <span class="muted" style="margin-left:auto">        Two ways to use your class pictures
+</span>
+      </div>
+      <div class="worldTabs" id="playWorlds" style="margin-bottom:16px">
+      </div>
+      <div id="singleGame" class="gameLayout">
+        <main class="playArea">
+          <div class="stageHolder" id="stageHolder">
+            <div class="stage" id="stage">
+              <div class="faceLayer" id="playFace">
+              </div>
+              <img class="sceneImage" id="playImage" alt="Illustrated scene" />
+              <div class="loading hidden" id="playLoader">
+                <div>
+                  <div class="spinner">
+                  </div>
+                  Loading scene…
+                </div>
+              </div>
+              <div class="curtain" id="curtain">
+                <div class="tiny">
+                  A CLASSROOM SURPRISE
+                </div>
+                <h2 id="curtainTitle">
+                  Who&#39;s in the picture?
+                </h2>
+                <div class="count hidden" id="count">
+                  3
+                </div>
+                <button id="reveal" class="btn primary">
+                  ✦ Reveal the picture
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="stageInfo">
+            <span class="pill" id="revealLabel">            A surprise is waiting
+</span>
+            <span class="pill" id="zoomLabel">            100%
+</span>
+          </div>
+          <div class="gameTools">
+            <button class="btn primary" id="presentButton">
+              ⛶ Present: picture + questions
+            </button>
+            <button class="btn" id="prev">
+              ←
+            </button>
+            <button class="btn" id="next">
+              Next →
+            </button>
+            <button class="btn" id="shuffle">
+              ⤨ Shuffle
+            </button>
+            <button class="btn" id="zoomOut" title="Zoom out">
+              −
+            </button>
+            <button class="btn" id="zoomIn" title="Zoom in">
+              ＋
+            </button>
+            <button class="btn" id="fit">
+              Fit
+            </button>
+            <button class="btn" id="fullscreen">
+              ⛶ Full screen
+            </button>
+            <button class="btn" id="sound">
+              ♫ On
+            </button>
+            <button class="btn" id="download">
+              ↓ Save
+            </button>
+            <button class="btn" id="print">
+              Print
+            </button>
+          </div>
+        </main>
+        <aside class="panel questionSide">
+          <div class="tiny">
+            SPEAKING CHALLENGE
+          </div>
+          <h3>
+            Let&#39;s talk!
+          </h3>
+          <p>
+            Open the questions one by one after the surprise.
+          </p>
+          <div id="questions">
+          </div>
+        </aside>
+      </div>
+      <div id="gallerySection" class="hidden">
+        <div class="galleryHead">
+          <div>
+            <div class="tiny">
+              OUR CLASS GALLERY
+            </div>
+            <h3 style="margin:5px 0">
+              Your class in the pictures
+            </h3>
+            <p style="margin:0">
+              Real student photos in every card. No assigning needed.
+            </p>
+          </div>
+          <div class="row">
+            <button class="btn mint" id="galleryShuffle">
+              ⤨ Shuffle all
+            </button>
+            <button class="btn" id="gallerySave">
+              ↓ Download gallery
+            </button>
+            <button class="btn" id="galleryPrint">
+              Print gallery
+            </button>
+          </div>
+        </div>
+        <div class="gallery" id="gallery">
+        </div>
+      </div>
+    </div>
+    <div id="presentation" class="presentation hidden" role="dialog" aria-modal="true" aria-label="Classroom presentation">
+      <div class="presentPicture">
+        <div class="presentStageHolder">
+          <div class="stage" id="presentStage">
+            <div class="faceLayer" id="presentFace">
+            </div>
+            <img class="sceneImage" id="presentImage" alt="Student in an illustrated scene" />
+            <div class="loading hidden" id="presentLoader">
+              <div>
+                <div class="spinner">
+                </div>
+                Loading scene…
+              </div>
+            </div>
+            <div class="curtain" id="presentCurtain">
+              <div class="tiny">
+                READY FOR A SURPRISE?
+              </div>
+              <h2>
+                Look who&#39;s here!
+              </h2>
+              <div class="count hidden" id="presentCount">
+                3
+              </div>
+              <button id="presentReveal" class="btn primary">
+                ✦ Reveal the picture
+              </button>
+            </div>
+          </div>
+        </div>
+        <button class="presentNav presentBack" id="presentPrev" aria-label="Previous picture">
+          ‹
+        </button>
+        <button class="presentNav presentNext" id="presentNext" aria-label="Next picture">
+          ›
+        </button>
+        <div class="presentProgress" id="presentProgress">
+          01 / 12
+        </div>
+        <button class="presentExit" id="presentExit" aria-label="Close presentation">
+          ✕
+        </button>
+      </div>
+      <aside class="presentQuestions">
+        <div class="tiny">
+          LET&#39;S TALK!
+        </div>
+        <div id="presentQuestions">
+        </div>
+        <div class="presentHint">
+          → Next picture · Esc Exit
+        </div>
+      </aside>
+    </div>
+    <div class="foot">
+      ENGLISH GAME MATTERS · YOUR STUDENTS ARE THE STARS
+    </div>
+    <div class="toast hidden" id="toast">
+    </div>
+    <script>
+      const MANIFEST={"jobs":[{"title":"Doctor","file":"assets/jobs-01.webp","face":[0.3963,0.0931,0.1935,0.1862]},{"title":"Teacher","file":"assets/jobs-02.webp","face":[0.3963,0.0931,0.1889,0.1862]},{"title":"Pilot","file":"assets/jobs-03.webp","face":[0.4009,0.1069,0.1843,0.1759]},{"title":"Chef","file":"assets/jobs-04.webp","face":[0.4009,0.1517,0.1797,0.1724]},{"title":"Firefighter","file":"assets/jobs-05.webp","face":[0.4055,0.1034,0.1797,0.1724]},{"title":"Police officer","file":"assets/jobs-06.webp","face":[0.4009,0.1069,0.1843,0.169]},{"title":"Astronaut","file":"assets/jobs-07.webp","face":[0.4009,0.0897,0.1889,0.1897]},{"title":"Vet","file":"assets/jobs-08.webp","face":[0.4009,0.0931,0.1843,0.1828]},{"title":"Artist","file":"assets/jobs-09.webp","face":[0.3917,0.0966,0.1935,0.1793]},{"title":"Farmer","file":"assets/jobs-10.webp","face":[0.4009,0.1,0.1797,0.1793]},{"title":"Singer","file":"assets/jobs-11.webp","face":[0.4009,0.0966,0.1843,0.1828]},{"title":"Football player","file":"assets/jobs-12.webp","face":[0.4009,0.1,0.1843,0.1759]}],"countries":[{"title":"The UK","file":"assets/countries-01.webp","face":[0.4286,0.1552,0.1382,0.1379]},{"title":"The USA","file":"assets/countries-02.webp","face":[0.4332,0.2103,0.1244,0.1207]},{"title":"France","file":"assets/countries-03.webp","face":[0.4378,0.1966,0.1244,0.1241]},{"title":"Italy","file":"assets/countries-04.webp","face":[0.4332,0.2103,0.1198,0.1207]},{"title":"Spain","file":"assets/countries-05.webp","face":[0.4378,0.2069,0.1198,0.1276]},{"title":"Germany","file":"assets/countries-06.webp","face":[0.4286,0.1966,0.1198,0.1207]},{"title":"Japan","file":"assets/countries-07.webp","face":[0.4147,0.1345,0.1429,0.1448]},{"title":"China","file":"assets/countries-08.webp","face":[0.4286,0.1621,0.1336,0.131]},{"title":"Egypt","file":"assets/countries-09.webp","face":[0.424,0.1759,0.129,0.131]},{"title":"Australia","file":"assets/countries-10.webp","face":[0.4332,0.1517,0.129,0.131]},{"title":"Brazil","file":"assets/countries-11.webp","face":[0.4286,0.1517,0.129,0.131]},{"title":"India","file":"assets/countries-12.webp","face":[0.4424,0.2621,0.1106,0.1172]}],"actions":[{"title":"Eat","file":"assets/actions-01.webp","face":[0.4009,0.0931,0.1843,0.1897]},{"title":"Sleep","file":"assets/actions-02.webp","face":[0.39,0.115,0.22,0.18]},{"title":"Ride a bike","file":"assets/actions-03.webp","face":[0.4194,0.0931,0.1567,0.1586]},{"title":"Read","file":"assets/actions-04.webp","face":[0.4101,0.0931,0.1797,0.1828]},{"title":"Cook","file":"assets/actions-05.webp","face":[0.4101,0.0759,0.1567,0.1621]},{"title":"Play football","file":"assets/actions-06.webp","face":[0.4009,0.0724,0.1751,0.169]},{"title":"Paint","file":"assets/actions-07.webp","face":[0.4332,0.0724,0.1613,0.1621]},{"title":"Sing","file":"assets/actions-09.webp","face":[0.4101,0.0828,0.1613,0.1655]},{"title":"Take a selfie","file":"assets/actions-10.webp","face":[0.4147,0.0931,0.1705,0.169]},{"title":"Run fast","file":"assets/actions-11.webp","face":[0.4101,0.069,0.1705,0.169]},{"title":"Swim","file":"assets/actions-12.webp","face":[0.3871,0.1897,0.212,0.2034]}],"powers":[{"title":"Fly","file":"assets/powers-01.webp","face":[0.3963,0.1,0.1889,0.1931]},{"title":"Run","file":"assets/powers-02.webp","face":[0.4101,0.069,0.1797,0.1862]},{"title":"Jump","file":"assets/powers-03.webp","face":[0.4009,0.069,0.1843,0.1828]},{"title":"Climb","file":"assets/powers-04.webp","face":[0.4101,0.069,0.1751,0.1793]},{"title":"Swim","file":"assets/powers-05.webp","face":[0.4009,0.1379,0.1889,0.1897]},{"title":"Stomp","file":"assets/powers-06.webp","face":[0.4194,0.069,0.1521,0.1517]},{"title":"Dance","file":"assets/powers-07.webp","face":[0.4101,0.0724,0.1705,0.1724]},{"title":"Skate","file":"assets/powers-08.webp","face":[0.4378,0.1034,0.1797,0.1759]},{"title":"Ride a bike","file":"assets/powers-09.webp","face":[0.4055,0.0966,0.1751,0.1759]},{"title":"Sing","file":"assets/powers-10.webp","face":[0.4055,0.0897,0.1705,0.1724]},{"title":"Catch","file":"assets/powers-11.webp","face":[0.4009,0.1034,0.1751,0.1759]},{"title":"Throw","file":"assets/powers-12.webp","face":[0.2627,0.0966,0.1475,0.1517]}]};
+    </script>
+    <script>
+      'use strict';const $=id=>document.getElementById(id);const labels={jobs:'Dream Jobs',actions:'Caught in Action',countries:'Around the World',powers:'Impossible Me'};const subtitles={jobs:'Jobs · A1',actions:'Present Continuous · A1',countries:'Countries · A1',powers:'Can / Can’t · Pre-A1'};const countryNames=['the UK','the USA','France','Italy','Spain','Germany','Japan','China','Egypt','Australia','Brazil','India'];const countryFood=['fish and chips','a hamburger','a croissant','pizza','paella','a pretzel','sushi','noodles','falafel','a meat pie','cheese bread','curry'];const actionNames=['eat','sleep','dance','ride a bike','read','cook','play football','paint','sing','take a selfie','swim'];const powers=['fly','run','jump','climb','swim','stomp','dance','skate','ride a bike','sing','catch','throw'];let group='jobs',idx=0,mode='play',students=[],assignments={},selected=null,revealed=false,opened=-1,zoom=1,playing=false,sound=true,sceneToken=0;const random=n=>Math.floor(Math.random()*n);const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const item=()=>MANIFEST[group][idx];const key=()=>group+'-'+idx;const activeStudent=()=>students.find(s=>s.id===selected)||students[0]||null;let galleryMap=[],galleryGroup='',presenting=false,galleryReturnOnExit=false;let castCursor=0;function nextStudent(){if(!students.length)return;castCursor=(castCursor+1)%students.length;selected=students[castCursor].id}function toast(t){$('toast').textContent=t;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),3200)}function show(view){for(let x of ['home','teacher','play'])$(x).classList.toggle('hidden',x!==view);window.scrollTo(0,0);if(view==='teacher')renderTeacher();if(view==='play')renderPlay()}
+const QUESTION_BANK={"jobs":[["What is {name}'s job?","What is {name} wearing?","What is {name} holding?"],["What is {name}'s job?","What is {name} holding?","What can you see near {name}'s feet?"],["What is {name}'s job?","What colour is the uniform?","What can you see on the uniform?"],["What is {name}'s job?","What is {name} wearing on their head?","What is {name} holding?"],["What is {name}'s job?","What is {name} wearing?","What is {name} holding?"],["What is {name}'s job?","What colour is the uniform?","What can you see on the uniform?"],["What is {name}'s job?","What is {name} wearing?","What colour is the spacesuit?"],["What is {name}'s job?","What animal is {name} holding?","What colour is the uniform?"],["What is {name}'s job?","What is {name} holding?","What colours can you see on the clothes?"],["What is {name}'s job?","What is in the basket?","What is {name} wearing on their head?"],["What is {name}'s job?","What is {name} holding?","What is {name} wearing?"],["What is {name}'s job?","What is {name} holding?","What colours are the clothes?"]],"actions":[["What is {name} doing?","Where is {name}?","What can you see on the table?"],["What is {name} doing?","Where is {name}?","What is on the desk?"],["What is {name} doing?","Where is {name} riding a bike?","What colour is the bike?"],["What is {name} doing?","Where is {name} sitting?","What is {name} wearing?"],["What is {name} doing?","Where is {name}?","What is flying in the air?"],["What is {name} doing?","Where is {name} playing?","What is {name} wearing?"],["What is {name} doing?","Where is {name}?","What is {name} painting?"],["What is {name} doing?","Where is {name}?","What is {name} holding?"],["What is {name} doing?","Who is with {name}?","What is {name} holding?"],["What is {name} doing?","Where is {name} running?","What animals can you see?"],["What is {name} doing?","Where is {name}?","What colour is the water?"]],"countries":[["Where is {name}?","What can you see behind {name}?","What colour is the bus?"],["Where is {name}?","What can you see behind {name}?","What is {name} wearing?"],["Where is {name}?","What can you see behind {name}?","What is {name} wearing?"],["Where is {name}?","What famous tower can you see?","What colour is the tower?"],["Where is {name}?","What can you see behind {name}?","What is {name} holding?"],["Where is {name}?","What can you see on the hill?","What is {name} wearing?"],["Where is {name}?","What can you see behind {name}?","What colour are the flowers?"],["Where is {name}?","What can you see behind {name}?","What is {name} wearing?"],["Where is {name}?","What can you see behind {name}?","What animal can you see?"],["Where is {name}?","What can you see behind {name}?","What is {name} wearing?"],["Where is {name}?","What can you see on the beach?","What is {name} wearing?"],["Where is {name}?","What can you see behind {name}?","What colour is the building?"]],"powers":[["What can {name} do?","Where is {name}?","Can you fly?"],["What can {name} do?","What is behind {name}?","Can you run?"],["What can {name} do?","Is {name} in the air?","Can you jump?"],["What can {name} do?","What is {name} climbing?","Can you climb?"],["What can {name} do?","What animals can you see?","Can you swim?"],["What can {name} do?","What is jumping in the air?","Can you stomp?"],["What can {name} do?","Where is {name}?","Can you dance?"],["What can {name} do?","What is on {name}'s feet?","Can you skate?"],["What can {name} do?","What colour is the bike?","Can you ride a bike?"],["What can {name} do?","What is {name} holding?","Can you sing?"],["What can {name} do?","What is {name} catching?","Can you catch a ball?"],["What can {name} do?","What is {name} throwing?","Can you throw a ball?"]]};
+function questions(){let raw=activeStudent()?.name||'';let name=/^(IMG|DSC|DSCF|PXL|PHOTO|IMAGE|SCREENSHOT)[- _0-9a-z]*$/i.test(raw)?'this student':(raw||'this student');return QUESTION_BANK[group][idx].map(q=>q.replaceAll('{name}',name))}
+function setFace(box,stu,face){box.style.left=face[0]*100+'%';box.style.top=face[1]*100+'%';box.style.width=face[2]*100+'%';box.style.height=face[3]*100+'%';box.innerHTML=stu?`<img src="${stu.photo}" alt="">`:'<div style="display:grid;place-items:center;height:100%;font-size:30px;color:#6c513c">?</div>';if(stu){let im=box.querySelector('img');im.style.transform=`translate(${stu.x}%,${stu.y}%) scale(${stu.scale})`}}
+const sceneLoads={};function loadScene(target,loader,src){let token=(sceneLoads[target]||0)+1;sceneLoads[target]=token;$(loader).classList.remove('hidden');$(target).removeAttribute('src');let im=new Image();im.onload=()=>{if(token!==sceneLoads[target])return;$(target).src=src;$(loader).classList.add('hidden')};im.onerror=()=>{if(token!==sceneLoads[target])return;$(loader).classList.add('hidden');toast('Scene image missing. Keep the assets folder beside index.html.')};im.src=src}
+function renderTeacher(){let s=activeStudent();$('teacherWorlds').innerHTML=Object.keys(labels).map(k=>`<button class="btn small ${group===k?'active':''}" data-world="${k}">${labels[k]}</button>`).join('');$('teacherWorlds').querySelectorAll('button').forEach(b=>b.onclick=()=>{group=b.dataset.world;idx=0;renderTeacher()});$('studentList').innerHTML=students.length?students.map(s=>`<div class="student ${selected===s.id?'selected':''}"><img src="${s.photo}"><button class="name" data-student="${s.id}">${safe(s.name)}</button><button class="miniX" data-delete="${s.id}">×</button></div>`).join(''):'<p class="muted">No students yet. Add a portrait to begin.</p>';$('studentList').querySelectorAll('[data-student]').forEach(b=>b.onclick=()=>{selected=b.dataset.student;castCursor=Math.max(0,students.findIndex(s=>s.id===selected));renderTeacher()});$('studentList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{if(!confirm('Remove this student?'))return;students=students.filter(s=>s.id!==b.dataset.delete);if(selected===b.dataset.delete)selected=students[0]?.id||null;for(let k of Object.keys(assignments))if(assignments[k]===b.dataset.delete)delete assignments[k];persist();renderTeacher()});$('teacherCollectionTitle').textContent=labels[group];$('teacherScenes').innerHTML=MANIFEST[group].map((v,i)=>`<button class="scenePick ${idx===i?'active':''}" data-i="${i}"><img loading="lazy" src="${v.file}"><span>${safe(v.title)}</span></button>`).join('');$('teacherScenes').querySelectorAll('button').forEach(b=>b.onclick=()=>{idx=Number(b.dataset.i);renderTeacher()});$('teacherSceneTitle').textContent=item().title;loadScene('teacherImage','teacherLoader',item().file);s=activeStudent();setFace($('teacherFace'),s,item().face);for(let [id,field,def] of [['cropScale','scale',1],['cropX','x',0],['cropY','y',0]])$(id).value=s?.[field]??def}
+
+function questionsHTML(){const qs=questions();return qs.map((q,i)=>`<div class="question ${!revealed||i>opened?'locked':''}" data-q="${i}" role="button" tabindex="${!revealed||i>opened?0:-1}"><div class="tiny">${['01 · LOOK','02 · THINK','03 · SPEAK'][i]}</div>${revealed&&i<=opened?`<p>${safe(q)}</p>`:`<p style="color:var(--mut)">${revealed?'Tap to reveal question '+(i+1):'After the picture is revealed'}</p>`}${revealed&&i===opened&&i<2?`<button class="btn small" data-unlock="1">Reveal next question →</button>`:''}</div>`).join('')}
+function renderQuestions(){for(const id of ['questions','presentQuestions']){$(id).innerHTML=questionsHTML();$(id).querySelectorAll('[data-unlock]').forEach(b=>b.onclick=e=>{e.stopPropagation();opened=Math.min(2,opened+1);renderQuestions()});$(id).querySelectorAll('.question.locked').forEach(q=>q.onclick=()=>{if(!revealed)return;const n=Number(q.dataset.q);if(n===opened+1){opened=n;renderQuestions()}})}}
+function renderWorldButtons(){let html=Object.keys(labels).map(k=>`<button class="btn small ${group===k?'active':''}" data-world="${k}">${labels[k]}</button>`).join('');$('playWorlds').innerHTML=html;$('playWorlds').querySelectorAll('button').forEach(b=>b.onclick=()=>{group=b.dataset.world;idx=0;zoom=1;galleryMap=[];galleryGroup='';renderPlay()})}
+function renderPlay(){
+  $('singleGame').classList.toggle('hidden',mode==='gallery');$('gallerySection').classList.toggle('hidden',mode!=='gallery');
+  $('goPlay').classList.toggle('current',mode==='play');$('goGallery').classList.toggle('current',mode==='gallery');
+  $('playTitle').textContent=mode==='gallery'?'Class Gallery':labels[group];
+  $('sceneCounter').textContent=mode==='gallery'?`${students.length} STUDENTS · ${galleryCount()} CARDS`:String(idx+1).padStart(2,'0')+' / '+MANIFEST[group].length;
+  renderWorldButtons();if(mode==='gallery'){renderGallery();return}
+  loadScene('playImage','playLoader',item().file);setFace($('playFace'),activeStudent(),item().face);
+  revealed=false;opened=-1;$('curtain').classList.remove('hidden');$('curtainTitle').textContent='Ready for the big reveal?';
+  $('count').classList.add('hidden');$('reveal').classList.remove('hidden');$('revealLabel').textContent='A surprise is waiting';
+  renderQuestions();setZoom(zoom);if(presenting)syncPresentation();
+  for(let j=1;j<=2;j++){let im=new Image();im.src=MANIFEST[group][(idx+j)%MANIFEST[group].length].file}
+}
+function galleryCount(){return Math.max(MANIFEST[group].length,students.length)}
+function studentForGallery(i){return students.find(s=>s.id===galleryMap[i])||students[i%students.length]||null}
+function prepareGallery(force=false){if(!students.length){galleryMap=[];galleryGroup=group;return}if(force||galleryGroup!==group||galleryMap.length!==galleryCount()||galleryMap.some(id=>!students.some(s=>s.id===id))){const order=students.map(s=>s.id);const oldFirst=galleryMap[0];if(force){for(let i=order.length-1;i>0;i--){const j=random(i+1);[order[i],order[j]]=[order[j],order[i]]}if(order.length>1&&order[0]===oldFirst)order.push(order.shift())}galleryMap=Array.from({length:galleryCount()},(_,i)=>order[i%order.length]);galleryGroup=group}}
+function renderGallery(){prepareGallery();const root=$('gallery');if(!students.length){root.innerHTML='<div class="galleryEmpty"><h3>Add your class photos first</h3><p>Your personalized illustrations will appear here automatically.</p><button class="btn primary" id="galleryAdd">✦ Open Teacher Mode</button></div>';$('galleryAdd').onclick=()=>show('teacher');return}
+ root.innerHTML=galleryMap.map((studentId,i)=>{let s=MANIFEST[group][i%MANIFEST[group].length];let st=studentForGallery(i);return `<article class="galleryCard"><div class="galleryArtwork"><div class="faceLayer galleryFace" data-face="${i}"></div><img class="sceneImage" loading="lazy" src="${s.file}" alt="${safe(st.name)} as ${safe(s.title)}"></div><div class="galleryCaption"><div><strong>${safe(st.name)}</strong><span>${safe(s.title)}</span></div><span style="color:#dd9072;font-size:12px;font-weight:800">${String(i+1).padStart(2,'0')}</span></div><button class="btn small galleryOpen" data-gallery-open="${i}">View picture ↗</button></article>`}).join('');
+ root.querySelectorAll('[data-face]').forEach(el=>{let i=Number(el.dataset.face);setFace(el,studentForGallery(i),MANIFEST[group][i%MANIFEST[group].length].face)});
+ root.querySelectorAll('[data-gallery-open]').forEach(b=>b.onclick=()=>{const cardIndex=Number(b.dataset.galleryOpen);idx=cardIndex%MANIFEST[group].length;selected=studentForGallery(cardIndex)?.id||selected;castCursor=Math.max(0,students.findIndex(s=>s.id===selected));galleryReturnOnExit=true;mode='play';renderPlay();enterPresentation()});
+}
+function syncPresentation(){if(!presenting)return;loadScene('presentImage','presentLoader',item().file);setFace($('presentFace'),activeStudent(),item().face);$('presentProgress').textContent=`${String(idx+1).padStart(2,'0')} / ${MANIFEST[group].length}`;$('presentCurtain').classList.toggle('hidden',revealed);$('presentCount').classList.add('hidden');$('presentReveal').classList.remove('hidden');renderQuestions()}
+async function enterPresentation(){if(mode==='gallery'){mode='play';renderPlay()}presenting=true;$('presentation').classList.remove('hidden');document.body.style.overflow='hidden';syncPresentation();const el=$('presentation');try{if(el.requestFullscreen&&!document.fullscreenElement)await el.requestFullscreen()}catch(e){/* CSS still gives clean immersive presentation */}}
+function exitPresentation(){if(!presenting)return;presenting=false;if(document.fullscreenElement=== $('presentation'))document.exitFullscreen().catch(()=>{});$('presentation').classList.add('hidden');document.body.style.overflow='';if(galleryReturnOnExit){galleryReturnOnExit=false;mode='gallery';renderPlay()}else{renderQuestions()}}
+function tone(){if(!sound)return;try{let C=window.AudioContext||window.webkitAudioContext,c=new C();[784,1047,1568].forEach((f,i)=>{let o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.001,c.currentTime+i*.11);g.gain.exponentialRampToValueAtTime(.14,c.currentTime+i*.11+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+i*.11+.45);o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.11);o.stop(c.currentTime+i*.11+.48)});setTimeout(()=>c.close(),1200)}catch(e){}}function confetti(){let colors=['#ffb77d','#c8ebad','#a7d9e8','#e7b8dc','#f7e1a0'];for(let i=0;i<85;i++){let x=document.createElement('i');x.className='confetti';x.style.left=random(100)+'vw';x.style.background=colors[random(colors.length)];x.style.setProperty('--dx',random(300)-150+'px');x.style.animationDelay=Math.random()*.5+'s';document.body.append(x);setTimeout(()=>x.remove(),3000)}}async function reveal(){if(playing||revealed)return;const img=$(presenting?'presentImage':'playImage');if(!img.complete||!img.naturalWidth){toast('Please wait for the image to load');return}playing=true;const ctr=$(presenting?'presentCount':'count'),btn=$(presenting?'presentReveal':'reveal'),cur=$(presenting?'presentCurtain':'curtain');btn.classList.add('hidden');ctr.classList.remove('hidden');if(!presenting)$('curtainTitle').textContent='Get ready…';for(let n=3;n>=1;n--){ctr.textContent=n;await new Promise(r=>setTimeout(r,720))}cur.classList.add('hidden');$('curtain').classList.add('hidden');$('presentCurtain').classList.add('hidden');revealed=true;opened=0;playing=false;tone();confetti();$('revealLabel').textContent='Look who it is!';renderQuestions()}
+function setZoom(v){zoom=Math.max(.6,Math.min(1.6,v));$('stage').style.transform=`scale(${zoom})`;$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
+function change(n){if(playing)return;idx=(idx+n+MANIFEST[group].length)%MANIFEST[group].length;if(galleryReturnOnExit){selected=studentForGallery(idx)?.id||selected}else nextStudent();renderPlay()}
+async function decodeExportImage(src,anonymous=false){
+ const im=new Image();
+ if(anonymous&&!src.startsWith('data:'))im.crossOrigin='anonymous';
+ im.src=src;
+ await im.decode();
+ return im;
+}
+const exportSourceLoads=new Map();
+function embeddedExportSource(src){
+ if(exportSourceLoads.has(src))return exportSourceLoads.get(src);
+ const m=/^assets\/([a-z0-9-]+)\.webp$/i.exec(src);
+ if(!m)return Promise.reject(new Error('Unsupported image for local export: '+src));
+ const promise=new Promise((resolve,reject)=>{
+  const key=m[1];
+  if(window.__EGM_EXPORT_ASSETS&&window.__EGM_EXPORT_ASSETS[key]){resolve(window.__EGM_EXPORT_ASSETS[key]);return}
+  const tag=document.createElement('script');
+  tag.src='assets/export/'+key+'.js';
+  tag.async=true;
+  tag.onload=()=>{
+   const payload=window.__EGM_EXPORT_ASSETS&&window.__EGM_EXPORT_ASSETS[key];
+   if(payload)resolve(payload);
+   else reject(new Error('Local export data missing for '+key));
+   tag.remove();
+  };
+  tag.onerror=()=>{tag.remove();reject(new Error('Could not load assets/export/'+key+'.js'))};
+  document.head.appendChild(tag);
+ });
+ exportSourceLoads.set(src,promise);
+ promise.catch(()=>exportSourceLoads.delete(src));
+ return promise;
+}
+async function loadCanvasImage(src){
+ if(src.startsWith('data:'))return decodeExportImage(src);
+ // Browsers may permit <img src="file://..."> but block drawing it to a downloadable Canvas.
+ // In that case load the exact same WebP bytes from a small, lazily loaded local JS file.
+ if(location.protocol==='file:')return decodeExportImage(await embeddedExportSource(src));
+ try{
+  const im=await decodeExportImage(src,true);
+  const proof=document.createElement('canvas');proof.width=proof.height=1;
+  const pctx=proof.getContext('2d');pctx.drawImage(im,0,0,1,1);
+  proof.toDataURL('image/png'); // check that exporting this image is allowed
+  return im;
+ }catch(err){
+  console.warn('Direct scene export unavailable; using safe local image data.',err);
+  return decodeExportImage(await embeddedExportSource(src));
+ }
+}
+async function pictureCanvas(sceneIndex=idx,student=activeStudent(),collection=group){const scene=MANIFEST[collection][sceneIndex];const im=await loadCanvasImage(scene.file);let c=document.createElement('canvas');c.width=900;c.height=1200;let ctx=c.getContext('2d');ctx.fillStyle='#f4e5d1';ctx.fillRect(0,0,c.width,c.height);const f=scene.face;if(student){let photo=await loadCanvasImage(student.photo);let [x,y,w,h]=[f[0]*900,f[1]*1200,f[2]*900,f[3]*1200];ctx.save();ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w*.49,h*.49,0,0,Math.PI*2);ctx.clip();let ratio=Math.max(w/photo.width,h/photo.height)*student.scale;let pw=photo.width*ratio,ph=photo.height*ratio;ctx.drawImage(photo,x+(w-pw)/2+student.x/100*w,y+(h-ph)/2+student.y/100*h,pw,ph);ctx.restore()}ctx.drawImage(im,0,0,900,1200);return c}
+async function saveCanvas(c,name){
+ const blob=await new Promise((resolve,reject)=>{
+  try{c.toBlob(b=>b?resolve(b):reject(new Error('Browser could not encode PNG')),'image/png')}
+  catch(e){reject(e)}
+ });
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);
+ try{a.click()}finally{setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},30000)}
+ return true;
+}
+async function download(){const button=$('savePreview');if(button.disabled)return;button.disabled=true;try{await saveCanvas(await pictureCanvas(),`picture-${group}-${idx+1}.png`)}catch(e){console.error('Picture export failed:',e);toast('Could not export PNG. Check the assets/export folder.')}finally{button.disabled=false}}
+async function print(){try{let c=await pictureCanvas(),u=c.toDataURL('image/png'),w=window.open('','_blank');if(!w){toast('Allow pop-ups to print');return}w.document.write(`<html><body style="margin:0;display:grid;place-items:center"><img src="${u}" style="max-height:96vh;max-width:96vw" onload="print()"></body></html>`);w.document.close()}catch(e){toast('Could not print this image')}}
+let exportingGallery=false;
+async function gallerySheet(){if(exportingGallery)return null;if(!students.length){toast('Add your class photos first');return null}prepareGallery();exportingGallery=true;$('gallerySave').disabled=true;$('galleryPrint').disabled=true;toast('Creating your personalized gallery…');try{let cols=3,rows=Math.ceil(galleryMap.length/3),margin=50,gap=20,cellW=420,artH=560,labelH=55;let c=document.createElement('canvas');c.width=cols*cellW+(cols-1)*gap+margin*2;c.height=120+rows*(artH+labelH+gap)+margin;const ctx=c.getContext('2d');ctx.fillStyle='#fffaf1';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#263c47';ctx.font='bold 46px Outfit, sans-serif';ctx.fillText('OUR CLASS GALLERY',margin,70);ctx.font='24px sans-serif';ctx.fillStyle='#687b83';ctx.fillText(labels[group]+' · English Game Matters',margin,104);
+ for(let i=0;i<galleryMap.length;i++){let sceneIndex=i%MANIFEST[group].length;let col=i%cols,row=Math.floor(i/cols),x=margin+col*(cellW+gap),y=130+row*(artH+labelH+gap);let pic=await pictureCanvas(sceneIndex,studentForGallery(i),group);ctx.drawImage(pic,x,y,cellW,artH);ctx.fillStyle='#ffffff';ctx.fillRect(x,y+artH,cellW,labelH);ctx.fillStyle='#263c47';ctx.font='bold 25px sans-serif';ctx.fillText((studentForGallery(i)?.name||'Student').slice(0,19),x+12,y+artH+33);ctx.font='20px sans-serif';ctx.textAlign='right';ctx.fillStyle='#687b83';ctx.fillText(MANIFEST[group][sceneIndex].title.slice(0,18),x+cellW-12,y+artH+33);ctx.textAlign='left'}return c}catch(e){toast('Could not create gallery');return null}finally{exportingGallery=false;$('gallerySave').disabled=false;$('galleryPrint').disabled=false}}
+async function downloadGallery(){const c=await gallerySheet();if(c){try{await saveCanvas(c,`class-gallery-${group}.png`)}catch(e){console.error('Gallery PNG export failed:',e);toast('Could not save gallery PNG. Check assets/export folder.')}}}
+async function printGallery(){const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print');return}w.document.write('<html><body style="font-family:sans-serif">Preparing gallery…</body></html>');const c=await gallerySheet();if(!c){w.close();return}w.document.open();w.document.write(`<html><head><style>@page{size:A4 portrait;margin:6mm}body{margin:0}img{width:100%;height:auto}</style></head><body><img src="${c.toDataURL('image/png')}" onload="print()"></body></html>`);w.document.close()}
+function persist(){try{localStorage.setItem('egm_picture_library_v2',JSON.stringify({students,assignments,selected}))}catch(e){toast('Browser storage is full. Export your library to keep it safe.')}}function restore(){try{let v=JSON.parse(localStorage.getItem('egm_picture_library_v2')||'null');if(v){students=v.students||[];assignments=v.assignments||{};selected=v.selected||students[0]?.id||null}}catch(e){}}function fileData(file){return new Promise((resolve,reject)=>{let im=new Image(),url=URL.createObjectURL(file);im.onload=()=>{let c=document.createElement('canvas'),max=1000,ratio=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.width*ratio);c.height=Math.round(im.height*ratio);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL('image/jpeg',.85))};im.onerror=()=>{URL.revokeObjectURL(url);reject(Error('image'))};im.src=url})}
+$('photos').onchange=async e=>{for(let f of e.target.files){if(!f.type.startsWith('image/'))continue;try{let photo=await fileData(f),id=String(Date.now())+Math.random().toString(36).slice(2);let name=f.name.replace(/\.[^.]+$/,'').slice(0,26);students.push({id,name,photo,scale:1,x:0,y:0});if(!selected)selected=id}catch(err){toast('Could not read '+f.name)}}e.target.value='';persist();renderTeacher()};for(let [id,field] of [['cropScale','scale'],['cropX','x'],['cropY','y']])$(id).oninput=e=>{let s=activeStudent();if(!s)return;s[field]=Number(e.target.value);setFace($('teacherFace'),s,item().face);persist()};$('exportLibrary').onclick=()=>{let blob=new Blob([JSON.stringify({version:2,students,assignments,selected})],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='your-class-photo-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('importLibrary').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());if(!Array.isArray(obj.students)||!obj.students.every(s=>typeof s.photo==='string'&&s.photo.startsWith('data:image/')))throw Error('Invalid library');students=obj.students;assignments=obj.assignments||{};selected=obj.selected||students[0]?.id||null;persist();renderTeacher();toast('Library imported')}catch(err){toast('This is not a valid student library file')}e.target.value=''};$('clearLibrary').onclick=()=>{if(!confirm('Remove all student photos and assignments from this browser?'))return;students=[];assignments={};selected=null;persist();renderTeacher()};$('studentList').addEventListener('dblclick',e=>{let b=e.target.closest('[data-student]');if(!b)return;let s=students.find(x=>x.id===b.dataset.student),n=prompt('Student name',s.name);if(n?.trim()){s.name=n.trim().slice(0,40);persist();renderTeacher()}});
+
+$('teacherStart').onclick=()=>show('teacher');
+$('playStart').onclick=()=>{mode='play';if(students.length){castCursor=0;selected=students[0].id}show('play')};
+$('galleryStart').onclick=()=>{mode='gallery';show('play')};
+$('howStart').onclick=()=>$('how').scrollIntoView({behavior:'smooth'});
+$('homeNav').onclick=()=>{exitPresentation();show('home')};$('teacherHome').onclick=()=>show('home');
+$('teacherPlay').onclick=()=>{mode='play';if(students.length){castCursor=0;selected=students[0].id}show('play')};
+$('backTeacher').onclick=()=>show('teacher');$('playHome').onclick=()=>show('home');
+$('goPlay').onclick=()=>{mode='play';renderPlay()};$('goGallery').onclick=()=>{mode='gallery';renderPlay()};
+$('reveal').onclick=reveal;$('presentReveal').onclick=reveal;
+$('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);$('presentPrev').onclick=()=>change(-1);$('presentNext').onclick=()=>change(1);
+$('shuffle').onclick=()=>{idx=random(MANIFEST[group].length);if(students.length){castCursor=random(students.length);selected=students[castCursor].id}renderPlay()};
+$('zoomIn').onclick=()=>setZoom(zoom+.1);$('zoomOut').onclick=()=>setZoom(zoom-.1);
+$('fit').onclick=()=>{let h=$('stageHolder'),st=$('stage');setZoom(Math.min(1,(h.clientHeight-16)/st.offsetHeight,(h.clientWidth-16)/st.offsetWidth))};
+$('presentButton').onclick=()=>{galleryReturnOnExit=false;enterPresentation()};$('fullscreen').onclick=()=>{galleryReturnOnExit=false;enterPresentation()};$('presentExit').onclick=exitPresentation;
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♫ On':'♫ Off'};
+$('download').onclick=download;$('print').onclick=print;$('savePreview').onclick=download;$('printPreview').onclick=print;
+$('galleryShuffle').onclick=()=>{prepareGallery(true);renderGallery()};$('gallerySave').onclick=downloadGallery;$('galleryPrint').onclick=printGallery;
+document.addEventListener('fullscreenchange',()=>{if(presenting&&!document.fullscreenElement){ /* retain clean presentation overlay until exit is selected */ }});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
+ if(e.key==='Escape'&&presenting){e.preventDefault();exitPresentation();return}
+ if($('play').classList.contains('hidden')||mode==='gallery')return;
+ if(e.key==='ArrowRight'){e.preventDefault();change(1)}if(e.key==='ArrowLeft'){e.preventDefault();change(-1)}
+ if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!revealed)reveal();else if(opened<2){opened++;renderQuestions()}}
+});
+restore();renderTeacher();
+    </script>
+  </body>
+</html>

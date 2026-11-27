@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Dungeon Escape Editor v30
+    </title>
+    <style>
+      @import url(&#39;https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&amp;display=swap&#39;);
+        body { font-family: &#39;Poppins&#39;, sans-serif; background-color: #1a1a2e; color: #e0e0e0; display: flex; padding: 20px; gap: 30px; height: 100vh; margin: 0; box-sizing: border-box; }
+        .editor-panel, .preview-panel { background-color: #16213e; padding: 25px; border-radius: 15px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .editor-panel { width: 45%; display: flex; flex-direction: column; overflow-y: auto; }
+        .preview-panel { width: 55%; display: flex; flex-direction: column; position: relative; padding-bottom: 40px;}
+        .editor-panel::-webkit-scrollbar { width: 8px; }
+        .editor-panel::-webkit-scrollbar-thumb { background: #535c91; border-radius: 4px; }
+
+        h1, h2 { color: #f39c12; font-weight: 700; letter-spacing: 1px; font-size: 26px; margin-top: 0; text-align: center; }
+        h3 { color: #a1c4fd; font-size: 16px; margin-bottom: 10px; border-bottom: 1px solid #535c91; padding-bottom: 5px; margin-top: 20px;}
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 13px; color: #b3b3b3;}
+        input[type=&#34;text&#34;], input[type=&#34;url&#34;], input[type=&#34;number&#34;], input[type=&#34;color&#34;], select, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #535c91; background-color: #0f3460; color: #fff; box-sizing: border-box; font-family: &#39;Poppins&#39;, sans-serif; font-size: 13px; }
+        input[type=&#34;color&#34;] { height: 42px; padding: 2px; cursor: pointer; }
+        textarea { resize: vertical; min-height: 140px; white-space: pre; overflow-wrap: normal; overflow-x: auto;}
+
+        .flex-row { display: flex; gap: 15px; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; }
+
+        #previewFrame { width: 100%; flex: 1; border: 2px solid #535c91; border-radius: 10px; background-color: #000; }
+        button.gen-btn { padding: 15px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; transition: 0.2s; letter-spacing: 1px; text-transform: uppercase;}
+        button.gen-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+
+        #generated-code { height: 60px; margin-top: 10px; color: #a7d129; font-family: monospace; font-size: 11px;}
+        .copyright { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+
+        .mini-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; background: #0f3460; padding: 5px; border-radius: 8px; border: 1px solid #535c91; width: 100%; max-width: 400px; margin-bottom: 15px;}
+        .m-cell { aspect-ratio: 1; background: #16213e; border: 1px solid #2a3b61; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: 0.2s;}
+        .m-cell:hover { background: #f39c12; }
+        .m-cell.start { background: #2ecc71; cursor: not-allowed; }
+        .m-cell.exit { background: #e74c3c; box-shadow: 0 0 10px #e74c3c;}
+
+        .input-with-button { display: flex; gap: 10px; }
+        .input-with-button input { flex: 1; }
+        .upload-btn { padding: 0 15px; border-radius: 8px; border: 1px solid #535c91; background-color: #0f3460; color: #f39c12; cursor: pointer; font-size: 16px; transition: 0.3s; }
+        .upload-btn:hover { background-color: rgba(243, 156, 18, 0.1); border-color: #f39c12; }
+        .hint { font-size: 11px; color: #b3b3b3; margin-top: 5px; line-height: 1.4;}
+    </style>
+  </head>
+  <body>
+    <div class="editor-panel">
+      <h1>
+        Dungeon Escape Editor
+      </h1>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Название игры
+          </label>
+          <input type="text" id="gameTitle" value="HORROR MANSION" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Шрифт Заголовков
+          </label>
+          <select id="titleFontFamily" class="font-selector">
+          </select>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:2;">
+          <label>
+            Текст кнопки СТАРТ
+          </label>
+          <input type="text" id="startText" value="START EXPLORING" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Цвет Акцента
+          </label>
+          <input type="color" id="startColor" value="#f39c12" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Язык системных кнопок
+          </label>
+          <select id="uiLang">
+            <option value="EN">
+              English
+            </option>
+            <option value="RU">
+              Русский
+            </option>
+            <option value="ES">
+              Español
+            </option>
+            <option value="FR">
+              Français
+            </option>
+            <option value="DE">
+              Deutsch
+            </option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Шрифт для Заданий
+          </label>
+          <select id="qFontFamily" class="font-selector">
+          </select>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Картинка игрока
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="playerImg" value="https://i.postimg.cc/TwfvJZhB/fiska.png" />
+            <button class="upload-btn" onclick="document.getElementById(&#39;playerImg-file&#39;).click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="playerImg-file" accept="image/*" style="display:none;" data-target="playerImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Фон игры
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="bgUrl" value="https://i.postimg.cc/hj7TFTLk/49581d354f7fe9e4db35c30ef5f33045-d4e8a47e-5a0e-4a7d-b8ae-c0020c60d2cc.jpg" />
+            <button class="upload-btn" onclick="document.getElementById(&#39;bgUrl-file&#39;).click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="bgUrl-file" accept="image/*" style="display:none;" data-target="bgUrl" data-limit="5242880" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 5 МБ)
+          </div>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Кол-во жизней
+          </label>
+          <input type="number" id="maxLives" value="3" min="1" max="10" />
+        </div>
+        <div class="form-group" style="flex:2;">
+          <label>
+            Картинка жизни (или Эмодзи ❤️)
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="lifeImg" value="❤️" />
+            <button class="upload-btn" onclick="document.getElementById(&#39;lifeImg-file&#39;).click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="lifeImg-file" accept="image/*" style="display:none;" data-target="lifeImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+      </div>
+      <h3>
+        Игровое поле и Монстр
+      </h3>
+      <div class="flex-row">
+        <div style="flex: 1;">
+          <label>
+            Кликните, чтобы поставить выход
+          </label>
+          <div class="mini-grid" id="miniGridUI">
+          </div>
+        </div>
+        <div style="flex: 1;">
+          <div class="form-group">
+            <label>
+              Картинка Привидения
+            </label>
+            <div class="input-with-button">
+              <input type="text" id="monsterImg" value="https://i.postimg.cc/XYTD97Dv/ghost-(2).png" />
+              <button class="upload-btn" onclick="document.getElementById(&#39;monsterImg-file&#39;).click()">
+                📂
+              </button>
+            </div>
+            <input type="file" id="monsterImg-file" accept="image/*" style="display:none;" data-target="monsterImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+            <div class="hint">
+              (до 2 МБ)
+            </div>
+          </div>
+          <div class="form-group">
+            <label>
+              Звук Монстра
+            </label>
+            <div class="input-with-button">
+              <input type="text" id="monsterSound" value="https://actions.google.com/sounds/v1/horror/monster_zombie_growl.ogg" />
+              <button class="upload-btn" onclick="document.getElementById(&#39;monsterSound-file&#39;).click()">
+                📂
+              </button>
+            </div>
+            <input type="file" id="monsterSound-file" accept="audio/*" style="display:none;" data-target="monsterSound" data-limit="5242880" onchange="handleFileUpload(event)" />
+            <div class="hint">
+              (до 5 МБ)
+            </div>
+          </div>
+          <div class="form-group">
+            <label>
+              Время таймера (сек)
+            </label>
+            <input type="number" id="timerSec" value="15" min="3" max="60" />
+          </div>
+        </div>
+      </div>
+      <h3>
+        Вопросы
+      </h3>
+      <div class="flex-row" style="align-items: flex-start;">
+        <div class="form-group" style="flex:1;">
+          <label>
+            ВОПРОСЫ (в столбик)
+          </label>
+          <textarea id="qList">
+            Write the past tense of GO:
+Which is correct?
+Find the mistake: I seed it.
+Translate: Призрак
+Translate: Летучая мышь
+          </textarea>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            ОТВЕТЫ (Первый верный!)
+          </label>
+          <textarea id="aList">
+            went | goed | gone
+bigger | more big | much big
+saw | seen | seing
+ghost | zombie | vampire
+bat | bird | mouse
+          </textarea>
+        </div>
+      </div>
+      <div class="hint" style="margin-bottom:15px; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px;">
+        <strong>        Форматы ответов:
+</strong>
+        <br />
+        •
+        <strong>        Обычный тест:
+</strong>
+        went | goed | gone (первый вариант верный)
+        <br />
+        •
+        <strong>        Вписать слово:
+</strong>
+        went (одно слово без разделителя)
+        <br />
+        •
+        <strong>        Расставить по порядку:
+</strong>
+        order: the / cat / sat / on / the / mat
+        <br />
+        •
+        <strong>        Выбор нескольких:
+</strong>
+        +went | +gone | goed (правильные варианты с плюсом)
+      </div>
+      <h3>
+        Финал (Победа и Поражение)
+      </h3>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Сообщение при победе
+          </label>
+          <input type="text" id="winText" value="You escaped the mansion!" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Картинка при победе
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="winBg" placeholder="Оставьте пустым для текста" />
+            <button class="upload-btn" onclick="document.getElementById(&#39;winBg-file&#39;).click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="winBg-file" accept="image/*" style="display:none;" data-target="winBg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Сообщение при поражении
+          </label>
+          <input type="text" id="loseText" value="YOU DIED IN THE DARKNESS" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Картинка при поражении
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="loseBg" placeholder="Оставьте пустым для текста" />
+            <button class="upload-btn" onclick="document.getElementById(&#39;loseBg-file&#39;).click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="loseBg-file" accept="image/*" style="display:none;" data-target="loseBg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+      </div>
+      <div class="flex-row" style="margin-top:15px; gap:10px;">
+        <button class="gen-btn" onclick="saveProject()" style="flex:1; background: linear-gradient(135deg, #272738, #3c3252); color: #f39c12; border: 1px solid #535c91;">
+          Сохранить проект
+        </button>
+        <button class="gen-btn" onclick="document.getElementById(&#39;projectFile&#39;).click()" style="flex:1; background: linear-gradient(135deg, #272738, #3c3252); color: #f39c12; border: 1px solid #535c91;">
+          Загрузить проект
+        </button>
+      </div>
+      <div class="flex-row" style="margin-top:10px; gap:10px;">
+        <button class="gen-btn" id="downloadHtmlBtn" onclick="downloadHtmlFile()" style="flex:1; background: linear-gradient(135deg, #2ecc71, #27ae60); color: #fff;">
+          Скачать HTML файл
+        </button>
+        <button class="gen-btn" id="copyIframeBtn" onclick="copyIframeCode()" style="flex:1; background: linear-gradient(135deg, #f39c12, #e67e22); color: #1a1a2e;">
+          Скопировать iframe
+        </button>
+      </div>
+      <input type="file" id="projectFile" accept=".json" style="display:none;" onchange="loadProject(event)" />
+      <textarea id="generated-code" readonly="" placeholder="Здесь появится готовый код...">
+      </textarea>
+    </div>
+    <div class="preview-panel">
+      <h2>
+        Предпросмотр
+      </h2>
+      <iframe id="previewFrame" src="" frameborder="0" allow="autoplay">
+      </iframe>
+      <p class="copyright">
+        ©2026 Alina Pogudina @ELT_workshop
+      </p>
+    </div>
+    <script>
+      function handleFileUpload(event) {
+            const fileInput = event.target;
+            const targetInputId = fileInput.dataset.target;
+            const sizeLimit = parseInt(fileInput.dataset.limit);
+            const targetInput = document.getElementById(targetInputId);
+
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            if (file.size &gt; sizeLimit) {
+                alert(`Файл слишком большой! Макс. размер: ${(sizeLimit / 1024 / 1024).toFixed(1)} МБ.`);
+                fileInput.value = &#39;&#39;;
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                targetInput.value = e.target.result;
+                debounceGenerate();
+            };
+            reader.onerror = () =&gt; alert(&#39;Не удалось прочитать файл.&#39;);
+            reader.readAsDataURL(file);
+            fileInput.value = &#39;&#39;;
+        }
+
+        const fontOptions = `
+            &lt;option value=&#34;&#39;Montserrat&#39;, sans-serif&#34;&gt;Montserrat (Базовый)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Russo One&#39;, sans-serif&#34; selected&gt;Russo One (Мощный)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Creepster&#39;, system-ui&#34;&gt;Creepster (Хоррор)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Caveat&#39;, cursive&#34;&gt;Caveat (Рукописный)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Amatic SC&#39;, cursive&#34;&gt;Amatic SC (Тонкий хоррор)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Neucha&#39;, cursive&#34;&gt;Neucha (Мягкий маркер)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Comic Neue&#39;, cursive&#34;&gt;Comic Neue (Комикс)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Playfair Display&#39;, serif&#34;&gt;Playfair (Элегантный)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Oswald&#39;, sans-serif&#34;&gt;Oswald (Узкий)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Lobster&#39;, cursive&#34;&gt;Lobster (Ретро)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Pacifico&#39;, cursive&#34;&gt;Pacifico (Кисть)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Comfortaa&#39;, sans-serif&#34;&gt;Comfortaa (Округлый)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Bebas Neue&#39;, sans-serif&#34;&gt;Bebas Neue (Плакатный)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Righteous&#39;, cursive&#34;&gt;Righteous (Футуристичный)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Permanent Marker&#39;, cursive&#34;&gt;Permanent Marker (Маркер)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Cinzel&#39;, serif&#34;&gt;Cinzel (Кино/Эпик)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Press Start 2P&#39;, system-ui&#34;&gt;Press Start 2P (Пиксельный 8-bit)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Anton&#39;, sans-serif&#34;&gt;Anton (Жирный гротеск)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Dancing Script&#39;, cursive&#34;&gt;Dancing Script (Каллиграфия)&lt;/option&gt;
+            &lt;option value=&#34;&#39;Josefin Sans&#39;, sans-serif&#34;&gt;Josefin Sans (Геометрический)&lt;/option&gt;
+        `;
+        document.querySelectorAll(&#39;.font-selector&#39;).forEach(select =&gt; select.innerHTML = fontOptions);
+        document.getElementById(&#39;qFontFamily&#39;).value = &#34;&#39;Montserrat&#39;, sans-serif&#34;; 
+
+        let exitX = 9, exitY = 5;
+
+        function renderMiniGrid() {
+            const mg = document.getElementById(&#39;miniGridUI&#39;);
+            mg.innerHTML = &#39;&#39;;
+            for(let y=0; y&lt;6; y++) { 
+                for(let x=0; x&lt;10; x++) { 
+                    let cell = document.createElement(&#39;div&#39;);
+                    cell.className = &#39;m-cell&#39;;
+                    if(x===0 &amp;&amp; y===0) { cell.classList.add(&#39;start&#39;); cell.innerText = &#39;S&#39;; } 
+                    else if (x===exitX &amp;&amp; y===exitY) { cell.classList.add(&#39;exit&#39;); cell.innerText = &#39;🚪&#39;; } 
+                    else { cell.onclick = () =&gt; { exitX = x; exitY = y; renderMiniGrid(); debounceGenerate(); }; }
+                    mg.appendChild(cell);
+                }
+            }
+        }
+        renderMiniGrid();
+
+        function saveProject() {
+            const projectData = {
+                gameTitle: document.getElementById(&#39;gameTitle&#39;).value,
+                titleFontFamily: document.getElementById(&#39;titleFontFamily&#39;).value,
+                startText: document.getElementById(&#39;startText&#39;).value,
+                startColor: document.getElementById(&#39;startColor&#39;).value,
+                uiLang: document.getElementById(&#39;uiLang&#39;).value,
+                qFontFamily: document.getElementById(&#39;qFontFamily&#39;).value,
+                playerImg: document.getElementById(&#39;playerImg&#39;).value,
+                bgUrl: document.getElementById(&#39;bgUrl&#39;).value,
+                maxLives: document.getElementById(&#39;maxLives&#39;).value,
+                lifeImg: document.getElementById(&#39;lifeImg&#39;).value,
+                monsterImg: document.getElementById(&#39;monsterImg&#39;).value,
+                monsterSound: document.getElementById(&#39;monsterSound&#39;).value,
+                timerSec: document.getElementById(&#39;timerSec&#39;).value,
+                qList: document.getElementById(&#39;qList&#39;).value,
+                aList: document.getElementById(&#39;aList&#39;).value,
+                winText: document.getElementById(&#39;winText&#39;).value,
+                winBg: document.getElementById(&#39;winBg&#39;).value,
+                loseText: document.getElementById(&#39;loseText&#39;).value,
+                loseBg: document.getElementById(&#39;loseBg&#39;).value,
+                exitX: exitX,
+                exitY: exitY
+            };
+            const jsonStr = JSON.stringify(projectData, null, 2);
+            const blob = new Blob([&#39;\uFEFF&#39; + jsonStr], { type: &#39;application/json;charset=utf-8&#39; });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement(&#39;a&#39;);
+            a.href = url;
+            a.download = (projectData.gameTitle.trim() || &#39;dungeon_escape&#39;) + &#39;_project.json&#39;;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function loadProject(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) =&gt; {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.gameTitle !== undefined) document.getElementById(&#39;gameTitle&#39;).value = data.gameTitle;
+                    if (data.titleFontFamily !== undefined) document.getElementById(&#39;titleFontFamily&#39;).value = data.titleFontFamily;
+                    if (data.startText !== undefined) document.getElementById(&#39;startText&#39;).value = data.startText;
+                    if (data.startColor !== undefined) document.getElementById(&#39;startColor&#39;).value = data.startColor;
+                    if (data.uiLang !== undefined) document.getElementById(&#39;uiLang&#39;).value = data.uiLang;
+                    if (data.qFontFamily !== undefined) document.getElementById(&#39;qFontFamily&#39;).value = data.qFontFamily;
+                    if (data.playerImg !== undefined) document.getElementById(&#39;playerImg&#39;).value = data.playerImg;
+                    if (data.bgUrl !== undefined) document.getElementById(&#39;bgUrl&#39;).value = data.bgUrl;
+                    if (data.maxLives !== undefined) document.getElementById(&#39;maxLives&#39;).value = data.maxLives;
+                    if (data.lifeImg !== undefined) document.getElementById(&#39;lifeImg&#39;).value = data.lifeImg;
+                    if (data.monsterImg !== undefined) document.getElementById(&#39;monsterImg&#39;).value = data.monsterImg;
+                    if (data.monsterSound !== undefined) document.getElementById(&#39;monsterSound&#39;).value = data.monsterSound;
+                    if (data.timerSec !== undefined) document.getElementById(&#39;timerSec&#39;).value = data.timerSec;
+                    if (data.qList !== undefined) document.getElementById(&#39;qList&#39;).value = data.qList;
+                    if (data.aList !== undefined) document.getElementById(&#39;aList&#39;).value = data.aList;
+                    if (data.winText !== undefined) document.getElementById(&#39;winText&#39;).value = data.winText;
+                    if (data.winBg !== undefined) document.getElementById(&#39;winBg&#39;).value = data.winBg;
+                    if (data.loseText !== undefined) document.getElementById(&#39;loseText&#39;).value = data.loseText;
+                    if (data.loseBg !== undefined) document.getElementById(&#39;loseBg&#39;).value = data.loseBg;
+                    if (data.exitX !== undefined) exitX = data.exitX;
+                    if (data.exitY !== undefined) exitY = data.exitY;
+
+                    renderMiniGrid();
+                    debounceGenerate();
+                    alert(&#39;Проект успешно загружен!&#39;);
+                } catch (err) {
+                    alert(&#39;Ошибка при чтении файла проекта: &#39; + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = &#39;&#39;;
+        }
+
+        function getInputs() {
+            let tasks = [];
+            let qLines = document.getElementById(&#39;qList&#39;).value.split(&#39;\n&#39;);
+            let aLines = document.getElementById(&#39;aList&#39;).value.split(&#39;\n&#39;);
+
+            for(let i=0; i&lt;qLines.length; i++) {
+                let q = qLines[i].trim();
+                if(!q) continue; 
+                let ansString = aLines[i] ? aLines[i].trim() : &#34;&#34;;
+                if (ansString === &#34;&#34;) {
+                    tasks.push({ type: &#39;discuss&#39;, q: q });
+                } else if (ansString.toLowerCase().startsWith(&#39;order:&#39;)) {
+                    let sentence = ansString.substring(6).trim();
+                    tasks.push({ type: &#39;order&#39;, q: q, sentence: sentence });
+                } else if (ansString.includes(&#39;+&#39;)) {
+                    let parts = ansString.split(&#39;|&#39;).map(s=&gt;s.trim()).filter(s=&gt;s);
+                    let options = [];
+                    parts.forEach(p =&gt; {
+                        if (p.startsWith(&#39;+&#39;)) {
+                            options.push({ t: p.substring(1).trim(), corr: true });
+                        } else {
+                            options.push({ t: p, corr: false });
+                        }
+                    });
+                    tasks.push({ type: &#39;multi&#39;, q: q, options: options });
+                } else if (!ansString.includes(&#39;|&#39;)) {
+                    tasks.push({ type: &#39;fill&#39;, q: q, c: ansString });
+                } else {
+                    let parts = ansString.split(&#39;|&#39;).map(s=&gt;s.trim()).filter(s=&gt;s);
+                    tasks.push({ type: &#39;quiz&#39;, q: q, c: parts[0], w: parts.slice(1) });
+                }
+            }
+            if(tasks.length === 0) tasks = [{type: &#39;discuss&#39;, q: &#34;No tasks configured!&#34;}];
+
+            return {
+                lang: document.getElementById(&#39;uiLang&#39;).value,
+                title: document.getElementById(&#39;gameTitle&#39;).value,
+                startText: document.getElementById(&#39;startText&#39;).value || &#39;START&#39;,
+                startColor: document.getElementById(&#39;startColor&#39;).value || &#39;#f39c12&#39;,
+                titleFont: document.getElementById(&#39;titleFontFamily&#39;).value,
+                qFont: document.getElementById(&#39;qFontFamily&#39;).value,
+                playerImg: document.getElementById(&#39;playerImg&#39;).value || &#39;https://i.postimg.cc/TwfvJZhB/fiska.png&#39;,
+                monsterImg: document.getElementById(&#39;monsterImg&#39;).value || &#39;https://i.postimg.cc/XYTD97Dv/ghost-(2).png&#39;,
+                timer: document.getElementById(&#39;timerSec&#39;).value || 15,
+                monsterSound: document.getElementById(&#39;monsterSound&#39;).value || &#39;&#39;,
+                maxLives: document.getElementById(&#39;maxLives&#39;).value || 3,
+                lifeImg: document.getElementById(&#39;lifeImg&#39;).value || &#39;❤️&#39;,
+                exitX: exitX, exitY: exitY, tasks: tasks,
+                bgUrl: document.getElementById(&#39;bgUrl&#39;).value || &#39;https://i.postimg.cc/hj7TFTLk/49581d354f7fe9e4db35c30ef5f33045-d4e8a47e-5a0e-4a7d-b8ae-c0020c60d2cc.jpg&#39;,
+                winText: document.getElementById(&#39;winText&#39;).value,
+                winBg: document.getElementById(&#39;winBg&#39;).value,
+                loseText: document.getElementById(&#39;loseText&#39;).value || &#39;YOU DIED&#39;,
+                loseBg: document.getElementById(&#39;loseBg&#39;).value
+            };
+        }
+
+        function generateCode() {
+            const conf = getInputs();
+            let winImgHtml = conf.winBg ? `&lt;img src=&#34;${conf.winBg}&#34; class=&#34;result-img&#34;&gt;` : &#39;&#39;;
+            let loseImgHtml = conf.loseBg ? `&lt;img src=&#34;${conf.loseBg}&#34; class=&#34;result-img&#34;&gt;` : &#39;&#39;;
+
+            const safeHtmlCode = `&lt;!DOCTYPE html&gt;
+&lt;html lang=&#34;${conf.lang.toLowerCase()}&#34;&gt;
+&lt;head&gt;
+&lt;meta charset=&#34;UTF-8&#34;&gt;
+&lt;style&gt;
+    @import url(&#39;https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&amp;family=Anton&amp;family=Bebas+Neue&amp;family=Caveat:wght@700&amp;family=Cinzel:wght@700&amp;family=Comic+Neue:wght@700&amp;family=Comfortaa:wght@700&amp;family=Creepster&amp;family=Dancing+Script:wght@700&amp;family=Josefin+Sans:wght@700&amp;family=Lobster&amp;family=Montserrat:wght@700;800&amp;family=Neucha&amp;family=Oswald:wght@500&amp;family=Pacifico&amp;family=Permanent+Marker&amp;family=Playfair+Display:wght@700&amp;family=Press+Start+2P&amp;family=Righteous&amp;family=Russo+One&amp;display=swap&#39;);
+
+    html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; background: #000 !important; font-family: &#39;Montserrat&#39;, sans-serif !important;}
+    #game-container { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; background: url(&#39;${conf.bgUrl}&#39;) center/cover no-repeat !important; user-select: none !important; box-sizing: border-box !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; }
+    #game-container::before { content: &#39;&#39; !important; position: absolute !important; inset: 0 !important; background: rgba(0,0,0,0.15) !important; pointer-events: none !important; z-index: 1 !important; transition: opacity 1.5s ease !important; }
+    #game-container.game-won::before { opacity: 0 !important; }
+    #game-container:focus { outline: none !important; }
+    * { box-sizing: border-box !important; }
+
+    .top-bar { position: absolute !important; top: 10px !important; left: 15px !important; z-index: 200 !important; pointer-events: none !important;}
+    .lives { display: flex !important; gap: 4px !important; align-items: center; }
+    .heart { width: 30px !important; height: 30px !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 26px !important; filter: drop-shadow(0 0 5px rgba(0,0,0,0.9)) !important; transition: 0.3s !important; }
+    .heart.lost { filter: grayscale(1) opacity(0.2) !important; }
+
+    .grid-board { position: absolute !important; top: 15px !important; left: 15px !important; right: 15px !important; bottom: 15px !important; display: grid !important; grid-template-columns: repeat(10, 1fr) !important; grid-template-rows: repeat(6, 1fr) !important; background: transparent !important; z-index: 10 !important; gap: 4px !important; }
+    .cell { position: relative !important; background: #080808 !important; border-radius: 6px !important; border: 1px solid rgba(255, 215, 0, 0.5) !important; display: flex !important; align-items: center !important; justify-content: center !important; transition: background 0.8s ease, box-shadow 0.8s ease, border-color 0.8s ease !important; cursor: pointer !important; box-shadow: 0 0 15px 9px rgba(255, 215, 0, 0.25), inset 0 0 20px #000 !important; z-index: 5 !important;}
+    .cell.visited { background: rgba(0, 0, 0, 0.1) !important; border-color: rgba(255, 255, 255, 0.05) !important; box-shadow: none !important; z-index: 1 !important; }
+    .cell.monster-active { z-index: 9999 !important; }
+    .cell .exit-door { font-size: clamp(20px, 4vw, 40px) !important; opacity: 0 !important; transition: 0.5s !important; position: absolute !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; filter: drop-shadow(0 0 10px rgba(0,0,0,0.8)) !important;}
+    .cell.visited .exit-door { opacity: 1 !important; }
+    .cell.door-glow { background: rgba(255, 215, 0, 0.2) !important; border-color: #fff !important; box-shadow: 0 0 40px 15px rgba(255, 215, 0, 0.8), inset 0 0 20px #f39c12 !important; z-index: 150 !important; }
+
+    .player { position: absolute !important; top: 50% !important; left: 50% !important; width: 70% !important; height: 70% !important; object-fit: contain !important; filter: drop-shadow(0 0 10px rgba(255,255,255,0.5)) !important; transition: transform 0.2s ease, opacity 1s ease !important; z-index: 100 !important; pointer-events: none !important; }
+
+    .jump-ghost { position: absolute !important; top: 50% !important; left: 50% !important; width: 100% !important; height: 100% !important; object-fit: contain !important; pointer-events: none !important; z-index: 20 !important; opacity: 0 !important; transform: translate(-50%, -50%) scale(0.1); filter: drop-shadow(0 0 20px #e50914) !important; }
+    .jump-ghost.scare { opacity: 1 !important; transform: translate(calc(-50% + var(--ox)), calc(-50% + var(--oy))) scale(8) !important; transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important; z-index: 200 !important; }
+    .jump-ghost.shrink { opacity: 1 !important; transform: translate(-50%, -50%) scale(0.9) !important; transition: transform 1.2s cubic-bezier(0.25, 0.8, 0.25, 1) !important; z-index: 200 !important; }
+    .jump-ghost.float { opacity: 0.8 !important; animation: floatGhost 3s infinite ease-in-out !important; filter: drop-shadow(0 0 15px rgba(100, 200, 255, 0.6)) !important; z-index: 40 !important; }
+    .jump-ghost.fade-out { opacity: 0 !important; transition: opacity 1s ease !important; }
+    @keyframes floatGhost { 0%, 100% { transform: translate(-50%, -60%) scale(0.8); } 50% { transform: translate(-50%, -70%) scale(0.8); } }
+
+    .dpad { position: absolute !important; bottom: 20px !important; left: 50% !important; transform: translateX(-50%) !important; display: flex !important; flex-direction: row !important; gap: 15px !important; z-index: 200 !important; opacity: 0.9 !important; transition: opacity 1s ease !important;}
+    .game-won .dpad { opacity: 0 !important; pointer-events: none !important; }
+    .dbtn { width: 45px !important; height: 45px !important; background: rgba(15, 52, 96, 0.95) !important; border: 2px solid #535c91 !important; border-radius: 8px !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 20px !important; color: #fff !important; cursor: pointer !important; user-select: none !important; backdrop-filter: blur(5px) !important; transition: 0.1s !important; box-shadow: 0 4px 10px rgba(0,0,0,0.5) !important;}
+    .dbtn:active { background: #f39c12 !important; transform: scale(0.9) !important; border-color: #f39c12 !important; box-shadow: none !important;}
+
+    .modal-overlay { position: absolute !important; inset: 0 !important; background: rgba(0,0,0,0.2) !important; z-index: 99999 !important; display: flex !important; align-items: center !important; justify-content: center !important; opacity: 0 !important; pointer-events: none !important; transition: 0.3s !important;}
+    .modal-overlay.show { opacity: 1 !important; pointer-events: auto !important; }
+
+    .task-box { background-color: #111111 !important; border: 5px solid #444 !important; border-radius: 20px !important; padding: 30px !important; text-align: center !important; max-width: 90% !important; width: 500px !important; box-shadow: 0 15px 50px rgba(0, 0, 0, 0.9) !important; transform: scale(0.8) !important; transition: transform 0.3s ease, border-color 0.3s, background-color 0.3s, box-shadow 0.3s !important; color: #ffffff !important; opacity: 1 !important;}
+    .modal-overlay.show .task-box { transform: scale(1) !important; }
+    .task-box.monster-mode { border-color: #e50914 !important; box-shadow: 0 0 60px rgba(229, 9, 20, 0.8) !important; background-color: #1a0505 !important; }
+
+    .error-state { border-color: #e50914 !important; box-shadow: 0 0 40px rgba(229, 9, 20, 0.8) !important; }
+    .success-glow { border-color: #2ecc71 !important; box-shadow: 0 0 60px rgba(46, 204, 113, 0.8) !important; background-color: rgba(10, 30, 15, 0.95) !important; transition: 0.2s !important;}
+
+    .icon-normal { font-size: 50px !important; margin-bottom: 10px !important; display: none !important; line-height: 1 !important; filter: drop-shadow(0 0 10px rgba(255,255,255,0.5)) !important;}
+    .timer-container { position: relative !important; width: 100% !important; height: 40px !important; background-color: #333333 !important; border-radius: 20px !important; margin-bottom: 25px !important; border: 3px solid #555555 !important; overflow: hidden !important; display: none !important; box-shadow: inset 0 0 15px #000 !important;}
+    .timer-container.active { display: block !important; }
+    .timer-bar { position: absolute !important; top: 0 !important; left: 0 !important; bottom: 0 !important; width: 100% !important; background-color: #e50914 !important; transition: width 1s linear !important; z-index: 1 !important; }
+    .timer-text { position: absolute !important; inset: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; color: #ffffff !important; font-size: 24px !important; font-weight: 900 !important; z-index: 2 !important; font-family: &#39;Montserrat&#39;, sans-serif !important; letter-spacing: 2px !important;}
+
+    .question { font-family: ${conf.qFont} !important; font-size: 26px !important; color: #ffffff !important; margin-bottom: 25px !important; line-height: 1.4 !important; font-weight: bold !important; }
+
+    @keyframes shakeBtn { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+
+    .ans-btn { background-color: #333333 !important; border: 2px solid #777 !important; color: #ffffff !important; font-family: ${conf.qFont} !important; font-weight: bold !important; font-size: 20px !important; padding: 15px 20px !important; margin: 6px auto !important; border-radius: 10px !important; cursor: pointer !important; transition: 0.2s !important; width: 100% !important; box-shadow: 0 4px 10px rgba(0,0,0,0.5) !important; outline: none !important; display: block !important;}
+    .ans-btn:hover, .ans-btn.focused { background-color: #555555 !important; border-color: #f39c12 !important; transform: scale(1.02) !important; box-shadow: 0 0 15px rgba(243, 156, 18, 0.5) !important;}
+    .ans-btn.selected { background-color: #f39c12 !important; border-color: #fff !important; color: #111 !important; }
+    .ans-btn.wrong-ans { animation: shakeBtn 0.4s ease-in-out !important; background-color: #4a0000 !important; border-color: #e50914 !important; color: #ffaaaa !important; pointer-events: none !important; box-shadow: inset 0 0 10px #000 !important; transform: scale(0.98) !important; }
+
+    .fill-input { width: 80% !important; max-width: 300px !important; padding: 12px 20px !important; font-family: ${conf.qFont} !important; font-size: 20px !important; font-weight: 700 !important; color: #fff !important; background-color: rgba(0,0,0,0.6) !important; border: 2px solid #f39c12 !important; border-radius: 10px !important; text-align: center !important; margin-bottom: 15px !important; outline: none !important; transition: 0.3s !important;}
+    .fill-input:focus { box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 20px rgba(243,156,18,0.8) !important; border-color: #fff !important; }
+    .fill-input.wrong-ans { animation: shakeBtn 0.4s ease-in-out !important; border-color: #e50914 !important; background-color: rgba(100,0,0,0.8) !important; }
+
+    .btn-main { font-family: ${conf.titleFont} !important; background-color: #f39c12 !important; color: #111 !important; font-weight: 800 !important; font-size: 24px !important; padding: 15px 40px !important; border: 3px solid #fff !important; border-radius: 30px !important; cursor: pointer !important; transition: 0.2s !important; text-transform: uppercase !important; box-shadow: 0 5px 15px rgba(0,0,0,0.5) !important;}
+    .btn-main:hover { transform: scale(1.05) !important; background-color: #fff !important; color: #f39c12 !important; border-color: #f39c12 !important;}
+
+    .title-huge { font-family: ${conf.titleFont} !important; background-color: #111 !important; color: ${conf.startColor} !important; font-size: clamp(30px, 6vw, 60px) !important; padding: 20px 40px !important; border-radius: 20px !important; border: 4px solid ${conf.startColor} !important; margin-bottom: 40px !important; box-shadow: 0 10px 40px ${conf.startColor} !important; text-align: center !important; text-transform: uppercase !important; line-height: 1.2 !important;}
+
+    #btn-start { background-color: ${conf.startColor} !important; border-color: #fff !important; color: #111 !important; }
+    #btn-start:hover { background-color: #fff !important; color: ${conf.startColor} !important; border-color: ${conf.startColor} !important; }
+
+    .word-bank-box, .word-target-box { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; justify-content: center !important; width: 100% !important; min-height: 50px !important; border: 2px dashed rgba(255,255,255,0.2) !important; padding: 10px !important; border-radius: 10px !important; margin-bottom: 12px !important; }
+    .word-target-box { border-color: #f39c12 !important; background-color: rgba(243,156,18,0.05) !important; }
+    .word-badge { background: #333 !important; border: 1.5px solid #666 !important; color: #fff !important; padding: 8px 14px !important; border-radius: 6px !important; font-size: 16px !important; font-weight: bold !important; cursor: pointer !important; user-select: none !important; transition: 0.15s !important;}
+    .word-badge:hover { transform: translateY(-2px) !important; border-color: #f39c12 !important; background: #444 !important;}
+
+    .screen { position: absolute !important; inset: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; z-index: 999999 !important; padding: 20px !important; transition: 0.8s ease !important; background-color: rgba(0,0,0,0.2) !important; }
+    .screen.hidden { opacity: 0 !important; pointer-events: none !important; z-index: -10 !important; }
+
+    #screen-start { background-color: rgba(0,0,0,0.95) !important; }
+    .result-box { text-align: center !important; width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; transform: scale(0.9) !important; transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important; }
+    .result-img { max-width: 90vw !important; max-height: 50vh !important; object-fit: contain !important; margin-bottom: 20px !important; filter: drop-shadow(0 0 20px rgba(0,0,0,0.8)) !important; }
+
+    #screen-win:not(.hidden) .result-box, #screen-over:not(.hidden) .result-box { transform: scale(1) !important; }
+    .res-text { font-family: ${conf.titleFont} !important; color: #fff !important; font-size: 36px !important; font-weight: 800 !important; text-align: center !important; margin-bottom: 30px !important; text-shadow: 2px 2px 10px #000 !important; line-height: 1.3 !important;}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div id=&#34;game-container&#34; tabindex=&#34;0&#34;&gt;
+    &lt;div class=&#34;top-bar&#34;&gt;&lt;div class=&#34;lives&#34; id=&#34;lives-box&#34;&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&#34;grid-board&#34; id=&#34;board&#34;&gt;&lt;/div&gt;
+    &lt;div class=&#34;dpad&#34;&gt;
+        &lt;div class=&#34;dbtn&#34; onpointerdown=&#34;game.requestMove(-1, 0)&#34;&gt;⬅️&lt;/div&gt;
+        &lt;div class=&#34;dbtn&#34; onpointerdown=&#34;game.requestMove(0, -1)&#34;&gt;⬆️&lt;/div&gt;
+        &lt;div class=&#34;dbtn&#34; onpointerdown=&#34;game.requestMove(0, 1)&#34;&gt;⬇️&lt;/div&gt;
+        &lt;div class=&#34;dbtn&#34; onpointerdown=&#34;game.requestMove(1, 0)&#34;&gt;➡️&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&#34;modal-overlay&#34; id=&#34;task-modal&#34;&gt;
+        &lt;div class=&#34;task-box&#34; id=&#34;task-box&#34;&gt;
+            &lt;div class=&#34;icon-normal&#34; id=&#34;icon-normal&#34;&gt;❓&lt;/div&gt;
+            &lt;div class=&#34;timer-container&#34; id=&#34;timer-cont&#34;&gt;&lt;div class=&#34;timer-bar&#34; id=&#34;timer-bar&#34;&gt;&lt;/div&gt;&lt;div class=&#34;timer-text&#34; id=&#34;timer-text&#34;&gt;⏳&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&#34;question&#34; id=&#34;question-text&#34;&gt;Question?&lt;/div&gt;
+            &lt;div id=&#34;answers-container&#34;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div id=&#34;screen-start&#34; class=&#34;screen&#34;&gt;
+        &lt;div class=&#34;title-huge&#34;&gt;${conf.title}&lt;/div&gt;
+        &lt;button class=&#34;btn-main&#34; id=&#34;btn-start&#34; onclick=&#34;if(window.game) game.start()&#34;&gt;${conf.startText}&lt;/button&gt;
+    &lt;/div&gt;
+
+    &lt;div id=&#34;screen-over&#34; class=&#34;screen hidden&#34;&gt;
+        &lt;div class=&#34;result-box&#34;&gt;
+            ${loseImgHtml}
+            &lt;div class=&#34;res-text&#34;&gt;${conf.loseText}&lt;/div&gt;
+            &lt;button class=&#34;btn-main&#34; id=&#34;btn-try&#34; onclick=&#34;if(window.game) game.start()&#34;&gt;TRY AGAIN&lt;/button&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div id=&#34;screen-win&#34; class=&#34;screen hidden&#34;&gt;
+        &lt;div class=&#34;result-box&#34;&gt;
+            ${winImgHtml}
+            &lt;div class=&#34;res-text&#34;&gt;${conf.winText}&lt;/div&gt;
+            &lt;button class=&#34;btn-main&#34; id=&#34;btn-win-restart&#34; onclick=&#34;if(window.game) game.start()&#34;&gt;PLAY AGAIN&lt;/button&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+(function(){
+    const dict = {
+        EN: { try: &#34;TRY AGAIN&#34;, win: &#34;PLAY AGAIN&#34;, next: &#34;NEXT&#34;, check: &#34;CHECK&#34; },
+        RU: { try: &#34;ЗАНОВО&#34;, win: &#34;ИГРАТЬ ЕЩЕ&#34;, next: &#34;ДАЛЕЕ&#34;, check: &#34;ПРОВЕРИТЬ&#34; },
+        ES: { try: &#34;REINTENTAR&#34;, win: &#34;JUGAR DE NUEVO&#34;, next: &#34;SIGUIENTE&#34;, check: &#34;COMPROBAR&#34; },
+        FR: { try: &#34;RÉESSAYER&#34;, win: &#34;REJOUER&#34;, next: &#34;SUIVANT&#34;, check: &#34;VÉRIFIER&#34; },
+        DE: { try: &#34;NEUSTART&#34;, win: &#34;NOCHMAL&#34;, next: &#34;WEITER&#34;, check: &#34;PRÜFEN&#34; }
+    };
+    const lang = dict[&#39;${conf.lang}&#39;] || dict[&#39;EN&#39;];
+    document.getElementById(&#39;btn-try&#39;).innerText = lang.try;
+    document.getElementById(&#39;btn-win-restart&#39;).innerText = lang.win;
+
+    const TASKS = ${JSON.stringify(conf.tasks)};
+    const PLAYER_IMG = &#39;${conf.playerImg}&#39;;
+    const MONSTER_IMG = &#39;${conf.monsterImg}&#39;;
+    const SOUND_URL = &#39;${conf.monsterSound}&#39;;
+    const TIME_SEC = parseInt(&#39;${conf.timer}&#39;) || 15;
+    const MAX_LIVES = parseInt(&#39;${conf.maxLives}&#39;) || 3;
+    const LIFE_IMG_VAL = &#39;${conf.lifeImg}&#39;;
+    const EXIT_X = parseInt(&#39;${conf.exitX}&#39;);
+    const EXIT_Y = parseInt(&#39;${conf.exitY}&#39;);
+    const ROWS = 6; const COLS = 10; 
+    let audioObj = null; if(SOUND_URL) audioObj = new Audio(SOUND_URL);
+
+    const game = {
+        lives: MAX_LIVES, px: 0, py: 0, currentScaleX: 1, grid: [], 
+        isActive: false, isModalOpen: false, isAnimatingResult: false, pendingMove: null, currentGhostEl: null,
+        timerInterval: null, currentFocusIdx: 0, currentButtons: [],
+
+        init: function() {
+            this.container = document.getElementById(&#39;game-container&#39;);
+            this.boardEl = document.getElementById(&#39;board&#39;);
+            this.modal = document.getElementById(&#39;task-modal&#39;);
+            this.tBox = document.getElementById(&#39;task-box&#39;);
+            this.timerCont = document.getElementById(&#39;timer-cont&#39;);
+            this.timerBar = document.getElementById(&#39;timer-bar&#39;);
+            this.timerText = document.getElementById(&#39;timer-text&#39;);
+            this.iconNormal = document.getElementById(&#39;icon-normal&#39;);
+
+            window.addEventListener(&#39;keydown&#39;, (e) =&gt; {
+                e.stopPropagation();
+                const isInput = e.target.tagName === &#39;INPUT&#39;;
+
+                if (isInput) {
+                    if (e.key === &#39;Enter&#39;) {
+                        e.preventDefault();
+                        this.triggerEnter();
+                    }
+                    return; 
+                }
+
+                if (this.isModalOpen) {
+                    if ([&#39;ArrowUp&#39;,&#39;ArrowDown&#39;].includes(e.key)) {
+                        e.preventDefault();
+                        if (this.currentButtons.length &gt; 0) {
+                            this.currentButtons[this.currentFocusIdx].classList.remove(&#39;focused&#39;);
+                            if (e.key === &#39;ArrowDown&#39;) this.currentFocusIdx = (this.currentFocusIdx + 1) % this.currentButtons.length;
+                            if (e.key === &#39;ArrowUp&#39;) this.currentFocusIdx = (this.currentFocusIdx - 1 + this.currentButtons.length) % this.currentButtons.length;
+                            this.currentButtons[this.currentFocusIdx].classList.add(&#39;focused&#39;);
+                        }
+                    }
+                    if (e.key === &#39;Enter&#39; || e.key === &#39; &#39;) {
+                        e.preventDefault();
+                        this.triggerEnter();
+                    }
+                    return;
+                }
+
+                if([&#39;ArrowUp&#39;,&#39;ArrowDown&#39;,&#39;ArrowLeft&#39;,&#39;ArrowRight&#39;].includes(e.key)) {
+                    e.preventDefault();
+                    if(this.isActive) {
+                        if(e.key === &#39;ArrowUp&#39;) this.requestMove(0, -1);
+                        if(e.key === &#39;ArrowDown&#39;) this.requestMove(0, 1);
+                        if(e.key === &#39;ArrowLeft&#39;) this.requestMove(-1, 0);
+                        if(e.key === &#39;ArrowRight&#39;) this.requestMove(1, 0);
+                    }
+                }
+            }, {passive: false});
+
+            this.container.addEventListener(&#39;pointerdown&#39;, (e) =&gt; { if (e.target.tagName !== &#39;INPUT&#39; &amp;&amp; this.isActive) this.container.focus(); });
+        },
+
+        triggerEnter: function() { if (this.isModalOpen &amp;&amp; this.currentButtons.length &gt; 0) this.currentButtons[this.currentFocusIdx].click(); },
+
+        start: function() {
+            try {
+                document.getElementById(&#39;screen-start&#39;).classList.add(&#39;hidden&#39;);
+                document.getElementById(&#39;screen-over&#39;).classList.add(&#39;hidden&#39;);
+                document.getElementById(&#39;screen-win&#39;).classList.add(&#39;hidden&#39;);
+                this.container.classList.remove(&#39;game-won&#39;);
+                this.lives = MAX_LIVES; this.updateLives();
+                this.px = 0; this.py = 0; this.currentScaleX = 1; this.isModalOpen = false; this.isAnimatingResult = false;
+                this.buildGrid(); this.isActive = true; setTimeout(() =&gt; this.container.focus(), 100);
+            } catch(e) { console.error(e); }
+        },
+
+        updateLives: function() {
+            let html = &#34;&#34;; 
+            let isUrl = LIFE_IMG_VAL.startsWith(&#39;http&#39;) || LIFE_IMG_VAL.startsWith(&#39;data:&#39;);
+            for(let i=0; i&lt;MAX_LIVES; i++) {
+                let content = isUrl ? \`&lt;img src=&#34;\${LIFE_IMG_VAL}&#34; style=&#34;width:100%;height:100%;object-fit:contain;&#34;&gt;\` : LIFE_IMG_VAL;
+                html += \`&lt;div class=&#34;heart \${i &gt;= this.lives ? &#39;lost&#39; : &#39;&#39;}&#34;&gt;\${content}&lt;/div&gt;\`;
+            }
+            document.getElementById(&#39;lives-box&#39;).innerHTML = html;
+        },
+
+        buildGrid: function() {
+            this.boardEl.innerHTML = &#39;&#39;; this.grid = []; let cellPool = [];
+            for(let y=0; y&lt;ROWS; y++) {
+                let row = [];
+                for(let x=0; x&lt;COLS; x++) {
+                    let cellDiv = document.createElement(&#39;div&#39;); cellDiv.className = &#39;cell&#39;; cellDiv.onclick = () =&gt; this.requestClickMove(x, y);
+                    if(x === EXIT_X &amp;&amp; y === EXIT_Y) cellDiv.innerHTML = &#39;&lt;div class=&#34;exit-door&#34;&gt;🚪&lt;/div&gt;&#39;;
+                    this.boardEl.appendChild(cellDiv);
+                    let cellData = { x: x, y: y, el: cellDiv, visited: false, hasEncounter: false, isMonster: false, task: null };
+                    row.push(cellData);
+                    if (!(x===0 &amp;&amp; y===0) &amp;&amp; !(x===EXIT_X &amp;&amp; y===EXIT_Y)) cellPool.push(cellData);
+                }
+                this.grid.push(row);
+            }
+            for (let i = cellPool.length - 1; i &gt; 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cellPool[i], cellPool[j]] = [cellPool[j], cellPool[i]]; }
+            let availableTasks = [...TASKS];
+            for (let i = availableTasks.length - 1; i &gt; 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [availableTasks[i], availableTasks[j]] = [availableTasks[j], availableTasks[i]]; }
+            let numMonsters = Math.min(7, cellPool.length);
+            for(let i=0; i&lt;numMonsters; i++) {
+                let c = cellPool.pop(); c.hasEncounter = true; c.isMonster = true;
+                if (availableTasks.length &gt; 0) c.task = availableTasks.pop(); else c.task = TASKS[Math.floor(Math.random() * TASKS.length)];
+            }
+            while(availableTasks.length &gt; 0 &amp;&amp; cellPool.length &gt; 0) {
+                let c = cellPool.pop(); c.hasEncounter = true; c.isMonster = false; c.task = availableTasks.pop();
+            }
+            this.grid[0][0].visited = true; this.grid[0][0].el.classList.add(&#39;visited&#39;); this.movePlayerVisuals();
+        },
+
+        movePlayerVisuals: function() {
+            let pEl = document.getElementById(&#39;player-sprite&#39;);
+            if(!pEl) { pEl = document.createElement(&#39;img&#39;); pEl.id=&#39;player-sprite&#39;; pEl.className=&#39;player&#39;; pEl.src=PLAYER_IMG; }
+            pEl.style.transform = \`translate(-50%, -50%) scaleX(\${this.currentScaleX})\`;
+            this.grid[this.py][this.px].el.appendChild(pEl);
+        },
+
+        requestClickMove: function(tx, ty) {
+            if(!this.isActive || this.isModalOpen) return;
+            if(Math.abs(tx - this.px) + Math.abs(ty - this.py) !== 1) return; 
+            this.updateRotation(tx - this.px); this.processMove(tx, ty);
+        },
+
+        requestMove: function(dx, dy) {
+            if(!this.isActive || this.isModalOpen) return;
+            let tx = this.px + dx, ty = this.py + dy;
+            if(tx &lt; 0 || tx &gt;= COLS || ty &lt; 0 || ty &gt;= ROWS) return;
+            this.updateRotation(dx); this.processMove(tx, ty);
+        },
+
+        updateRotation: function(dx) { if(dx === 1) this.currentScaleX = 1; else if(dx === -1) this.currentScaleX = -1; },
+
+        processMove: function(tx, ty) {
+            let targetCell = this.grid[ty][tx];
+            if(targetCell.visited) { this.px = tx; this.py = ty; this.movePlayerVisuals(); this.checkWin(); } 
+            else {
+                if(targetCell.hasEncounter) {
+                    this.pendingMove = {x: tx, y: ty, cell: targetCell};
+                    if(targetCell.isMonster) {
+                        this.isActive = false; targetCell.el.classList.add(&#39;monster-active&#39;);
+                        let ghost = document.createElement(&#39;img&#39;); ghost.src = MONSTER_IMG; ghost.className = &#39;jump-ghost&#39;;
+                        let rect = targetCell.el.getBoundingClientRect(); let contRect = this.container.getBoundingClientRect();
+                        ghost.style.setProperty(&#39;--ox&#39;, (contRect.left + contRect.width / 2) - (rect.left + rect.width / 2) + &#39;px&#39;);
+                        ghost.style.setProperty(&#39;--oy&#39;, (contRect.top + contRect.height / 2) - (rect.top + rect.height / 2) + &#39;px&#39;);
+                        targetCell.el.appendChild(ghost); this.currentGhostEl = ghost;
+                        if(audioObj) { audioObj.currentTime = 0; audioObj.play().catch(e=&gt;{}); }
+                        setTimeout(() =&gt; ghost.classList.add(&#39;scare&#39;), 50);
+                        setTimeout(() =&gt; { ghost.classList.remove(&#39;scare&#39;); ghost.classList.add(&#39;shrink&#39;); }, 1800);
+                        setTimeout(() =&gt; { ghost.classList.remove(&#39;shrink&#39;); ghost.classList.add(&#39;float&#39;); this.showTask(targetCell); }, 3000);
+                    } else { this.showTask(targetCell); }
+                } else {
+                    targetCell.visited = true; targetCell.el.classList.add(&#39;visited&#39;); 
+                    this.px = tx; this.py = ty; this.movePlayerVisuals(); this.checkWin();
+                }
+            }
+        },
+
+        showTask: function(cellData) {
+            this.isAnimatingResult = false;
+            clearInterval(this.timerInterval); this.isModalOpen = true;
+            let task = cellData.task, isMonster = cellData.isMonster;
+            document.getElementById(&#39;question-text&#39;).innerText = task.q;
+            let box = document.getElementById(&#39;answers-container&#39;); box.innerHTML = &#39;&#39;;
+            this.currentButtons = []; this.currentFocusIdx = 0;
+
+            if (task.type === &#39;discuss&#39;) {
+                let btn = document.createElement(&#39;button&#39;); btn.className = &#39;ans-btn focused&#39;; btn.innerText = lang.next;
+                btn.onclick = () =&gt; { this.taskWin(); }; box.appendChild(btn); this.currentButtons.push(btn);
+            } else if (task.type === &#39;fill&#39;) {
+                let inp = document.createElement(&#39;input&#39;); inp.type = &#39;text&#39;; inp.className = &#39;fill-input&#39;; inp.placeholder = &#34;...&#34;; inp.autocomplete = &#39;off&#39;; inp.spellcheck = false;
+                let btn = document.createElement(&#39;button&#39;); btn.className = &#39;ans-btn focused&#39;; btn.innerText = lang.check;
+
+                inp.oninput = () =&gt; inp.classList.remove(&#39;wrong-ans&#39;);
+                inp.onkeydown = (e) =&gt; { 
+                    e.stopPropagation(); 
+                    if(e.key === &#39;Enter&#39;) { e.preventDefault(); checkAns(); } 
+                };
+
+                const checkAns = () =&gt; { 
+                    if(this.isAnimatingResult) return;
+                    if(inp.value.trim().toLowerCase() === task.c.trim().toLowerCase()) { this.taskWin(); } 
+                    else { this.taskFail(inp); setTimeout(()=&gt;inp.focus(), 50); } 
+                };
+                btn.onclick = checkAns; 
+                box.appendChild(inp); box.appendChild(btn); this.currentButtons.push(btn); setTimeout(() =&gt; inp.focus(), 100);
+            } else if (task.type === &#39;order&#39;) {
+                let targetBox = document.createElement(&#39;div&#39;); targetBox.className = &#39;word-target-box&#39;;
+                let bankBox = document.createElement(&#39;div&#39;); bankBox.className = &#39;word-bank-box&#39;;
+                let words = task.sentence.split(&#39;/&#39;).map(w =&gt; w.trim()).filter(Boolean);
+                let shuffled = [...words].sort(() =&gt; Math.random() - 0.5);
+
+                shuffled.forEach(w =&gt; {
+                    let badge = document.createElement(&#39;div&#39;); badge.className = &#39;word-badge&#39;; badge.innerText = w;
+                    badge.onclick = () =&gt; {
+                        if (badge.parentElement === bankBox) {
+                            targetBox.appendChild(badge);
+                        } else {
+                            bankBox.appendChild(badge);
+                        }
+                    };
+                    bankBox.appendChild(badge);
+                });
+
+                let checkBtn = document.createElement(&#39;button&#39;); checkBtn.className = &#39;ans-btn focused&#39;; checkBtn.innerText = lang.check;
+                checkBtn.onclick = () =&gt; {
+                    if (this.isAnimatingResult) return;
+                    let currentPhrase = Array.from(targetBox.children).map(c =&gt; c.innerText).join(&#39; &#39;);
+                    let correctPhrase = words.join(&#39; &#39;);
+                    if (currentPhrase.toLowerCase() === correctPhrase.toLowerCase()) {
+                        this.taskWin();
+                    } else {
+                        this.taskFail(targetBox);
+                        setTimeout(() =&gt; {
+                            Array.from(targetBox.children).forEach(c =&gt; bankBox.appendChild(c));
+                        }, 500);
+                    }
+                };
+
+                box.appendChild(targetBox);
+                box.appendChild(bankBox);
+                box.appendChild(checkBtn);
+                this.currentButtons.push(checkBtn);
+            } else if (task.type === &#39;multi&#39;) {
+                let options = [...task.options].sort(() =&gt; Math.random() - 0.5);
+                let selectedIndices = new Set();
+
+                options.forEach((opt, idx) =&gt; {
+                    let btn = document.createElement(&#39;button&#39;); btn.className = &#39;ans-btn&#39;; btn.innerText = opt.t;
+                    btn.onclick = () =&gt; {
+                        if (this.isAnimatingResult) return;
+                        if (selectedIndices.has(idx)) {
+                            selectedIndices.delete(idx);
+                            btn.classList.remove(&#39;selected&#39;);
+                        } else {
+                            selectedIndices.add(idx);
+                            btn.classList.add(&#39;selected&#39;);
+                        }
+                    };
+                    box.appendChild(btn);
+                });
+
+                let checkBtn = document.createElement(&#39;button&#39;); checkBtn.className = &#39;ans-btn focused&#39;; checkBtn.innerText = lang.check;
+                checkBtn.style.marginTop = &#39;15px&#39;;
+                checkBtn.onclick = () =&gt; {
+                    if (this.isAnimatingResult) return;
+                    let allCorrect = true;
+                    options.forEach((opt, idx) =&gt; {
+                        let isSelected = selectedIndices.has(idx);
+                        if (opt.corr &amp;&amp; !isSelected) allCorrect = false;
+                        if (!opt.corr &amp;&amp; isSelected) allCorrect = false;
+                    });
+
+                    if (allCorrect) {
+                        this.taskWin();
+                    } else {
+                        this.taskFail(null);
+                        Array.from(box.children).forEach((btn, idx) =&gt; {
+                            if (btn !== checkBtn) {
+                                let isSelected = selectedIndices.has(idx);
+                                if (isSelected &amp;&amp; !options[idx].corr) {
+                                    btn.classList.add(&#39;wrong-ans&#39;);
+                                    setTimeout(() =&gt; btn.classList.remove(&#39;wrong-ans&#39;), 500);
+                                }
+                            }
+                        });
+                    }
+                };
+                box.appendChild(checkBtn);
+                this.currentButtons.push(checkBtn);
+            } else { 
+                let opts = [{t: task.c, corr: true}]; task.w.forEach(w =&gt; opts.push({t: w, corr: false}));
+                opts.sort(() =&gt; Math.random() - 0.5);
+                opts.forEach((opt, idx) =&gt; {
+                    let btn = document.createElement(&#39;button&#39;); btn.className = &#39;ans-btn&#39;; if (idx === 0) btn.classList.add(&#39;focused&#39;);
+                    btn.innerText = opt.t; 
+                    btn.onclick = (e) =&gt; { 
+                        if(this.isAnimatingResult) return; 
+                        if(opt.corr) this.taskWin(); 
+                        else this.taskFail(e.target); 
+                    };
+                    box.appendChild(btn); this.currentButtons.push(btn);
+                });
+            }
+            this.tBox.classList.remove(&#39;monster-mode&#39;, &#39;error-state&#39;, &#39;success-glow&#39;);
+            if(isMonster) { this.tBox.classList.add(&#39;monster-mode&#39;); this.iconNormal.style.display = &#39;none&#39;; this.timerCont.classList.add(&#39;active&#39;); this.startTimer(); } 
+            else { this.iconNormal.style.display = &#39;block&#39;; this.timerCont.classList.remove(&#39;active&#39;); }
+            this.modal.classList.add(&#39;show&#39;);
+        },
+
+        startTimer: function() {
+            this.timerBar.style.transition = &#39;none&#39;; this.timerBar.style.width = &#39;100%&#39;; this.timerText.innerText = \`⏳ \${TIME_SEC}\`; void this.timerBar.offsetWidth; 
+            let timeLeft = TIME_SEC; this.timerBar.style.transition = \`width \${TIME_SEC}s linear\`; this.timerBar.style.width = &#39;0%&#39;;
+            this.timerInterval = setInterval(() =&gt; {
+                timeLeft--; if(timeLeft &gt; 0) this.timerText.innerText = \`⏳ \${timeLeft}\`;
+                else { this.timerText.innerText = \`⏳ 0\`; clearInterval(this.timerInterval); this.taskFail(null); }
+            }, 1000);
+        },
+
+        taskWin: function() {
+            if (this.isAnimatingResult) return;
+            this.isAnimatingResult = true;
+            clearInterval(this.timerInterval); 
+
+            this.tBox.classList.remove(&#39;error-state&#39;, &#39;monster-mode&#39;);
+            this.tBox.classList.add(&#39;success-glow&#39;);
+
+            setTimeout(() =&gt; {
+                this.tBox.classList.remove(&#39;success-glow&#39;);
+                this.modal.classList.remove(&#39;show&#39;);
+                setTimeout(() =&gt; {
+                    let cell = this.pendingMove.cell; cell.el.classList.remove(&#39;monster-active&#39;); cell.visited = true; cell.el.classList.add(&#39;visited&#39;); cell.hasEncounter = false;
+                    this.currentGhostEl = null; this.px = this.pendingMove.x; this.py = this.pendingMove.y;
+                    this.movePlayerVisuals(); this.isModalOpen = false; this.isActive = true; this.container.focus(); this.checkWin();
+                }, 300);
+            }, 800);
+        },
+
+        taskFail: function(failedElement) {
+            if (this.isAnimatingResult) return;
+
+            if (failedElement) {
+                failedElement.classList.remove(&#39;wrong-ans&#39;);
+                void failedElement.offsetWidth;
+                failedElement.classList.add(&#39;wrong-ans&#39;);
+            }
+
+            this.tBox.classList.remove(&#39;error-state&#39;);
+            void this.tBox.offsetWidth;
+            this.tBox.classList.add(&#39;error-state&#39;);
+
+            this.lives--; this.updateLives();
+            if(this.lives &lt;= 0) {
+                this.isAnimatingResult = true;
+                clearInterval(this.timerInterval);
+                setTimeout(() =&gt; {
+                    this.modal.classList.remove(&#39;show&#39;); this.isActive = false; 
+                    setTimeout(() =&gt; document.getElementById(&#39;screen-over&#39;).classList.remove(&#39;hidden&#39;), 500); 
+                }, 400);
+            } 
+        },
+
+        checkWin: function() {
+            if(this.px === EXIT_X &amp;&amp; this.py === EXIT_Y) {
+                this.isActive = false; this.grid[this.py][this.px].el.classList.add(&#39;door-glow&#39;);
+                for(let y=0; y&lt;ROWS; y++) {
+                    for(let x=0; x&lt;COLS; x++) {
+                        let cEl = this.grid[y][x].el; cEl.classList.add(&#39;visited&#39;); 
+                        let ghost = cEl.querySelector(&#39;.jump-ghost&#39;); if(ghost) ghost.classList.add(&#39;fade-out&#39;);
+                    }
+                }
+                this.container.classList.add(&#39;game-won&#39;); setTimeout(() =&gt; document.getElementById(&#39;screen-win&#39;).classList.remove(&#39;hidden&#39;), 2000);
+            }
+        }
+    };
+    window.game = game; game.init();
+})();
+&lt;\/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;`;
+
+            document.getElementById(&#39;generated-code&#39;).value = safeHtmlCode;
+            document.getElementById(&#39;previewFrame&#39;).srcdoc = safeHtmlCode;
+        }
+
+        function copyCode() {
+            generateCode(); 
+            const codeArea = document.getElementById(&#39;generated-code&#39;);
+            codeArea.select();
+            document.execCommand(&#39;copy&#39;);
+            const btn = document.getElementById(&#39;copyBtn&#39;);
+            btn.innerText = &#39;✅ СКОПИРОВАНО!&#39;;
+            setTimeout(() =&gt; btn.innerText = &#39;СГЕНЕРИРОВАТЬ КОД&#39;, 2000);
+        }
+
+        function copyIframeCode() {
+            generateCode();
+            const htmlCode = document.getElementById(&#39;generated-code&#39;).value;
+            const iframeCode = `&lt;iframe srcdoc=&#34;${htmlCode.replace(/&#34;/g, &#39;&amp;quot;&#39;)}&#34; width=&#34;100%&#34; height=&#34;600&#34; frameborder=&#34;0&#34; allowfullscreen style=&#34;width: 100%; height: 600px; border: none;&#34;&gt;&lt;/iframe&gt;`;
+
+            const tempArea = document.createElement(&#39;textarea&#39;);
+            tempArea.value = iframeCode;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand(&#39;copy&#39;);
+            document.body.removeChild(tempArea);
+
+            const btn = document.getElementById(&#39;copyIframeBtn&#39;);
+            btn.innerText = &#39;✅ IFRAME СКОПИРОВАН!&#39;;
+            setTimeout(() =&gt; { btn.innerText = &#39;Скопировать iframe&#39;; }, 2000);
+        }
+
+        function downloadHtmlFile() {
+            generateCode();
+            const htmlContent = document.getElementById(&#39;previewFrame&#39;).srcdoc;
+            const blob = new Blob([&#39;\uFEFF&#39; + htmlContent], { type: &#39;text/html;charset=utf-8;&#39; });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement(&#39;a&#39;);
+            a.href = url;
+            a.download = (document.getElementById(&#39;gameTitle&#39;).value.trim().toLowerCase().replace(/[^a-z0-9]/g, &#39;_&#39;) || &#39;dungeon_escape&#39;) + &#39;.html&#39;;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            const btn = document.getElementById(&#39;downloadHtmlBtn&#39;);
+            btn.innerText = &#39;✅ ФАЙЛ СКАЧАН!&#39;;
+            setTimeout(() =&gt; { btn.innerText = &#39;Скачать HTML файл&#39;; }, 2000);
+        }
+
+        let previewTimeout;
+        function debounceGenerate() { clearTimeout(previewTimeout); previewTimeout = setTimeout(generateCode, 300); }
+
+        document.querySelectorAll(&#39;input, select, textarea&#39;).forEach(el =&gt; {
+            el.addEventListener(&#39;input&#39;, debounceGenerate);
+            el.addEventListener(&#39;change&#39;, debounceGenerate);
+        });
+
+        generateCode();
+    </script>
+  </body>
+</html>

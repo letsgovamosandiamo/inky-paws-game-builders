@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-Tac-Toe Builder · Inky Paws</title>
+  <link rel="stylesheet" href="../platform-jumper/css/builder.css">
+  <link rel="stylesheet" href="editor.css">
+  <script defer src="../../js/shared/project-files.js"></script>
+  <script defer src="woodland-art.js"></script>
+  <script defer src="project.js"></script>
+  <script defer src="game-style.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">✦</span><span>Inky Paws<small>GAME BUILDERS</small></span></a>
+    <h1>Tic-Tac-Toe Builder</h1>
+    <a class="gallery-link" href="../../index.html">← All Game Builders</a>
+  </header>
+  <main class="workspace">
+    <section class="editor editor-body" aria-label="Game settings">
+      <details open>
+        <summary>Background & theme</summary>
+        <div class="section-content">
+          <div id="background-controls"></div>
+          <div class="actions">
+            <button id="apply-theme">Apply preset</button>
+            <button id="save-theme">Export theme</button>
+            <button id="load-theme">Import theme</button>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary>Game board</summary>
+        <div class="section-content" id="board-controls"></div>
+      </details>
+      <details>
+        <summary>Decorative characters</summary>
+        <div class="section-content" id="character-controls"></div>
+      </details>
+      <details>
+        <summary>Playing tokens</summary>
+        <div class="section-content" id="token-controls"></div>
+      </details>
+      <details>
+        <summary>Team names & interface</summary>
+        <div class="section-content" id="interface-controls"></div>
+      </details>
+      <details>
+        <summary>Questions</summary>
+        <div class="section-content">
+          <p class="muted">Use one question per line. Put the correct answer first. Add any incorrect choices for multiple choice, or leave a single answer for short answer.</p>
+          <label class="field">Question bank
+            <textarea id="question-bank" rows="8" wrap="off" spellcheck="false" placeholder="What do squirrels eat?|Nuts|Fish|Cheese"></textarea>
+          </label>
+          <p class="muted" id="question-status" aria-live="polite"></p>
+          <div class="actions">
+            <button id="add-question">Add question</button>
+            <button id="save-bank">Export question set</button>
+            <button id="load-bank">Import question set</button>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary>Gameplay</summary>
+        <div class="section-content" id="gameplay-controls"></div>
+      </details>
+      <details>
+        <summary>Save & publish</summary>
+        <div class="section-content">
+          <div class="actions">
+            <button id="save-project">Save project</button>
+            <button id="load-project">Load project</button>
+            <button id="duplicate-project">Duplicate project</button>
+            <button id="export-project">Export project</button>
+          </div>
+          <p class="muted">Project files include all artwork and questions. Publish a standalone snapshot, then upload it to a public HTTPS host such as GitHub Pages. Keep its versioned filename to give each publication its own URL.</p>
+          <div class="actions">
+            <button id="publish" class="primary">Publish snapshot (.html)</button>
+          </div>
+          <label class="field">Hosted game URL<input id="hosted-url" type="url" placeholder="https://…/games/tic-tac-toe.html"></label>
+          <div class="actions">
+            <button id="make-iframe">Generate iframe</button>
+            <button id="copy-iframe" disabled>Copy iframe</button>
+          </div>
+          <label class="field">Iframe code<textarea id="iframe-code" rows="4" readonly></textarea></label>
+        </div>
+      </details>
+    </section>
+    <section class="preview-panel" aria-labelledby="preview-title">
+      <div class="preview-heading">
+        <h2 id="preview-title">Live preview</h2>
+        <div class="preview-tools">
+          <button type="button" id="layout-preview" aria-pressed="true">Edit layout</button>
+          <button type="button" id="play-preview" aria-pressed="false">Play preview</button>
+        </div>
+      </div>
+      <p class="muted" id="preview-tip">Drag a move handle to position a layer. Drag its corner handle to resize it.</p>
+      <div id="preview" class="ttt-host"></div>
+      <p id="notice" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <dialog id="question-editor">
+    <form id="question-form">
+      <h2>Add a question</h2>
+      <label class="field">Question<input name="prompt" required maxlength="1000"></label>
+      <label class="field">Correct answer<input name="correct" required maxlength="300"></label>
+      <label class="field">Incorrect choices (one per line, optional)<textarea name="wrong" rows="3"></textarea></label>
+      <p id="question-error" role="alert"></p>
+      <div class="actions">
+        <button class="primary">Add to question bank</button>
+        <button id="cancel-question" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

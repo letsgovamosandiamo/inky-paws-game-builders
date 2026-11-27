@@ -1,0 +1,212 @@
+(async () => {
+  const iframe = document.querySelector('#builder');
+  const loaded = new Promise(resolve => iframe.addEventListener('load', resolve, { once: true }));
+  iframe.src = '../builders/tic-tac-toe/index.html';
+  await loaded;
+  const w = iframe.contentWindow;
+  const d = w.document;
+  const $ = selector => d.querySelector(selector);
+  const all = selector => [...d.querySelectorAll(selector)];
+  const click = selector => $(selector).click();
+  const assert = (value, message) => { if (!value) throw new Error(message); };
+  const test = async (label, run) => {
+    const item = document.createElement('li');
+    try { await run(); item.textContent = 'PASS · ' + label; }
+    catch (error) { item.className = 'fail'; item.textContent = 'FAIL · ' + label + ' · ' + error.message; }
+    document.querySelector('#results').append(item);
+  };
+  const event = name => new w.Event(name, { bubbles: true, cancelable: true });
+  function set(label, value) {
+    const input = all('label').find(node => node.firstChild?.textContent.trim() === label)?.querySelector('input,select');
+    assert(input, 'Missing field ' + label);
+    input.value = value;
+    input.dispatchEvent(event('change'));
+  }
+  function bank(text) {
+    $('#question-bank').value = text;
+    $('#question-bank').dispatchEvent(event('input'));
+  }
+  function move(label, key, dx, dy) {
+    const handle = all('.ttt-handle').find(node => node.title.startsWith(label + ' ('));
+    const rect = $('.ttt-canvas').getBoundingClientRect();
+    handle.setPointerCapture = () => {};
+    for (const [name, x, y] of [
+      ['pointerdown', 10, 10], ['pointermove', 10 + rect.width * dx, 10 + rect.height * dy],
+      ['lostpointercapture', 10, 10]
+    ]) handle.dispatchEvent(new w.PointerEvent(name, { pointerId: 17, button: 0, clientX: x, clientY: y }));
+    if (key) handle.dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true }));
+  }
+  const Project = w.TicTacToeProject;
+  function fileOn(input, file) {
+    const transfer = new w.DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(event('change'));
+  }
+  let download;
+  const createURL = w.URL.createObjectURL.bind(w.URL);
+  w.URL.createObjectURL = blob => { download = blob; return createURL(blob); };
+  w.HTMLAnchorElement.prototype.click = function () {};
+  async function save(selector) {
+    download = null;
+    click(selector);
+    assert(download, $('#notice').textContent || 'Missing download');
+    return download.text();
+  }
+  async function upload(label, source) {
+    const input = all('input[type=file]').find(node => node.parentElement.firstChild.textContent === label);
+    const [, header, data] = /^(.*),(.*)$/.exec(source);
+    const mime = header.split(/[:;]/)[1];
+    const bytes = Uint8Array.from(w.atob(data), character => character.charCodeAt(0));
+    const file = new w.File([bytes], 'art.' + mime.split('/')[1], { type: mime });
+    const done = new Promise(resolve => {
+      const observer = new w.MutationObserver(() => {
+        if (!input.disabled) { observer.disconnect(); resolve(); }
+      });
+      observer.observe(input, { attributes: true, attributeFilter: ['disabled'] });
+    });
+    fileOn(input, file);
+    await done;
+    assert($('#notice').textContent === label + ' updated.', $('#notice').textContent);
+  }
+  async function load(selector, body, name, type) {
+    const original = w.HTMLInputElement.prototype.click;
+    let finished;
+    w.HTMLInputElement.prototype.click = function () {
+      if (this.type !== 'file') return original.call(this);
+      finished = new Promise(resolve => {
+        const reader = this.onchange;
+        this.onchange = async () => { await reader(); resolve(); };
+      });
+      fileOn(this, new w.File([body], name, { type }));
+    };
+    try { click(selector); await finished; }
+    finally { w.HTMLInputElement.prototype.click = original; }
+  }
+  function choose(index, answer) {
+    all('.ttt-cell')[index].click();
+    const button = all('.ttt-answers button').find(node => node.textContent === answer);
+    assert(button, 'Expected answer control ' + answer);
+    button.click();
+  }
+  let saved;
+  await test('Upload background, two characters, and two distinct tokens', async () => {
+    const { woodland, fox, raccoon } = w.ticTacToeArt;
+    for (const [label, source] of [['Background image', woodland], ['Character A image', raccoon],
+      ['Character B image', fox], ['Token A image', raccoon], ['Token B image', fox]]) await upload(label, source);
+    assert($('.ttt-background').style.objectFit === 'contain', 'Contain is not the default');
+    set('Background fit', 'cover');
+    assert($('.ttt-background').style.objectFit === 'cover', 'Cover did not apply');
+    const images = all('.ttt-token');
+    assert(images[0].src === raccoon && images[1].src === fox, 'Token preview sources differ from uploads');
+    assert(all('.ttt-character')[0].src === raccoon && all('.ttt-character')[1].src === fox, 'Incorrect character artwork');
+  });
+  await test('Drag and resize the board and characters, then save and reopen', async () => {
+    move('Move Grid', 'ArrowDown', .08, -.04);
+    move('Resize Grid', null, -.03, -.05);
+    move('Move Character A', null, .03, -.04);
+    move('Resize Character B', null, -.02, -.04);
+    saved = JSON.parse(await save('#save-project'));
+    const { grid, characters } = saved.theme;
+    assert(grid.x === 38 && grid.y === 18 && grid.w === 37 && grid.h === 66, 'Incorrect grid coordinates');
+    assert(characters[0].x === 8 && characters[1].w === 20, 'Incorrect character layout');
+    const preset = all('select').find(node => node.parentElement.textContent.startsWith('Theme preset'));
+    preset.value = 'Classic Classroom';
+    click('#apply-theme');
+    assert(!$('.ttt-background') && $('#question-bank').value.includes('squirrels'), 'Theme changes affected questions');
+    await load('#load-project', JSON.stringify(saved), 'project.json', 'application/json');
+    assert($('.ttt-board').style.left === '38%' && $('.ttt-background'), 'Project did not reopen');
+  });
+  await test('Question sets round-trip without changing the theme', async () => {
+    const original = 'Mixed case?|raccoon\nWhich food?|Nuts|Fish|Cheese';
+    bank(original);
+    const text = await save('#save-bank');
+    bank('');
+    await load('#load-bank', text, 'questions.txt', 'text/plain');
+    assert($('#question-bank').value === original && $('.ttt-board').style.left === '38%', 'Question import modified the theme or questions');
+  });
+  await test('Teacher Mode passes on incorrect answers, highlights a win, and restarts', () => {
+    bank('Say the word.|raccoon');
+    click('#play-preview');
+    choose(7, 'Incorrect');
+    assert(!all('.ttt-cell')[7].firstChild && $('.ttt-turn').textContent.includes('Team Raccoon'), 'Incorrect answer did not pass');
+    click('.ttt-restart');
+    for (const cell of [0, 3, 1, 4, 2]) choose(cell, 'Correct');
+    assert(all('.ttt-winner').length === 3 && all('.ttt-cell').every(cell => cell.disabled), 'Win did not lock the board');
+    assert($('.ttt-token').tagName === 'IMG', 'A correct answer did not place an image token');
+    click('.ttt-restart');
+    assert(all('.ttt-token').length === 0, 'Restart did not clear the board');
+  });
+  await test('Student Mode trims short answers, ignores case and rejects misspellings', () => {
+    set('Game mode', 'student');
+    function type(value) {
+      all('.ttt-cell')[0].click();
+      $('.ttt-short input').value = value;
+      $('.ttt-short').requestSubmit();
+    }
+    type('racon');
+    assert(!all('.ttt-cell')[0].firstChild, 'Misspelling was accepted');
+    type('  RaCcOoN  ');
+    assert(all('.ttt-cell')[0].firstChild, 'Trimmed case-insensitive answer failed');
+  });
+  await test('Student Mode shuffles choices and detects a full-board draw', () => {
+    bank('Pick the answer.|Nuts|Fish|Cheese');
+    const observed = new Set();
+    const original = w.Math.random;
+    try {
+      for (const value of [0, .99]) {
+        w.Math.random = () => value;
+        click('.ttt-restart');
+        all('.ttt-cell')[0].click();
+        observed.add(all('.ttt-answers button').map(node => node.textContent).join());
+        click('.ttt-answers button');
+      }
+    } finally { w.Math.random = original; }
+    assert(observed.size === 2, 'Choices stayed in input order');
+    click('.ttt-restart');
+    for (const cell of [0, 1, 2, 4, 3, 5, 7, 6, 8]) choose(cell, 'Nuts');
+    assert($('.ttt-turn').textContent.includes('draw') && all('.ttt-winner').length === 0, 'Full board not recognized as a draw');
+  });
+  await test('Keep the turn and apply the lives penalty', () => {
+    set('Game mode', 'teacher');
+    set('After an incorrect answer', 'retry');
+    set('Lives per team (0 turns lives off)', 2);
+    choose(0, 'Incorrect');
+    assert($('.ttt-turn').textContent.includes('Team Fox') && $('.ttt-teams').textContent.includes('1 life'), 'Retry or lives counter failed');
+    choose(0, 'Incorrect');
+    assert($('.ttt-turn').textContent.includes('Team Raccoon wins') && $('.ttt-restart').textContent === 'Play Again', 'Lives penalty did not end the game');
+  });
+  await test('Standalone snapshot protects text and keeps all nine cells aligned at different iframe sizes', async () => {
+    bank('</script><img src=x onerror=alert(1)>|answer');
+    const html = await save('#publish');
+    const child = document.createElement('iframe');
+    const ready = new Promise(resolve => child.addEventListener('load', resolve, { once: true }));
+    child.srcdoc = html;
+    document.body.append(child);
+    await ready;
+    const doc = child.contentDocument;
+    assert(doc.querySelectorAll('.ttt-cell').length === 9 && !doc.querySelector('#preview, .ttt-handle'), 'Export contains editor controls or failed to start');
+    for (const [width, height] of [[1000, 500], [320, 500], [850, 290]]) {
+      child.style.width = width + 'px';
+      child.style.height = height + 'px';
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const canvas = doc.querySelector('.ttt-canvas').getBoundingClientRect();
+      const board = doc.querySelector('.ttt-board').getBoundingClientRect();
+      const cells = [...doc.querySelectorAll('.ttt-cell')].map(cell => cell.getBoundingClientRect());
+      const near = (a, b) => Math.abs(a - b) < 1;
+      assert(near(board.left - canvas.left, canvas.width * .38) && near(board.height, canvas.height * .66), 'Grid shifted while resizing');
+      assert(near(cells[0].left, board.left) && near(cells[8].right, board.right) &&
+        near(cells[8].bottom, board.bottom), 'Hit targets no longer match the grid');
+      assert(doc.documentElement.scrollHeight <= height && doc.documentElement.scrollWidth <= width, 'Unexpected iframe scrolling');
+    }
+    doc.querySelector('.ttt-cell').click();
+    assert(doc.querySelector('.ttt-popup h2').textContent.startsWith('</script>'), 'Question text was not escaped');
+    $('#hosted-url').value = 'https://example.com/games/unique.html';
+    click('#make-iframe');
+    assert($('#iframe-code').value.includes('src="https://example.com/games/unique.html"'), 'Wrong iframe URL');
+    child.remove();
+  });
+  const failures = document.querySelectorAll('.fail').length;
+  document.querySelector('#summary').textContent = (document.querySelectorAll('li').length - failures) + ' passed, ' + failures + ' failed';
+  document.body.dataset.result = failures ? 'fail' : 'pass';
+})();

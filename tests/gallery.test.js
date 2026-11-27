@@ -36,11 +36,13 @@
     const thumbnail = doc.querySelector('.available img');
     assert(thumbnail.complete && thumbnail.naturalWidth > 0, 'Thumbnail missing');
   });
-  await test('Three active builders; all future cards are disabled', () => {
+  await test('Sixteen active cards fill the gallery', () => {
     const doc = frame.contentDocument;
-    assert(doc.querySelectorAll('.open-builder').length === 3);
+    assert(doc.querySelectorAll('.open-builder').length === 16);
+    assert(doc.querySelector('#picture-title').textContent === "You're in the Picture!");
+    assert(doc.querySelector('[aria-labelledby="picture-title"] .open-builder').getAttribute('href') === 'builders/youre-in-the-picture/index.html');
     const placeholders = [...doc.querySelectorAll('.coming-soon')];
-    assert(placeholders.length === 1);
+    assert(placeholders.length === 0);
     assert(placeholders.every(card => !card.querySelector('a') && card.querySelector('button').disabled), 'Placeholder has an active destination');
   });
   await test('Open Builder reaches the nested builder and its resources load', async () => {
@@ -76,12 +78,39 @@
     await navigate(() => doc.querySelector('.gallery-link').click());
     assert(frame.contentWindow.location.href === galleryURL);
   });
-  await test('Board Game Fight card uses its directory link and preserves the final placeholder', () => {
+  await test('Board Game Fight card keeps its directory link', () => {
     const doc=frame.contentDocument, card=doc.querySelector('[aria-labelledby="board-title"]');
     assert(card.querySelector('.card-number').textContent === 'BUILDER 03');
     assert(card.querySelector('h3').textContent === 'Board Game Fight');
     assert(card.querySelector('.open-builder').getAttribute('href') === 'builders/board-game-fight/');
-    assert(doc.querySelector('#future-three-title'), 'Remaining placeholder missing');
+  });
+  await test('Platform Jumper opens with relative resources and returns to the gallery', async () => {
+    await navigate(() => frame.contentDocument.querySelector('[href="builders/platform-jumper/index.html"]').click());
+    const doc=frame.contentDocument;
+    assert(frame.contentWindow.InkyJumper.Export && frame.contentWindow.InkyJumper.fontData);
+    assert(doc.querySelectorAll('.question-card').length === 3);
+    assert(doc.querySelector('link[rel="stylesheet"]').sheet.cssRules.length > 0);
+    assert(doc.querySelector('#preview-frame').srcdoc.includes('jumper-game'));
+    await navigate(() => doc.querySelector('.gallery-link').click());
+    assert(frame.contentWindow.location.href === galleryURL);
+  });
+  await test('Climbing Quiz opens with shared utilities and returns to the gallery', async () => {
+    await navigate(() => frame.contentDocument.querySelector('[href="builders/climbing-quiz/index.html"]').click());
+    const doc=frame.contentDocument;
+    assert(frame.contentWindow.InkyClimb.Export && frame.contentWindow.InkyClimb.Media);
+    assert(doc.querySelectorAll('#map-editor [data-node]').length === 8);
+    assert(doc.querySelector('#preview-frame').srcdoc.includes('climb-root'));
+    await navigate(() => doc.querySelector('.gallery-link').click());
+    assert(frame.contentWindow.location.href === galleryURL);
+  });
+  await test('Tic-Tac-Toe opens from the gallery with its woodland preview', async () => {
+    await navigate(() => frame.contentDocument.querySelector('[href="builders/tic-tac-toe/index.html"]').click());
+    const doc = frame.contentDocument;
+    assert(doc.querySelectorAll('.ttt-cell').length === 9);
+    assert(doc.querySelectorAll('.ttt-token').length === 2);
+    assert(doc.querySelector('.ttt-background').naturalWidth > 0, 'Woodland artwork is missing');
+    await navigate(() => doc.querySelector('.gallery-link').click());
+    assert(frame.contentWindow.location.href === galleryURL);
   });
   await test('Gallery fits a phone viewport', async () => {
     frame.style.width = '390px';

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Dragon Escape Builder New · Inky Paws
+    </title>
+    <link rel="stylesheet" href="../flying-quiz/css/builder.css"><link rel="stylesheet" href="css/builder.css">
+  </head>
+  <body><header class="app-header"><a class="brand" href="../../index.html"><span class="brand-mark">✦</span><span>Inky Paws<small>GAME BUILDERS</small></span></a><div class="project-heading"><span class="eyebrow">BUILDER 12</span><h1>Dragon Escape Builder New</h1></div><a class="gallery-link" href="../../index.html">← All Game Builders</a></header><main class="dungeon-workspace">
+    <div class="editor-panel">
+      <h1>
+        Dragon Escape Builder New
+      </h1>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Название игры
+          </label>
+          <input type="text" id="gameTitle" value="HORROR MANSION" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Шрифт Заголовков
+          </label>
+          <select id="titleFontFamily" class="font-selector">
+          </select>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:2;">
+          <label>
+            Текст кнопки СТАРТ
+          </label>
+          <input type="text" id="startText" value="START EXPLORING" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Цвет Акцента
+          </label>
+          <input type="color" id="startColor" value="#f39c12" />
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Язык системных кнопок
+          </label>
+          <select id="uiLang">
+            <option value="EN">
+              English
+            </option>
+            <option value="RU">
+              Русский
+            </option>
+            <option value="ES">
+              Español
+            </option>
+            <option value="FR">
+              Français
+            </option>
+            <option value="DE">
+              Deutsch
+            </option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Шрифт для Заданий
+          </label>
+          <select id="qFontFamily" class="font-selector">
+          </select>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Картинка игрока
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="playerImg" value="https://i.postimg.cc/TwfvJZhB/fiska.png" />
+            <button class="upload-btn" onclick="document.getElementById('playerImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="playerImg-file" accept="image/*" style="display:none;" data-target="playerImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Фон игры
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="bgUrl" value="https://i.postimg.cc/hj7TFTLk/49581d354f7fe9e4db35c30ef5f33045-d4e8a47e-5a0e-4a7d-b8ae-c0020c60d2cc.jpg" />
+            <button class="upload-btn" onclick="document.getElementById('bgUrl-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="bgUrl-file" accept="image/*" style="display:none;" data-target="bgUrl" data-limit="5242880" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 5 МБ)
+          </div>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Кол-во жизней
+          </label>
+          <input type="number" id="maxLives" value="3" min="1" max="10" />
+        </div>
+        <div class="form-group" style="flex:2;">
+          <label>
+            Картинка жизни (или Эмодзи ❤️)
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="lifeImg" value="❤️" />
+            <button class="upload-btn" onclick="document.getElementById('lifeImg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="lifeImg-file" accept="image/*" style="display:none;" data-target="lifeImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+      </div>
+      <h3>
+        Игровое поле и Монстр
+      </h3>
+      <div class="flex-row">
+        <div style="flex: 1;">
+          <label>
+            Кликните, чтобы поставить выход
+          </label>
+          <div class="mini-grid" id="miniGridUI">
+          </div>
+        </div>
+        <div style="flex: 1;">
+          <div class="form-group">
+            <label>
+              Картинка Привидения
+            </label>
+            <div class="input-with-button">
+              <input type="text" id="monsterImg" value="https://i.postimg.cc/XYTD97Dv/ghost-(2).png" />
+              <button class="upload-btn" onclick="document.getElementById('monsterImg-file').click()">
+                📂
+              </button>
+            </div>
+            <input type="file" id="monsterImg-file" accept="image/*" style="display:none;" data-target="monsterImg" data-limit="2097152" onchange="handleFileUpload(event)" />
+            <div class="hint">
+              (до 2 МБ)
+            </div>
+          </div>
+          <div class="form-group">
+            <label>
+              Звук Монстра
+            </label>
+            <p class="export-note">The supplied monster sound URL is unavailable (404). No replacement sound is used. Upload audio or embed a working URL to add sound.</p>
+            <div class="input-with-button">
+              <input type="text" id="monsterSound" value="https://actions.google.com/sounds/v1/horror/monster_zombie_growl.ogg" />
+              <button class="upload-btn" onclick="document.getElementById('monsterSound-file').click()">
+                📂
+              </button>
+            </div>
+            <input type="file" id="monsterSound-file" accept="audio/*" style="display:none;" data-target="monsterSound" data-limit="5242880" onchange="handleFileUpload(event)" />
+            <div class="hint">
+              (до 5 МБ)
+            </div>
+          </div>
+          <div class="form-group">
+            <label>
+              Время таймера (сек)
+            </label>
+            <input type="number" id="timerSec" value="15" min="3" max="60" />
+          </div>
+        </div>
+      </div>
+      <h3>
+        Вопросы
+      </h3>
+      <div class="flex-row" style="align-items: flex-start;">
+        <div class="form-group" style="flex:1;">
+          <label>
+            ВОПРОСЫ (в столбик)
+          </label>
+          <textarea id="qList">
+            Write the past tense of GO:
+Which is correct?
+Find the mistake: I seed it.
+Translate: Призрак
+Translate: Летучая мышь
+          </textarea>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            ОТВЕТЫ (Первый верный!)
+          </label>
+          <textarea id="aList">
+            went | goed | gone
+bigger | more big | much big
+saw | seen | seing
+ghost | zombie | vampire
+bat | bird | mouse
+          </textarea>
+        </div>
+      </div>
+      <div class="hint" style="margin-bottom:15px; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px;">
+        <strong>        Форматы ответов:
+</strong>
+        <br />
+        •
+        <strong>        Обычный тест:
+</strong>
+        went | goed | gone (первый вариант верный)
+        <br />
+        •
+        <strong>        Вписать слово:
+</strong>
+        went (одно слово без разделителя)
+        <br />
+        •
+        <strong>        Расставить по порядку:
+</strong>
+        order: the / cat / sat / on / the / mat
+        <br />
+        •
+        <strong>        Выбор нескольких:
+</strong>
+        +went | +gone | goed (правильные варианты с плюсом)
+      </div>
+      <h3>
+        Финал (Победа и Поражение)
+      </h3>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Сообщение при победе
+          </label>
+          <input type="text" id="winText" value="You escaped the mansion!" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Картинка при победе
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="winBg" placeholder="Оставьте пустым для текста" />
+            <button class="upload-btn" onclick="document.getElementById('winBg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="winBg-file" accept="image/*" style="display:none;" data-target="winBg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+      </div>
+      <div class="flex-row">
+        <div class="form-group" style="flex:1;">
+          <label>
+            Сообщение при поражении
+          </label>
+          <input type="text" id="loseText" value="YOU DIED IN THE DARKNESS" />
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label>
+            Картинка при поражении
+          </label>
+          <div class="input-with-button">
+            <input type="text" id="loseBg" placeholder="Оставьте пустым для текста" />
+            <button class="upload-btn" onclick="document.getElementById('loseBg-file').click()">
+              📂
+            </button>
+          </div>
+          <input type="file" id="loseBg-file" accept="image/*" style="display:none;" data-target="loseBg" data-limit="2097152" onchange="handleFileUpload(event)" />
+          <div class="hint">
+            (до 2 МБ)
+          </div>
+        </div>
+      </div>
+      <div class="flex-row" style="margin-top:15px; gap:10px;">
+        <button class="gen-btn" onclick="saveProject()" style="flex:1; background: linear-gradient(135deg, #272738, #3c3252); color: #f39c12; border: 1px solid #535c91;">
+          Сохранить проект
+        </button>
+        <button class="gen-btn" onclick="document.getElementById('projectFile').click()" style="flex:1; background: linear-gradient(135deg, #272738, #3c3252); color: #f39c12; border: 1px solid #535c91;">
+          Загрузить проект
+        </button>
+      </div>
+      <div class="flex-row" style="margin-top:10px; gap:10px;">
+        <button class="gen-btn" id="downloadHtmlBtn" onclick="downloadHtmlFile()" style="flex:1; background: linear-gradient(135deg, #2ecc71, #27ae60); color: #fff;">
+          Скачать HTML файл
+        </button>
+        <button class="gen-btn" id="copyIframeBtn" onclick="copyIframeCode()" style="flex:1; background: linear-gradient(135deg, #f39c12, #e67e22); color: #1a1a2e;">
+          Скопировать iframe
+        </button>
+      </div>
+      <input type="file" id="projectFile" accept=".json" style="display:none;" onchange="loadProject(event)" />
+<button id="reset-content" type="button">Reset content / Сбросить</button><p id="validation" role="status" aria-live="polite"></p><p class="export-note">Export includes the complete game, images, sound and fonts. Embed custom media URLs or upload files before export. Your host must permit srcdoc and scripts.</p>
+      <textarea aria-label="Iframe embed code" id="generated-code" readonly="" placeholder="Здесь появится готовый код...">
+      </textarea>
+    </div>
+    <div class="preview-panel">
+      <h2>
+        Предпросмотр
+      </h2>
+      <div class="preview-tools"><button onclick="generateCode(true)">↻ Restart preview</button><button onclick="openNewWindow()">Pop out ↗</button><button onclick="document.getElementById('previewFrame').requestFullscreen()">Fullscreen ⛶</button></div><iframe title="Dragon Escape Builder New live preview" id="previewFrame" frameborder="0" allow="autoplay; fullscreen" allowfullscreen>
+      </iframe>
+      <p class="copyright">
+        ©2026 Alina Pogudina @ELT_workshop
+      </p>
+    </div>
+</main><script src="assets/bundle.js"></script><script src="js/game-template.js"></script><script src="js/original-editor.js"></script><script src="js/app.js"></script></body></html>
