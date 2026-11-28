@@ -36,11 +36,14 @@
     const thumbnail = doc.querySelector('.available img');
     assert(thumbnail.complete && thumbnail.naturalWidth > 0, 'Thumbnail missing');
   });
-  await test('Sixteen active cards fill the gallery', () => {
+  await test('Seventeen active cards fill the gallery', () => {
     const doc = frame.contentDocument;
-    assert(doc.querySelectorAll('.open-builder').length === 16);
+    assert(doc.querySelectorAll('.open-builder').length === 17);
     assert(doc.querySelector('#picture-title').textContent === "You're in the Picture!");
     assert(doc.querySelector('[aria-labelledby="picture-title"] .open-builder').getAttribute('href') === 'builders/youre-in-the-picture/index.html');
+    const poprygunchik = doc.querySelector('[aria-labelledby="poprygunchik-title"] .open-builder');
+    assert(poprygunchik.getAttribute('href') === 'builders/poprygunchik/index.html');
+    assert(poprygunchik.target === '_blank' && poprygunchik.relList.contains('noopener'));
     const placeholders = [...doc.querySelectorAll('.coming-soon')];
     assert(placeholders.length === 0);
     assert(placeholders.every(card => !card.querySelector('a') && card.querySelector('button').disabled), 'Placeholder has an active destination');
