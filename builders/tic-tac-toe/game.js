@@ -154,9 +154,11 @@ window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
       controls.append(make('p', '', 'Expected answer · ' + question.answers[0]),
         button('Correct', () => answer(true)), button('Incorrect', () => answer(false)));
     } else if (question.answers.length > 1) {
-      for (const choice of shuffle(question.answers.map((label, index) => ({ label, index })))) {
-        controls.append(button(choice.label, () => answer(choice.index === 0)));
-      }
+      const choices = shuffle(question.answers.map((label, index) => ({ label, index })));
+      choices.forEach((choice, position) => {
+        const label = choices.length === 3 ? 'ABC'[position] + '. ' + choice.label : choice.label;
+        controls.append(button(label, () => answer(choice.index === 0)));
+      });
     } else {
       const form = make('form', 'ttt-short');
       const input = make('input', '');
@@ -188,7 +190,10 @@ window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
       winning = lines.find(line => line.every(cell => boardState[cell] === turn)) || [];
       if (winning.length) finish(teams[turn] + ' wins!');
       else if (boardState.every(owner => owner !== null)) finish('It’s a draw!');
-      else turn = next;
+      else {
+        turn = next;
+        if (rules.mode === 'student') message = 'Correct · ' + teams[turn] + '’s turn';
+      }
     } else if (keepTurn) {
       attempted.add(index);
       if (boardState.every((owner, cell) => owner !== null || attempted.has(cell))) {

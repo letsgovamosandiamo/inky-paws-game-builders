@@ -208,10 +208,9 @@
       return element;
     };
     const background = panel('background');
-    const matchingPreset = Object.keys(Project.presets).find(name =>
-      Project.presets[name].background === theme.background && Project.presets[name].grid.style === theme.grid.style);
-    preset = select(background, 'Theme preset', matchingPreset || Object.keys(Project.presets)[0], Object.keys(Project.presets));
+    preset = select(background, 'Theme preset', project.themePreset || Object.keys(Project.presets)[0], Object.keys(Project.presets));
     preset.onchange = () => applyPreset(preset.value);
+    find('restore-preset-questions').disabled = !Object.hasOwn(Project.presetQuestions, project.themePreset);
     upload(background, 'Background image', theme.background, value => theme.background = value, true);
     select(background, 'Background fit', theme.fit, [['contain', 'Contain'], ['cover', 'Cover']], value => theme.fit = value);
     const board = panel('board');
@@ -339,13 +338,30 @@
   find('layout-preview').onclick = () => { layout = true; render(); };
   action('play-preview', () => { snapshot(); layout = false; render(); });
   bank.oninput = updateQuestions;
+  function usePresetQuestions(name) {
+    const questions = Project.presetQuestions[name];
+    if (!questions) return false;
+    const current = questionError ? null : Project.format(project.questions);
+    const isPreset = Object.values(Project.presetQuestions).some(items => Project.format(items) === current);
+    if (!isPreset && !window.confirm('Replace your current questions with the 20 ' + name + ' preset questions?')) return false;
+    project.rules.mode = 'student';
+    loadQuestions(questions);
+    return true;
+  }
+
   function applyPreset(name) {
     project.theme = structuredClone(Project.presets[name]);
+    project.themePreset = name;
+    usePresetQuestions(name);
     controls();
-    preset.value = name;
     notice(name + ' applied.');
   }
   action('apply-theme', () => applyPreset(preset.value));
+  action('restore-preset-questions', () => {
+    if (!usePresetQuestions(project.themePreset)) return;
+    controls();
+    notice('Preset questions restored.');
+  });
   action('save-theme', () => {
     Files.download(JSON.stringify({ format: 'inky-tic-tac-toe-theme', version: 1, theme: project.theme }),
       'application/json', Files.filename(project.title) + '-theme.json');
@@ -354,6 +370,7 @@
     const file = JSON.parse(text);
     if (file.format !== 'inky-tic-tac-toe-theme' || file.version !== 1) throw new Error('Choose a version 1 Tic-Tac-Toe theme file.');
     project.theme = Project.readTheme(file.theme);
+    project.themePreset = Project.matchPreset(project.theme);
     controls();
     notice('Theme imported.');
   }));

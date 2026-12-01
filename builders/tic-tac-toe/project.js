@@ -119,13 +119,67 @@ window.TicTacToeProject = (() => {
   }
 
   const format = questions => questions.map(({ prompt, answers }) => [prompt, ...answers].join('|')).join('\n');
+  const presetQuestions = {
+    'Thanksgiving Woodland': parse(`
+In which month is Thanksgiving in the USA?|November|October|December
+What bird do people often eat at Thanksgiving?|Turkey|Chicken|Duck
+What colour is a pumpkin?|Orange|Blue|Purple
+What season is Thanksgiving in?|Autumn|Spring|Summer
+What do we say when someone helps us?|Thank you|Goodbye|Good night
+What do people often eat with turkey?|Potatoes|Ice cream|Chocolate
+What animal has a bushy tail and likes nuts?|Squirrel|Rabbit|Frog
+What colour are many autumn leaves?|Yellow|Blue|Pink
+What fruit can be red, green or yellow?|Apple|Banana|Orange
+What do we call a baby turkey?|Poult|Kitten|Puppy
+What do people make with pumpkins?|Pie|Sushi|Pizza
+What animal has long ears and likes carrots?|Rabbit|Bear|Fox
+What do trees lose in autumn?|Leaves|Flowers|Roots
+What do squirrels collect for winter?|Nuts|Fish|Stones
+What colour is a fox usually?|Orange|Green|Blue
+What do people often say at Thanksgiving?|Thank you!|Happy Easter!|Happy Halloween!
+What is the opposite of cold?|Hot|Small|Slow
+What fruit grows on an apple tree?|Apples|Grapes|Bananas
+What animal has a striped tail and a black mask around its eyes?|Raccoon|Deer|Rabbit
+What do families often do at Thanksgiving?|Eat together|Go swimming|Decorate Easter eggs
+    `),
+    'Woodland Christmas': parse(`
+What date is Christmas Day?|December 25|December 1|January 1
+What season is Christmas in the USA?|Winter|Summer|Autumn
+What colour is snow?|White|Green|Yellow
+What can we put on top of a Christmas tree?|A star|A shoe|A spoon
+What animal pulls Santa's sleigh?|Reindeer|Elephant|Lion
+What colour is Santa's coat?|Red|Blue|Yellow
+What do we wear on our hands when it's cold?|Gloves|Socks|Scarves
+What can we make with snow?|A snowman|A sandcastle|A bicycle
+What animal has a bushy tail and orange fur?|Fox|Penguin|Polar bear
+What do we put under a Christmas tree?|Presents|Shoes|Plates
+What do we wear around our neck when it's cold?|A scarf|Gloves|Boots
+What month comes after November?|December|October|January
+What colour are most Christmas trees?|Green|Pink|Orange
+What do we hang on a Christmas tree?|Decorations|Sandwiches|Shoes
+What animal has antlers and lives in cold forests?|Deer|Rabbit|Fox
+What do we call frozen water?|Ice|Rain|Steam
+What do children hang up for Santa to fill with presents?|Stockings|Umbrellas|Backpacks
+What do we use to make a snowman's nose?|A carrot|A potato|A banana
+What animal sleeps through much of the winter?|Bear|Chicken|Butterfly
+What do we say to wish someone a happy Christmas?|Merry Christmas!|Happy Birthday!|Happy Easter!
+    `)
+  };
+
+  function matchPreset(theme) {
+    return Object.keys(presets).find(name =>
+      presets[name].background === theme.background && presets[name].grid.style === theme.grid.style) || '';
+  }
+
   function read(value) {
     if (value?.format !== 'inky-tic-tac-toe' || value.version !== 1) {
       throw new Error('Choose a version 1 Tic-Tac-Toe project JSON file.');
     }
+    const theme = readTheme(value.theme);
     return { format: value.format, version: 1, title: label(value.title, 'Tic-Tac-Toe'),
       teams: ['Team A', 'Team B'].map((fallback, index) => label(value.teams?.[index], fallback, 32)),
-      theme: readTheme(value.theme),
+      theme,
+      themePreset: choice(value.themePreset, Object.keys(presets), matchPreset(theme)),
       questions: validateQuestions(value.questions),
       rules: {
         gameplay: choice(value.rules?.gameplay, ['switch', 'keep'], 'switch'),
@@ -140,16 +194,11 @@ window.TicTacToeProject = (() => {
   function create() {
     return {
       format: 'inky-tic-tac-toe', version: 1, title: 'Tic-Tac-Toe',
-      teams: ['Team Fox', 'Team Raccoon'], theme: structuredClone(woodland),
-      rules: { gameplay: 'switch', mode: 'teacher', miss: 'pass', penalty: 'forfeit', lives: 0 },
-      questions: parse([
-        'What do squirrels eat?|Nuts|Fish|Cheese|Meat',
-        'What animal has a striped tail?|raccoon',
-        'Which season comes after summer?|Autumn|Winter|Spring',
-        'What orange vegetable is often carved in autumn?|pumpkin'
-      ].join('\n'))
+      teams: ['Team Fox', 'Team Raccoon'], theme: structuredClone(woodland), themePreset: 'Thanksgiving Woodland',
+      rules: { gameplay: 'switch', mode: 'student', miss: 'pass', penalty: 'forfeit', lives: 0 },
+      questions: structuredClone(presetQuestions['Thanksgiving Woodland'])
     };
   }
 
-  return { create, read, readTheme, parse, format, fonts, presets, media, maxImage };
+  return { create, read, readTheme, parse, format, fonts, presets, presetQuestions, matchPreset, media, maxImage };
 })();

@@ -16,6 +16,7 @@
     document.querySelector('#results').append(item);
   };
   const event = name => new w.Event(name, { bubbles: true, cancelable: true });
+  w.confirm = () => false;
   function set(label, value) {
     const input = all('label').find(node => node.firstChild?.textContent.trim() === label)?.querySelector('input,select');
     assert(input, 'Missing field ' + label);
@@ -85,7 +86,7 @@
   }
   function choose(index, answer) {
     all('.ttt-cell')[index].click();
-    const button = all('.ttt-answers button').find(node => node.textContent === answer);
+    const button = all('.ttt-answers button').find(node => node.textContent.replace(/^[ABC]\. /, '') === answer);
     assert(button, 'Expected answer control ' + answer);
     button.click();
   }
@@ -113,7 +114,7 @@
     const preset = all('select').find(node => node.parentElement.textContent.startsWith('Theme preset'));
     preset.value = 'Classic Classroom';
     click('#apply-theme');
-    assert(!$('.ttt-background') && $('#question-bank').value.includes('squirrels'), 'Theme changes affected questions');
+    assert(!$('.ttt-background') && $('#question-bank').value.includes('Thanksgiving in the USA'), 'Theme changes affected questions');
     await load('#load-project', JSON.stringify(saved), 'project.json', 'application/json');
     assert($('.ttt-board').style.left === '38%' && $('.ttt-background'), 'Project did not reopen');
   });
@@ -126,6 +127,7 @@
     assert($('#question-bank').value === original && $('.ttt-board').style.left === '38%', 'Question import modified the theme or questions');
   });
   await test('Teacher Mode passes on incorrect answers, highlights a win, and restarts', () => {
+    set('Answer checking', 'teacher');
     bank('Say the word.|raccoon');
     click('#play-preview');
     choose(7, 'Incorrect');
@@ -304,6 +306,91 @@
             restart.click();
             for (const index of [0, 1, 2, 4, 3, 5, 7, 6, 8]) act(index, true);
             assert(turn().includes('draw'), 'Draw detection failed');
+          }
+        } finally { child.remove(); }
+      });
+    }
+  }
+  await test('Custom edits survive declined replacement and project reload, then restore on confirmation', async () => {
+    let prompts = 0;
+    w.confirm = () => { prompts++; return false; };
+    try {
+      bank('What colour is snow?|Blue|White|Green\nDelete me?|Yes|No');
+      bank('What colour is snow?|White|Blue|Green');
+      click('#add-question');
+      const form = $('#question-editor form');
+      form.elements.prompt.value = 'Added by the teacher?';
+      form.elements.correct.value = 'Yes';
+      form.elements.wrong.value = 'No\nMaybe';
+      form.requestSubmit();
+      const custom = $('#question-bank').value;
+      assert(custom.includes('Added by the teacher?|Yes|No|Maybe'), 'Add-question form did not append the question');
+      set('Theme preset', 'Woodland Christmas');
+      assert(prompts === 1 && $('#question-bank').value === custom && $('.ttt-ice'), 'Declining replacement lost questions or blocked artwork');
+      click('#restore-preset-questions');
+      assert(prompts === 2 && $('#question-bank').value === custom, 'Declining restoration lost questions');
+      const file = await save('#save-project');
+      bank('');
+      await load('#load-project', file, 'project.json', 'application/json');
+      assert($('#question-bank').value === custom && $('#background-controls select').value === 'Woodland Christmas',
+        'Edited questions or preset association did not survive reload');
+      bank('');
+      set('Theme preset', 'Thanksgiving Woodland');
+      assert($('#question-bank').value === '', 'A cleared bank was overwritten without consent');
+      w.confirm = () => true;
+      click('#restore-preset-questions');
+      assert($('#question-bank').value === Project.format(Project.presetQuestions['Thanksgiving Woodland']), 'Restore did not recover the preset');
+    } finally { w.confirm = () => false; }
+  });
+  for (const name of ['Thanksgiving Woodland', 'Woodland Christmas']) {
+    for (const mode of ['switch', 'keep']) {
+      await test(name + ' · ' + mode + ' · automatic preset answers in preview and embedded export', async () => {
+        set('Theme preset', name);
+        set('Game Mode', mode);
+        click('#play-preview');
+        const questions = Project.presetQuestions[name];
+        assert(questions.length === 20 && questions.every(question => question.answers.length === 3 &&
+          new Set(question.answers).size === 3), 'Expected 20 questions with three distinct options each');
+        assert($('#question-bank').value === Project.format(questions), 'Preset bank was not loaded automatically');
+        const child = document.createElement('iframe');
+        const ready = new Promise(resolve => child.addEventListener('load', resolve, { once: true }));
+        child.srcdoc = await save('#publish');
+        document.body.append(child);
+        try {
+          await ready;
+          for (const doc of [d, child.contentDocument]) {
+            const cells = [...doc.querySelectorAll('.ttt-cell')];
+            const turn = () => doc.querySelector('.ttt-turn').textContent;
+            const seen = [];
+            function answer(index, correct, wrongChoice = 1) {
+              cells[index].click();
+              const prompt = doc.querySelector('.ttt-popup h2').textContent;
+              const question = questions.find(item => item.prompt === prompt);
+              const buttons = [...doc.querySelectorAll('.ttt-answers button')];
+              assert(question && buttons.length === 3 && buttons.every((button, position) =>
+                button.textContent.startsWith('ABC'[position] + '. ')), 'Expected a preset question with A, B and C');
+              const options = buttons.map(button => button.textContent.slice(3));
+              assert(new Set(options).size === 3 && question.answers.every(option => options.includes(option)),
+                'A question showed the wrong choices');
+              seen.push(prompt);
+              buttons[options.indexOf(question.answers[correct ? 0 : wrongChoice])].click();
+            }
+            answer(0, true);
+            assert(cells[0].firstChild && turn().startsWith('Correct') && turn().includes('Team Raccoon'), 'Correct choice was not scored');
+            answer(1, false);
+            const keep = mode === 'keep';
+            assert(!cells[1].firstChild && cells[1].disabled === keep &&
+              turn().startsWith('Incorrect') && turn().includes(keep ? 'Team Raccoon' : 'Team Fox'), 'Wrong choice used the wrong turn rule');
+            const restart = doc.querySelector('.ttt-restart');
+            restart.click();
+            seen.length = 0;
+            if (keep) {
+              for (let index = 0; index < 9; index++) answer(index, false, 1 + index % 2);
+              assert(turn() === 'Team Raccoon wins!' && new Set(seen).size === 9, 'Exhaustion or question progression failed');
+            } else {
+              for (let index = 0; index < 21; index++) answer(0, false, 1 + index % 2);
+              assert(new Set(seen.slice(0, 20)).size === 20 && seen[19] !== seen[20], 'Deck repeated early or failed to reshuffle');
+            }
           }
         } finally { child.remove(); }
       });
