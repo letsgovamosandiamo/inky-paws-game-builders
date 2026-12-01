@@ -580,72 +580,48 @@ ${lang === 'MATH' ? `
     }
     @keyframes hitFlash { 0% { filter: brightness(1.5) contrast(1.2); transform: translateY(-2.5%); } 60% { transform: translateY(-2.5%); } 100% { filter: brightness(1) contrast(1); transform: translateY(0); } }
 
-    /* --- Анимации героя: Покой / Парение / Прыжок / Тряска / Пульс / Наклон ---
-       Каждая имеет 3 варианта: -idle (постоянная, без учёта жизней, используется на #hero),
-       -loop (постоянная, нарастает по мере потери жизней, на #hero-tremble, заменяет чистый translate(0)),
-       -once (разовая реакция на верный ответ/ошибку, на #hero, translateX(-50%) — фикс центрирования) */
+    /* Character reactions deform around the feet. Only the wrapper changes position. */
+    @keyframes ha-none-idle { from, to { transform: none; } }
+    @keyframes ha-none-loop { from, to { transform: none; } }
+    @keyframes ha-none-once { from, to { transform: none; } }
 
-    @keyframes ha-none-idle { 0%, 100% { transform: translateX(-50%); } }
-    @keyframes ha-none-loop { 0%, 100% { transform: translateX(0); } }
-    @keyframes ha-none-once { 0%, 100% { transform: translateX(-50%); } }
+    @keyframes ha-float-idle { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.04); } }
+    @keyframes ha-float-loop { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(calc(var(--danger, 0) * 4deg)); } }
+    @keyframes ha-float-once { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
 
-    @keyframes ha-float-idle {
-        0%, 100% { transform: translateX(-50%) translateY(0) rotate(0deg); }
-        25% { transform: translateX(-50%) translateY(-3%) rotate(-1.5deg); }
-        50% { transform: translateX(-50%) translateY(-5%) rotate(0deg); }
-        75% { transform: translateX(-50%) translateY(-3%) rotate(1.5deg); }
-    }
-    @keyframes ha-float-loop {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        25% { transform: translateY(calc(var(--danger, 0) * -6%)) rotate(calc(var(--danger, 0) * -3deg)); }
-        50% { transform: translateY(calc(var(--danger, 0) * -9%)) rotate(0deg); }
-        75% { transform: translateY(calc(var(--danger, 0) * -6%)) rotate(calc(var(--danger, 0) * 3deg)); }
-    }
-    @keyframes ha-float-once {
-        0%, 100% { transform: translateX(-50%) translateY(0); }
-        45% { transform: translateX(-50%) translateY(-9%); }
-        65% { transform: translateX(-50%) translateY(-9%); }
-    }
-
-    @keyframes ha-jump-idle { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-6%); } }
-    @keyframes ha-jump-loop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--danger, 0) * -20%)); } }
+    @keyframes ha-jump-idle { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
+    @keyframes ha-jump-loop { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(calc(1 - var(--danger, 0) * .14)); } }
     @keyframes ha-jump-once {
-        0% { transform: translateX(-50%) translateY(0) scaleY(1); }
-        15% { transform: translateX(-50%) translateY(3%) scaleY(0.88); }
-        55% { transform: translateX(-50%) translateY(-16%) scaleY(1.06); }
-        80% { transform: translateX(-50%) translateY(0) scaleY(0.93); }
-        100% { transform: translateX(-50%) translateY(0) scaleY(1); }
+        0%, 100% { transform: scaleY(1); }
+        15% { transform: scaleY(.88); }
+        55% { transform: scaleY(1.13); }
+        80% { transform: scaleY(.93); }
     }
 
     @keyframes ha-shake-idle {
-        0%, 100% { transform: translateX(-50%); }
-        25% { transform: translateX(calc(-50% - 1%)); }
-        75% { transform: translateX(calc(-50% + 1%)); }
+        0%, 100% { transform: skewX(0); }
+        25% { transform: skewX(-1.5deg); }
+        75% { transform: skewX(1.5deg); }
     }
     @keyframes ha-shake-loop {
-        0%, 100% { transform: translateX(0) translateY(0); }
-        25% { transform: translateX(calc(var(--danger, 0) * -7px)) translateY(calc(var(--danger, 0) * 1.5px)); }
-        50% { transform: translateX(0) translateY(0); }
-        75% { transform: translateX(calc(var(--danger, 0) * 7px)) translateY(calc(var(--danger, 0) * -1.5px)); }
+        0%, 50%, 100% { transform: skewX(0); }
+        25% { transform: skewX(calc(var(--danger, 0) * -6deg)); }
+        75% { transform: skewX(calc(var(--danger, 0) * 6deg)); }
     }
     @keyframes ha-shake-once {
-        0% { transform: translateX(-50%); }
-        15% { transform: translateX(-58%) scaleX(1.12) rotate(-6deg); }
-        45% { transform: translateX(-42%) scaleX(1.12) rotate(6deg); }
-        70% { transform: translateX(-52%) rotate(-2deg); }
-        100% { transform: translateX(-50%); }
+        0%, 100% { transform: skewX(0); }
+        15% { transform: skewX(-8deg); }
+        45% { transform: skewX(8deg); }
+        70% { transform: skewX(-3deg); }
     }
 
-    @keyframes ha-pulse-idle { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.05); } }
-    @keyframes ha-pulse-loop { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + var(--danger, 0) * 0.18)); } }
-    @keyframes ha-pulse-once { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.22); } }
+    @keyframes ha-pulse-idle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes ha-pulse-loop { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + var(--danger, 0) * .18)); } }
+    @keyframes ha-pulse-once { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
 
-    @keyframes ha-spin-idle { 0%, 100% { transform: translateX(-50%) rotate(0deg); } 50% { transform: translateX(-50%) rotate(8deg); } }
-    @keyframes ha-spin-loop { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(calc(var(--danger, 0) * 45deg)); } }
-    @keyframes ha-spin-once {
-        0%, 100% { transform: translateX(-50%) rotate(0deg); }
-        50% { transform: translateX(-50%) rotate(16deg); }
-    }
+    @keyframes ha-spin-idle { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(8deg); } }
+    @keyframes ha-spin-loop { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(calc(var(--danger, 0) * 20deg)); } }
+    @keyframes ha-spin-once { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(16deg); } }
 
     @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: .9; } 100% { transform: translateY(-160px) scale(.3); opacity: 0; } }
     @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
@@ -664,17 +640,18 @@ ${lang === 'MATH' ? `
     .life-icon.lost { opacity: 0.3; filter: grayscale(1); transform: scale(0.8); }
     .timer { font-size: 24px; font-weight: bold; text-shadow: ${txtShadow}; display: ${timer > 0 ? 'block' : 'none'}; }
 
-    #wall { position: absolute; left: var(--wall-x, 0px); top: var(--wall-y, 28%); z-index: 22; pointer-events: none; transition: left 420ms ease, top 420ms ease; }
-    #wall-image { display: block; max-width: 56vw; max-height: 65vh; width: auto; height: auto; }
-    .wall-fallback { width: 30vw; height: 54vh; background:
+    #wall { position: absolute; left: 0; top: var(--wall-y, -100vh); width: 100%; z-index: 22; pointer-events: none; transition: top 420ms ease; }
+    #wall-image { display: block; width: 100%; height: auto; }
+    .wall-fallback { height: 54vh; background:
         repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,0.35) 46px 48px),
         repeating-linear-gradient(0deg, transparent 0 30px, rgba(0,0,0,0.35) 30px 32px),
         linear-gradient(160deg, #303038, #1c1c22); }
-    .wall-fallback::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 4px; background: var(--accent);
+    .wall-fallback::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: var(--accent);
         box-shadow: 0 0 12px var(--accent); display: ${showWallGlow ? 'block' : 'none'}; }
     #distance-left { display: block; margin-top: .2rem; font-weight: 700; text-shadow: ${txtShadow}; }
     body { position: relative; overflow: clip; }
     #hero-wrap.caught { opacity: .25; }
+    #hero-wrap.caught #hero { animation: none; }
     @media (prefers-reduced-motion: reduce) { #wall, #hero-wrap { transition-duration: 0ms !important; } }
     .wall-particles { position: absolute; left: 0; right: 0; bottom: -10px; height: 1px; display: ${showParticles ? 'block' : 'none'}; }
     .particle { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px 2px var(--accent); opacity: .85; animation: floatUp 4.2s linear infinite; }
@@ -881,12 +858,12 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
     const heroWrap = document.getElementById('hero-wrap');
     const wall = document.getElementById('wall');
     const wallImage = document.getElementById('wall-image');
-    let leadingEdge = 1;
+    let lowerEdge = 1;
     let heroStart = Number(${charPosX});
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const movementPause = reducedMotion ? 40 : 440;
 
-    function measureLeadingEdge() {
+    function measureLowerEdge() {
         if (!wallImage?.naturalWidth) return;
         const canvas = document.createElement('canvas');
         const scale = Math.min(1, 512 / Math.max(wallImage.naturalWidth, wallImage.naturalHeight));
@@ -896,10 +873,10 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
         ctx.drawImage(wallImage, 0, 0, width, height);
         try {
             const pixels = ctx.getImageData(0, 0, width, height).data;
-            for (let x = width - 1; x >= 0; x--) {
-                for (let y = 0; y < height; y++) {
+            for (let y = height - 1; y >= 0; y--) {
+                for (let x = 0; x < width; x++) {
                     if (pixels[(y * width + x) * 4 + 3] > 8) {
-                        leadingEdge = (x + 1) / width;
+                        lowerEdge = (y + 1) / height;
                         return;
                     }
                 }
@@ -914,15 +891,15 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
         const initialX = width * (.22 + heroStart * .0014);
         const destinationX = width * .94 - heroWrap.offsetWidth;
         const heroX = initialX + (destinationX - initialX) * round.progress;
-        const gap = width * .19 * round.remaining / SETUP.distance;
-        const wallX = heroX - gap - wall.offsetWidth * leadingEdge;
+        const heroHead = heroWrap.offsetTop;
+        const gap = Math.max(0, heroHead * .8) * round.remaining / SETUP.distance;
+        const wallY = heroHead - gap - wall.offsetHeight * lowerEdge;
         heroWrap.style.setProperty('--hero-x', (dashing ? width * 1.04 : heroX) + 'px');
-        wall.style.setProperty('--wall-x', wallX + 'px');
-        wall.style.setProperty('--wall-y', (heroWrap.offsetTop + (heroWrap.offsetHeight - wall.offsetHeight) / 2) + 'px');
+        wall.style.setProperty('--wall-y', wallY + 'px');
     }
 
     if (wallImage) {
-        const imageReady = () => { measureLeadingEdge(); positionScene(); };
+        const imageReady = () => { measureLowerEdge(); positionScene(); };
         wallImage.addEventListener('load', imageReady);
         if (wallImage.complete) imageReady();
     }
