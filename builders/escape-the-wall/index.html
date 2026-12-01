@@ -163,8 +163,8 @@
 <script defer src="../tic-tac-toe/publisher-config.js"></script>
 <script defer src="../tic-tac-toe/publish.js?v=escape-the-wall"></script>
 <script defer src="themes.js"></script>
-<script defer src="project.js"></script>
-<script defer src="editor.js"></script>
+<script defer src="project.js?v=threat-steps"></script>
+<script defer src="editor.js?v=threat-steps"></script>
 </head>
 <body>
 
@@ -199,7 +199,7 @@
             <label>Своя текстура стены (URL или файл)</label>
             <div class="file-upload">
                 <input type="text" id="s-wall-url" placeholder="URL изображения" oninput="updatePreview()">
-                <input type="file" id="f-wall" accept="image/*" onchange="handleFile(this, 's-wall-url', 'scene')">
+                <input type="file" id="f-wall" accept="image/*" onchange="handleFile(this, 's-wall-url', 'threat')">
             </div>
             <span class="hint" id="s-wall-url-info" style="margin:4px 0 0 0;"></span>
         </div>
@@ -319,7 +319,7 @@
                 </select>
             </div>
             <div class="input-group" style="grid-column: span 2;">
-                <label>Анимация — ошибка (усиливается по мере потери жизней)</label>
+                <label>Анимация — ошибка (усиливается по мере приближения угрозы)</label>
                 <select id="s-anim-wrong" onchange="updatePreview()">
                     <option value="shake" selected>Тряска</option>
                     <option value="none">Покой</option>
@@ -349,11 +349,30 @@
 
     <div class="section">
         <h2>3. Геймплей</h2>
-        <p class="hint">Высота стены напрямую зависит от оставшихся жизней: с каждой ошибкой стена поднимается ближе к голове героя, и чем меньше жизней остаётся — тем резче и быстрее следующий скачок. Верный ответ даёт отскок-подтверждение, но не двигает стену обратно. Когда жизни заканчиваются — стена одним движением перекрывает героя, и экран темнеет.</p>
+        <p class="hint">Каждый ответ приближает угрозу. Ошибки и истечение времени приближают её сильнее, а вопрос возвращается. Ответьте на все вопросы, пока угроза не догнала героя.</p>
         <div class="grid-2">
             <div class="input-group">
-                <label>Жизней</label>
-                <input type="number" id="s-lives" value="3" min="1" onchange="updatePreview()">
+                <label for="s-mistakes">Допустимые ошибки</label>
+                <input type="number" id="s-mistakes" value="2" min="0" max="1000000" step="1" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label for="s-correct-steps">Шаги за верный ответ</label>
+                <input type="number" id="s-correct-steps" value="1" min="1" max="1000000" step="1" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label for="s-incorrect-steps">Шаги за неверный ответ</label>
+                <input type="number" id="s-incorrect-steps" value="2" min="2" max="1000001" step="1" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label for="s-retry">Повтор неверных вопросов</label>
+                <select id="s-retry" onchange="updatePreview()">
+                    <option value="end">В конце очереди</option>
+                    <option value="immediate">Сразу</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="starting-distance">Начальная дистанция (шаги)</label>
+                <output id="starting-distance"></output>
             </div>
             <div class="input-group">
                 <label>Таймер на один вопрос (секунд, 0 = выключен)</label>
@@ -420,7 +439,7 @@
             </div>
             <div class="input-group" id="rules-text-group" style="grid-column: span 2;">
                 <label>Текст правил</label>
-                <textarea id="s-rules-text" rows="4" oninput="updatePreview()" style="width:100%; box-sizing:border-box; background:#1c1530; border:1px solid #3d3260; border-radius:8px; color:#fff; font-family:inherit; padding:10px; resize:vertical;">У тебя 3 жизни. За каждый неправильный ответ стена опускается ближе к герою. Когда жизни закончатся, стена накроет героя. Выполни все задания, чтобы спасти героя.</textarea>
+                <textarea id="s-rules-text" rows="4" oninput="updatePreview()" style="width:100%; box-sizing:border-box; background:#1c1530; border:1px solid #3d3260; border-radius:8px; color:#fff; font-family:inherit; padding:10px; resize:vertical;">Каждый ответ приближает угрозу. Ошибки и истечение времени приближают её сильнее, а вопрос возвращается. Ответьте на все вопросы, пока угроза не догнала героя.</textarea>
             </div>
             <div class="input-group" id="rules-width-group" style="grid-column: span 2;">
                 <label><span>Масштаб окна с правилами:</span> <span id="val-rules-scale">100%</span></label>

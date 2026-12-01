@@ -125,12 +125,10 @@ globalThis.EscapeWallProject = (() => {
     "min": 0.0,
     "max": 100.0
   },
-  "s-lives": {
-    "type": "number",
-    "value": "3",
-    "min": 1.0,
-    "max": 3600.0
-  },
+  "s-mistakes": { "type": "number", "value": "2", "min": 0, "max": 1000000 },
+  "s-correct-steps": { "type": "number", "value": "1", "min": 1, "max": 1000000 },
+  "s-incorrect-steps": { "type": "number", "value": "2", "min": 2, "max": 1000001 },
+  "s-retry": { "type": "select", "value": "end", "options": ["immediate", "end"] },
   "s-timer": {
     "type": "number",
     "value": "0",
@@ -248,6 +246,18 @@ globalThis.EscapeWallProject = (() => {
     "value": true
   }
 };
+    const rules = {
+    "RU": "Каждый ответ приближает угрозу. Ошибки и истечение времени приближают её сильнее, а вопрос возвращается. Ответьте на все вопросы, пока угроза не догнала героя.",
+    "EN": "Every answer brings the threat closer. Wrong answers and timeouts move it farther and return the question to the queue. Answer every question before the threat catches the hero.",
+    "FR": "Chaque réponse rapproche la menace. Une erreur ou un délai dépassé la rapproche davantage, et la question revient. Réponds à tout avant que la menace ne rattrape le héros.",
+    "ES": "Cada respuesta acerca la amenaza. Los errores y el tiempo agotado la acercan más, y la pregunta vuelve. Responde a todo antes de que atrape al héroe.",
+    "DE": "Jede Antwort bringt die Gefahr näher. Fehler und abgelaufene Zeit lassen sie weiter vorrücken und die Frage kommt zurück. Beantworte alle Fragen, bevor sie die Figur einholt.",
+    "ZH": "每次回答都会让威胁靠近。答错或超时会让它前进更多，题目会重新出现。请在主角被追上前答对所有题目。",
+    "JA": "答えるたびに脅威が近づきます。間違いや時間切れではさらに近づき、その問題は再出題されます。追いつかれる前に全問正解しましょう。",
+    "KO": "답할 때마다 위협이 다가옵니다. 오답이거나 시간이 끝나면 더 가까이 다가오고 그 문제가 다시 나옵니다. 주인공이 잡히기 전에 모든 문제를 맞히세요.",
+    "MATH": "Каждый ответ приближает угрозу. Ошибки и истечение времени приближают её сильнее, а вопрос возвращается. Ответьте на все вопросы, пока угроза не догнала героя."
+};
+    const oldRules = ["You have 3 lives. Each wrong answer brings the wall closer to the hero. When your lives run out, the wall will crush the hero. Complete all the tasks to save the hero.", "У тебя 3 жизни. За каждый неправильный ответ стена опускается ближе к герою. Когда жизни закончатся, стена накроет героя. Выполни все задания, чтобы спасти героя.", "ライフは3つあります。間違えるたびに壁が主人公に近づきます。ライフがなくなると壁が主人公を押しつぶします。すべての問題をクリアして主人公を助けよう！", "생명은 3개입니다. 오답을 낼 때마다 벽이 주인공에게 가까워집니다. 생명이 다하면 벽이 주인공을 덮칩니다. 모든 문제를 풀어 주인공을 구하세요!", "Du hast 3 Leben. Jede falsche Antwort bringt die Wand näher zum Helden. Wenn deine Leben aufgebraucht sind, zerdrückt die Wand den Helden. Löse alle Aufgaben, um den Helden zu retten.", "你有3条命。每答错一次，墙就会离主角更近。生命耗尽时，墙将压向主角。完成所有任务，拯救主角吧！", "Tu as 3 vies. Chaque mauvaise réponse rapproche le mur du héros. Quand tes vies seront épuisées, le mur écrasera le héros. Termine toutes les tâches pour sauver le héros.", "Tienes 3 vidas. Cada respuesta incorrecta acerca el muro al héroe. Cuando se acaben tus vidas, el muro aplastará al héroe. Completa todas las tareas para salvar al héroe."];
     const types = ['choice', 'multichoice', 'truefalse', 'input', 'order', 'free'];
     const string = value => typeof value === 'string' ? value : '';
     const scriptValue = value => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -282,6 +292,11 @@ globalThis.EscapeWallProject = (() => {
             }
             settings[id] = clean;
         }
+        settings['s-incorrect-steps'] = String(Math.max(Number(settings['s-incorrect-steps']), Number(settings['s-correct-steps']) + 1));
+        const lang = settings['s-lang'];
+        if (!Object.hasOwn(state.settings, 's-rules-text') || oldRules.includes(settings['s-rules-text'])) {
+            settings['s-rules-text'] = rules[lang];
+        }
         const art = presets[theme];
         if (art && !Object.hasOwn(state.settings, 's-color-theme')) settings['s-color-theme'] = art.color;
         Object.assign(settings, {
@@ -294,6 +309,66 @@ globalThis.EscapeWallProject = (() => {
         }));
         return { theme, tasks, settings };
     }
+    function roundSetup({ tasks, settings }) {
+        const split = value => value.split('|').map(part => part.trim()).filter(Boolean);
+        const playable = [];
+        for (const task of tasks) {
+            const { type, q, correct, wrongs, words } = task;
+            if (!q.trim()) continue;
+            const answers = split(correct);
+            const wrongOptions = split(wrongs);
+            const order = split(words || correct);
+            const question = { type, q };
+            if (type === 'free') playable.push(question);
+            else if (type === 'truefalse' && ['true', 'false'].includes(correct)) playable.push({ ...question, correct: correct === 'true' });
+            else if (type === 'order' && order.length) playable.push({ ...question, words: order, correct: order.join(' ') });
+            else if (type === 'choice' && correct.trim()) playable.push({ ...question, correct: correct.trim(), wrongs: wrongOptions });
+            else if (type === 'multichoice' && answers.length) playable.push({ ...question, corrects: answers, wrongs: wrongOptions });
+            else if (type === 'input' && answers.length) playable.push({ ...question, correct });
+        }
+        const correctSteps = Number(settings['s-correct-steps']);
+        const incorrectSteps = Number(settings['s-incorrect-steps']);
+        return {
+            playable, correctSteps, incorrectSteps, retry: settings['s-retry'],
+            distance: playable.length * correctSteps + Number(settings['s-mistakes']) * incorrectSteps + 1
+        };
+    }
+
+    // Embedded unchanged in the playable HTML.
+    function createRound(setup, randomOrder = false) {
+        const queue = [...setup.playable];
+        if (randomOrder) {
+            for (let index = queue.length - 1; index > 0; index--) {
+                const other = Math.floor(Math.random() * (index + 1));
+                [queue[index], queue[other]] = [queue[other], queue[index]];
+            }
+        }
+        const total = queue.length;
+        let used = 0;
+        let completed = 0;
+        let outcome = total ? '' : 'win';
+        return {
+            get current() { return queue[0]; },
+            get remaining() { return Math.max(0, setup.distance - used); },
+            get progress() { return total ? completed / total : 0; },
+            get outcome() { return outcome; },
+            answer(correct) {
+                if (outcome) return outcome;
+                const question = queue.shift();
+                if (correct) {
+                    used += setup.correctSteps;
+                    completed++;
+                } else {
+                    used += setup.incorrectSteps;
+                    if (setup.retry === 'immediate') queue.unshift(question);
+                    else queue.push(question);
+                }
+                outcome = used >= setup.distance ? 'loss' : queue.length ? '' : 'win';
+                return outcome;
+            }
+        };
+    }
+
     function shade(hex, percent) {
         hex = (hex || '#00e5ff').replace('#', '');
         if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
@@ -317,7 +392,9 @@ globalThis.EscapeWallProject = (() => {
     }
 
     function render(state, isPreview = false, previewTab = "start", previewEndState = "win") {
-        const { theme: currentTheme, settings, tasks } = read(state);
+        const project = read(state);
+        const { theme: currentTheme, settings } = project;
+        const setup = roundSetup(project);
         const THEME_PRESETS = globalThis.escapeWallThemes;
         const font = settings['s-font'];
         const fontUrl = font.replace(/ /g, '+');
@@ -342,14 +419,7 @@ globalThis.EscapeWallProject = (() => {
             bgStyle = settings['s-bg-internal'];
         }
 
-        let customWallImg = '';
-        if (currentTheme === 'custom') {
-            let customWallUrl = settings['s-wall-url'];
-            customWallImg = customWallUrl ? `background-image: url(${cssURL(customWallUrl)}); background-size: cover; background-position: center;` : '';
-        } else {
-            let themeWallUrl = settings['s-wall-internal'];
-            customWallImg = themeWallUrl ? `background-image: url('${themeWallUrl}'); background-size: cover; background-position: center;` : '';
-        }
+        const wallImage = settings[currentTheme === 'custom' ? 's-wall-url' : 's-wall-internal'];
 
         const charSize = settings['s-char-size'];
         const charPos = settings['s-char-pos'];
@@ -444,7 +514,6 @@ globalThis.EscapeWallProject = (() => {
         const rulesTextRaw = settings['s-rules-text'];
         const rulesScale = settings['s-rules-scale'];
 
-        const lives = settings['s-lives'];
         const randomOrder = settings['s-random-order'];
         const timer = settings['s-timer'];
         const txtWin = settings['s-txt-win'];
@@ -474,27 +543,6 @@ const loseColor = settings['s-color-lose'];
         const RULES_START_BTN = { RU: 'Начать', EN: 'Start', FR: 'Commencer', ES: 'Empezar', DE: 'Starten', ZH: '开始', JA: 'はじめる', KO: '시작하기', MATH: 'Начать' };
         const rulesTitle = RULES_TITLES[lang] || RULES_TITLES.RU;
         const rulesStartBtn = RULES_START_BTN[lang] || RULES_START_BTN.RU;
-
-        const cleanTasks = tasks.map(t => {
-            let res = { type: t.type, q: t.q };
-            if (t.type === 'choice') {
-                res.correct = t.correct;
-                res.wrongs = t.wrongs.split('|').map(s => s.trim()).filter(Boolean);
-            } else if (t.type === 'multichoice') {
-                res.corrects = (t.correct || '').split('|').map(s => s.trim()).filter(Boolean);
-                res.wrongs = (t.wrongs || '').split('|').map(s => s.trim()).filter(Boolean);
-            } else if (t.type === 'truefalse') {
-                res.correct = t.correct === 'true';
-            } else if (t.type === 'input') {
-                res.correct = t.correct;
-            } else if (t.type === 'free') {
-            } else {
-                let rawWords = (t.words || t.correct).split('|').map(s => s.trim()).filter(Boolean);
-                res.words = rawWords;
-                res.correct = rawWords.join(' ');
-            }
-            return res;
-        });
 
         const txtShadow = neonText ? `0 0 10px ${accent}, 0 0 20px ${accent}` : '2px 2px 4px rgba(0,0,0,0.8)';
         const boxShadow = isNeonBorder ? `0 0 15px ${accent}, inset 0 0 10px ${accent}` : 'none';
@@ -616,23 +664,18 @@ ${lang === 'MATH' ? `
     .life-icon.lost { opacity: 0.3; filter: grayscale(1); transform: scale(0.8); }
     .timer { font-size: 24px; font-weight: bold; text-shadow: ${txtShadow}; display: ${timer > 0 ? 'block' : 'none'}; }
 
-    #wall { position: absolute; top: 0; left: 0; width: 100%; height: 15%; overflow: hidden; transition: height 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 22; box-shadow: 0 10px calc(20px + var(--danger, 0) * 50px) rgba(255,30,30,var(--danger, 0)); }
-
-    .wall-photo { position: absolute; inset: 0; }
-
-    .wall-photo {
-        background-color: #1c1c22;
-        background-image:
-            repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,0.35) 46px 48px),
-            repeating-linear-gradient(0deg, transparent 0 30px, rgba(0,0,0,0.35) 30px 32px),
-            linear-gradient(160deg, #303038, #1c1c22);
-        ${customWallImg}
-    }
-
-    .wall-photo::after {
-        content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--accent); box-shadow: 0 0 18px 3px var(--accent); z-index: 2; display: ${showWallGlow ? 'block' : 'none'};
-    }
-
+    #wall { position: absolute; left: var(--wall-x, 0px); top: var(--wall-y, 28%); z-index: 22; pointer-events: none; transition: left 420ms ease, top 420ms ease; }
+    #wall-image { display: block; max-width: 56vw; max-height: 65vh; width: auto; height: auto; }
+    .wall-fallback { width: 30vw; height: 54vh; background:
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,0.35) 46px 48px),
+        repeating-linear-gradient(0deg, transparent 0 30px, rgba(0,0,0,0.35) 30px 32px),
+        linear-gradient(160deg, #303038, #1c1c22); }
+    .wall-fallback::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 4px; background: var(--accent);
+        box-shadow: 0 0 12px var(--accent); display: ${showWallGlow ? 'block' : 'none'}; }
+    #distance-left { display: block; margin-top: .2rem; font-weight: 700; text-shadow: ${txtShadow}; }
+    body { position: relative; overflow: clip; }
+    #hero-wrap.caught { opacity: .25; }
+    @media (prefers-reduced-motion: reduce) { #wall, #hero-wrap { transition-duration: 0ms !important; } }
     .wall-particles { position: absolute; left: 0; right: 0; bottom: -10px; height: 1px; display: ${showParticles ? 'block' : 'none'}; }
     .particle { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px 2px var(--accent); opacity: .85; animation: floatUp 4.2s linear infinite; }
     .particle:nth-child(1) { left: 12%; animation-delay: 0s; }
@@ -641,7 +684,7 @@ ${lang === 'MATH' ? `
     .particle:nth-child(4) { left: 71%; animation-delay: 0.6s; }
     .particle:nth-child(5) { left: 88%; animation-delay: 2.8s; }
 
-    #hero-wrap { position: absolute; bottom: ${charPos}%; left: ${charPosX}%; height: ${heroHeightVh}vh; width: ${heroWidthVh}vh; z-index: 5; transform-origin: bottom center; transform: scaleY(calc(1 - var(--danger, 0) * 0.35)); }
+    #hero-wrap { position: absolute; bottom: ${charPos}%; left: var(--hero-x, 29vw); height: min(${heroHeightVh}vh, calc(28vw / ${heroAspect})); width: min(${heroWidthVh}vh, 28vw); z-index: 5; transition: left 420ms ease, opacity 260ms ease; }
     #hero-tremble { position: relative; width: 100%; height: 100%; transform-origin: bottom center; animation: ${heroLoopAnim.kf} ${heroLoopAnim.dur} ${heroLoopAnim.ease} infinite; }
     #hero-tremble.tremble-stop { animation: none !important; transform: none !important; }
     #hero { position: relative; width: 100%; height: 100%; transform-origin: bottom center; animation: ${heroIdleAnim.kf} ${heroIdleAnim.dur} ${heroIdleAnim.ease} infinite; }
@@ -682,7 +725,7 @@ ${heroCustomImgCSS}
 </head>
 <body>
 
-<div id="lives-box"><div id="lives-icons"></div></div>
+<div id="lives-box"><div id="lives-icons" aria-hidden="true"></div><output id="distance-left"></output></div>
 
 <div id="ui-bar">
     <div id="ui-bar-right">
@@ -691,10 +734,11 @@ ${heroCustomImgCSS}
     </div>
 </div>
 
-<div id="wall" class="wall-photo">
+<div id="wall"${wallImage ? '' : ' class="wall-fallback"'} aria-hidden="true">
+    ${wallImage ? `<img id="wall-image" src="${htmlText(wallImage)}" alt="" draggable="false">` : `
     <div class="wall-particles">
         <div class="particle"></div><div class="particle"></div><div class="particle"></div><div class="particle"></div><div class="particle"></div>
-    </div>
+    </div>`}
 </div>
 
 <div id="hero-wrap">
@@ -726,9 +770,9 @@ ${rulesEnabled ? `
 </div>
 
 <script>
-    const TASKS = ${scriptValue(cleanTasks)};
+    ${createRound.toString()}
+    const SETUP = ${scriptValue(setup)};
     const RANDOM_ORDER = ${randomOrder};
-    const MAX_LIVES = ${lives};
     const LIVES_PER_ROW = ${livesPerRow};
     const TIME_LIMIT = ${timer};
     const TXT_WIN = ${scriptValue(txtWin)};
@@ -745,7 +789,6 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
     const TF_LABELS = ${JSON.stringify(tfLabels)};
     const TXT_ANSWER = "${txtAnswer}";
     const SOUND_VOL = 0.6;
-    const WALL_MIN = 15;
 
     let audioCtx = null;
     let soundEnabled = true;
@@ -833,23 +876,58 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
     function startHeartbeat() {}
     function stopHeartbeat() {}
 
-    let curLvl = 0, curLives = MAX_LIVES, timeLeft = TIME_LIMIT, timerInt = null, isBusy = false;
-    let WALL_CEILING = 55;
+    let round = createRound(SETUP);
+    let timeLeft = TIME_LIMIT, timerInt, answerTimer, isBusy = false, dashing = false;
+    const heroWrap = document.getElementById('hero-wrap');
+    const wall = document.getElementById('wall');
+    const wallImage = document.getElementById('wall-image');
+    let leadingEdge = 1;
+    let heroStart = Number(${charPosX});
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const movementPause = reducedMotion ? 40 : 440;
 
-    function computeWallCeiling() {
-        const heroEl = document.getElementById('hero');
-        const rect = heroEl.getBoundingClientRect();
-        const h = window.innerHeight || document.documentElement.clientHeight;
-        if (h > 0 && rect.height > 0) {
-            WALL_CEILING = Math.max(WALL_MIN + 5, Math.min((rect.top / h) * 100, 92));
+    function measureLeadingEdge() {
+        if (!wallImage?.naturalWidth) return;
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 512 / Math.max(wallImage.naturalWidth, wallImage.naturalHeight));
+        const width = canvas.width = Math.max(1, Math.round(wallImage.naturalWidth * scale));
+        const height = canvas.height = Math.max(1, Math.round(wallImage.naturalHeight * scale));
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(wallImage, 0, 0, width, height);
+        try {
+            const pixels = ctx.getImageData(0, 0, width, height).data;
+            for (let x = width - 1; x >= 0; x--) {
+                for (let y = 0; y < height; y++) {
+                    if (pixels[(y * width + x) * 4 + 3] > 8) {
+                        leadingEdge = (x + 1) / width;
+                        return;
+                    }
+                }
+            }
+        } catch {
+            // A remote image without CORS cannot be sampled.
         }
     }
-    window.addEventListener('resize', computeWallCeiling);
 
-    function baselineWallH() {
-        const danger = 1 - Math.max(curLives, 0) / MAX_LIVES;
-        return WALL_MIN + danger * (WALL_CEILING - WALL_MIN);
+    function positionScene() {
+        const width = innerWidth;
+        const initialX = width * (.22 + heroStart * .0014);
+        const destinationX = width * .94 - heroWrap.offsetWidth;
+        const heroX = initialX + (destinationX - initialX) * round.progress;
+        const gap = width * .19 * round.remaining / SETUP.distance;
+        const wallX = heroX - gap - wall.offsetWidth * leadingEdge;
+        heroWrap.style.setProperty('--hero-x', (dashing ? width * 1.04 : heroX) + 'px');
+        wall.style.setProperty('--wall-x', wallX + 'px');
+        wall.style.setProperty('--wall-y', (heroWrap.offsetTop + (heroWrap.offsetHeight - wall.offsetHeight) / 2) + 'px');
     }
+
+    if (wallImage) {
+        const imageReady = () => { measureLeadingEdge(); positionScene(); };
+        wallImage.addEventListener('load', imageReady);
+        if (wallImage.complete) imageReady();
+    }
+    window.addEventListener('resize', positionScene);
+    positionScene();
 
     function renderMath() {
         if (window.renderMathInElement) { renderMathInElement(document.body, { delimiters: [{ left: "$", right: "$", display: false }] }); fitTaskContent(); }
@@ -860,59 +938,69 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
         else if (retries > 0) { setTimeout(() => renderMathWhenReady(retries - 1), 50); }
     }
 
+    const heartCount = Math.min(5, SETUP.distance);
     function buildLives() {
-        const perRow = (LIVES_PER_ROW > 0) ? LIVES_PER_ROW : MAX_LIVES;
+        const perRow = LIVES_PER_ROW || heartCount;
         let rowsHtml = '';
-        for (let i = 0; i < MAX_LIVES; i += perRow) {
-            const rowCount = Math.min(perRow, MAX_LIVES - i);
+        for (let i = 0; i < heartCount; i += perRow) {
+            const rowCount = Math.min(perRow, heartCount - i);
             rowsHtml += '<div class="lives-row">' + Array.from({ length: rowCount }, () => '<div class="life-icon"></div>').join('') + '</div>';
         }
         document.getElementById('lives-icons').innerHTML = rowsHtml;
     }
 
     function updateState() {
-        Array.from(document.getElementById('lives-icons').querySelectorAll('.life-icon')).forEach((el, i) => el.classList.toggle('lost', i >= curLives));
-        const wall = document.getElementById('wall');
-        const wallH = baselineWallH();
-        wall.style.height = wallH + '%';
-        const danger = Math.max(0, Math.min(1, (wallH - WALL_MIN) / (WALL_CEILING - WALL_MIN)));
-        document.body.style.setProperty('--danger', danger);
-        let tb = document.getElementById('timer-box');
-        tb.innerText = timeLeft;
-        tb.style.color = timeLeft <= 5 ? '#e74c3c' : '';
+        const remainingFraction = round.remaining / SETUP.distance;
+        document.querySelectorAll('.life-icon').forEach((el, i) => el.classList.toggle('lost', i >= Math.ceil(heartCount * remainingFraction)));
+        const distance = document.getElementById('distance-left');
+        distance.value = round.remaining + ' / ' + SETUP.distance;
+        document.body.style.setProperty('--danger', 1 - remainingFraction);
+        positionScene();
+    }
+
+    function updateTimer() {
+        const timer = document.getElementById('timer-box');
+        timer.innerText = timeLeft;
+        timer.style.color = timeLeft <= 5 ? '#e74c3c' : '';
     }
 
     function startGame(silent) {
-        ensureAudio(); if (!silent) playStart(); gameRunning = true;
-        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
-        let hero = document.getElementById('hero');
-        hero.className = hero.className.split(' ').filter(c => c !== 'hero-scared' && c !== 'hero-happy' && c !== 'hero-flinch').join(' ');
-        hero.style.transitionDuration = '';
+        clearInterval(timerInt);
+        clearTimeout(answerTimer);
+        ensureAudio();
+        if (!silent) playStart();
+        gameRunning = true;
+        round = createRound(SETUP, RANDOM_ORDER);
+        dashing = false;
+        document.body.classList.remove('screen-shake');
+        document.querySelectorAll('.screen').forEach(screen => screen.classList.add('hidden'));
+        document.getElementById('hero').classList.remove('hero-scared', 'hero-happy', 'hero-flinch');
         document.getElementById('hero-tremble').classList.remove('tremble-stop');
-        document.getElementById('wall').style.transitionDuration = '';
-        document.getElementById('wall').style.transitionTimingFunction = '';
-
-        if (RANDOM_ORDER) TASKS.sort(() => Math.random() - 0.5);
-
-        curLvl = 0; curLives = MAX_LIVES;
-        computeWallCeiling();
-        buildLives(); loadTask();
-        startHeartbeat();
+        heroWrap.classList.remove('caught');
+        heroWrap.style.transition = wall.style.transition = 'none';
+        buildLives();
+        updateState();
+        void heroWrap.offsetWidth;
+        window.scrollTo(0, 0);
+        heroWrap.style.transition = wall.style.transition = '';
+        loadTask();
     }
 
     function loadTask() {
-        if (curLvl >= TASKS.length || TASKS.length === 0) { endGame(true); return; }
-        isBusy = false; timeLeft = TIME_LIMIT; updateState();
-
+        const t = round.current;
+        if (!t) { endGame(true); return; }
+        isBusy = false;
+        timeLeft = TIME_LIMIT;
+        updateTimer();
         clearInterval(timerInt);
         if (TIME_LIMIT > 0) timerInt = setInterval(() => {
             if (isBusy) return;
-            timeLeft--; updateState();
+            timeLeft--;
+            updateTimer();
             playTick(timeLeft <= 5);
-            if (timeLeft <= 0) processWrong();
+            if (timeLeft <= 0) checkAns(false);
         }, 1000);
 
-        let t = TASKS[curLvl];
         document.getElementById('q-text').innerText = t.q;
         let area = document.getElementById('ans-area'); area.innerHTML = '';
 
@@ -968,7 +1056,7 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
             };
             document.getElementById('t-btn').onclick = check;
             document.getElementById('t-inp').onkeypress = (e) => { if (e.key === 'Enter') check(); };
-            setTimeout(() => document.getElementById('t-inp').focus(), 100);
+            setTimeout(() => document.getElementById('t-inp')?.focus(), 100);
 
         } else if (t.type === 'order') {
             area.innerHTML = \`<div class="order-drop" id="o-drop"></div><div style="display:flex; gap:0.8vw; flex-wrap:wrap; justify-content:center; width:100%;" id="o-pool"></div>\`;
@@ -1017,64 +1105,35 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
         }
     }
 
-    function checkAns(isCor, el = null) {
-        if (isBusy) return; isBusy = true; clearInterval(timerInt);
-        playClick();
-        let wall = document.getElementById('wall');
-        let hero = document.getElementById('hero');
-
-        if (isCor) {
-            playCorrect();
-            if (el) el.style.background = '#2ecc71';
-            wall.classList.add('wall-hit');
-            hero.classList.remove('hero-scared');
-            hero.classList.add('hero-happy');
-            setTimeout(() => {
-                wall.classList.remove('wall-hit');
-                hero.classList.remove('hero-happy');
-                curLvl++; loadTask();
-            }, 500);
-        } else {
-            processWrong(el);
-        }
-    }
-
-    function processWrong(el = null) {
-        playWrong();
-        if (el) el.style.background = '#e74c3c';
-        isBusy = true; clearInterval(timerInt);
-
-        document.body.classList.add('screen-shake');
-        let hero = document.getElementById('hero');
-        hero.classList.add('hero-scared', 'hero-flinch');
-
-        curLives--;
-        const danger = 1 - Math.max(curLives, 0) / MAX_LIVES;
-        const wall = document.getElementById('wall');
-        wall.style.transitionDuration = (0.85 - danger * 0.5).toFixed(2) + 's';
+    function checkAns(correct, el = null) {
+        if (isBusy || !gameRunning) return;
+        isBusy = true;
+        clearInterval(timerInt);
+        const hero = document.getElementById('hero');
+        if (el) el.style.background = correct ? '#2ecc71' : '#e74c3c';
+        hero.classList.toggle('hero-happy', correct);
+        hero.classList.toggle('hero-scared', !correct);
+        hero.classList.toggle('hero-flinch', !correct);
+        if (correct) playCorrect();
+        else playWrong();
+        const outcome = round.answer(correct);
         updateState();
-
-        setTimeout(() => {
-            document.body.classList.remove('screen-shake');
-            hero.classList.remove('hero-flinch');
-        }, 400);
-
-        if (curLives <= 0) {
-            document.getElementById('hero-tremble').classList.add('tremble-stop');
-            crushFinal();
-        } else {
-            setTimeout(loadTask, 800);
-        }
-    }
-
-    function crushFinal() {
-        stopHeartbeat();
-        playCrash();
-        const wall = document.getElementById('wall');
-        wall.style.transitionDuration = '0.55s';
-        wall.style.transitionTimingFunction = 'cubic-bezier(0.55, 0, 0.85, 0.35)';
-        wall.style.height = '100%';
-        setTimeout(() => endGame(false), 1100);
+        answerTimer = setTimeout(() => {
+            hero.classList.remove('hero-happy', 'hero-flinch');
+            if (outcome === 'loss') {
+                hero.classList.add('hero-scared');
+                heroWrap.classList.add('caught');
+                document.getElementById('hero-tremble').classList.add('tremble-stop');
+                playCrash();
+                answerTimer = setTimeout(() => endGame(false), movementPause);
+            } else if (outcome === 'win') {
+                dashing = true;
+                positionScene();
+                answerTimer = setTimeout(() => endGame(true), movementPause);
+            } else {
+                loadTask();
+            }
+        }, movementPause);
     }
 
     function endGame(win) {
@@ -1146,7 +1205,8 @@ ${isPreview ? `
                     let newCharSize = Math.max(6, Math.min(30, heightVh / 2.168));
                     let newHeightVh = newCharSize * 2.168;
                     el.style.height = newHeightVh + 'vh';
-                    el.style.width = (newHeightVh * ${heroAspect}) + 'vh';
+                    el.style.width = 'min(' + (newHeightVh * ${heroAspect}) + 'vh, 28vw)';
+                    positionScene();
                     let w = window.parent.document.getElementById('s-char-size');
                     if(w) { w.value = newCharSize.toFixed(1); window.parent.document.getElementById('val-char-size').innerText = newCharSize.toFixed(1) + '%'; }
                 } else if (type === 'task') {
@@ -1176,11 +1236,12 @@ ${isPreview ? `
                 if (type === 'hero') {
                     let pLeft = ((sLeft + dx) / window.innerWidth) * 100;
                     let pBottom = ((window.innerHeight - (sTop + dy) - el.offsetHeight) / window.innerHeight) * 100;
-                    el.style.left = pLeft + '%';
+                    heroStart = Math.max(0, Math.min(100, (pLeft - 22) / .14));
                     el.style.bottom = pBottom + '%';
+                    positionScene();
                     let px = window.parent.document.getElementById('s-char-pos-x');
                     let py = window.parent.document.getElementById('s-char-pos');
-                    if(px) { px.value = pLeft.toFixed(1); window.parent.document.getElementById('val-char-pos-x').innerText = pLeft.toFixed(1) + '%'; }
+                    if(px) { px.value = heroStart.toFixed(1); window.parent.document.getElementById('val-char-pos-x').innerText = heroStart.toFixed(1) + '%'; }
                     if(py) { py.value = pBottom.toFixed(1); window.parent.document.getElementById('val-char-pos').innerText = pBottom.toFixed(1) + '%'; }
                 } else if (type === 'task') {
                     let pTop = ((sTop + dy) / window.innerHeight) * 100;
@@ -1230,5 +1291,5 @@ ${isPreview ? `
 </html>`;
     }
 
-    return { read, render, htmlText };
+    return { read, render, htmlText, rules, roundSetup, createRound };
 })();

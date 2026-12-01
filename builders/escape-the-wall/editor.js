@@ -474,6 +474,7 @@ let tasks = [];
 
     const IMG_PROFILES = {
         hero: { maxDim: 600, mimeType: 'image/webp', targetKB: 200 },
+        threat: { maxDim: 1000, mimeType: 'image/webp', targetKB: 250 },
         scene: { maxDim: 1000, mimeType: 'image/jpeg', targetKB: 250 }
     };
 
@@ -755,22 +756,22 @@ let tasks = [];
         const rulesInput = document.getElementById('s-rules-text');
 
         const defaults = {
-            'RU': { win: 'ВЫ ВЫЖИЛИ!', lose: 'ВЫ ПРОИГРАЛИ!', btn: 'ИГРАТЬ СНОВА', rules: 'У тебя 3 жизни. За каждый неправильный ответ стена опускается ближе к герою. Когда жизни закончатся, стена накроет героя. Выполни все задания, чтобы спасти героя.' },
-            'EN': { win: 'YOU SURVIVED!', lose: 'GAME OVER', btn: 'PLAY AGAIN', rules: 'You have 3 lives. Each wrong answer brings the wall closer to the hero. When your lives run out, the wall will crush the hero. Complete all the tasks to save the hero.' },
-            'FR': { win: 'VOUS AVEZ SURVÉCU !', lose: 'PERDU !', btn: 'REJOUER', rules: 'Tu as 3 vies. Chaque mauvaise réponse rapproche le mur du héros. Quand tes vies seront épuisées, le mur écrasera le héros. Termine toutes les tâches pour sauver le héros.' },
-            'ES': { win: '¡HAS SOBREVIVIDO!', lose: '¡HAS PERDIDO!', btn: 'JUGAR DE NUEVO', rules: 'Tienes 3 vidas. Cada respuesta incorrecta acerca el muro al héroe. Cuando se acaben tus vidas, el muro aplastará al héroe. Completa todas las tareas para salvar al héroe.' },
-            'DE': { win: 'DU HAST ÜBERLEBT!', lose: 'VERLOREN!', btn: 'NOCHMAL SPIELEN', rules: 'Du hast 3 Leben. Jede falsche Antwort bringt die Wand näher zum Helden. Wenn deine Leben aufgebraucht sind, zerdrückt die Wand den Helden. Löse alle Aufgaben, um den Helden zu retten.' },
-            'ZH': { win: '你活下来了！', lose: '游戏结束!', btn: '再玩一次', rules: '你有3条命。每答错一次，墙就会离主角更近。生命耗尽时，墙将压向主角。完成所有任务，拯救主角吧！' },
-            'JA': { win: '生き残った！', lose: 'ゲームオーバー', btn: 'もう一度プレイ', rules: 'ライフは3つあります。間違えるたびに壁が主人公に近づきます。ライフがなくなると壁が主人公を押しつぶします。すべての問題をクリアして主人公を助けよう！' },
-            'KO': { win: '살아남았습니다!', lose: '게임 오버', btn: '다시 플레이', rules: '생명은 3개입니다. 오답을 낼 때마다 벽이 주인공에게 가까워집니다. 생명이 다하면 벽이 주인공을 덮칩니다. 모든 문제를 풀어 주인공을 구하세요!' },
-            'MATH': { win: 'ВЫ ВЫЖИЛИ!', lose: 'ВЫ ПРОИГРАЛИ!', btn: 'ИГРАТЬ СНОВА', rules: 'У тебя 3 жизни. За каждый неправильный ответ стена опускается ближе к герою. Когда жизни закончатся, стена накроет героя. Выполни все задания, чтобы спасти героя.' }
+            'RU': { win: 'ВЫ ВЫЖИЛИ!', lose: 'ВЫ ПРОИГРАЛИ!', btn: 'ИГРАТЬ СНОВА' },
+            'EN': { win: 'YOU SURVIVED!', lose: 'GAME OVER', btn: 'PLAY AGAIN' },
+            'FR': { win: 'VOUS AVEZ SURVÉCU !', lose: 'PERDU !', btn: 'REJOUER' },
+            'ES': { win: '¡HAS SOBREVIVIDO!', lose: '¡HAS PERDIDO!', btn: 'JUGAR DE NUEVO' },
+            'DE': { win: 'DU HAST ÜBERLEBT!', lose: 'VERLOREN!', btn: 'NOCHMAL SPIELEN' },
+            'ZH': { win: '你活下来了！', lose: '游戏结束!', btn: '再玩一次' },
+            'JA': { win: '生き残った！', lose: 'ゲームオーバー', btn: 'もう一度プレイ' },
+            'KO': { win: '살아남았습니다!', lose: '게임 오버', btn: '다시 플레이' },
+            'MATH': { win: 'ВЫ ВЫЖИЛИ!', lose: 'ВЫ ПРОИГРАЛИ!', btn: 'ИГРАТЬ СНОВА' }
         };
 
         if (defaults[lang]) {
             winInput.value = defaults[lang].win;
             if (loseInput) loseInput.value = defaults[lang].lose;
             btnInput.value = defaults[lang].btn;
-            if (rulesInput) rulesInput.value = defaults[lang].rules;
+            if (rulesInput) rulesInput.value = globalThis.EscapeWallProject.rules[lang];
         }
     }
 
@@ -817,7 +818,15 @@ let tasks = [];
 
     function updatePreview() {
         const frame = document.getElementById('preview-frame');
-        frame.srcdoc = buildGameHTML(true);
+        const state = globalThis.EscapeWallProject.read(collectState());
+        const wrongSteps = document.getElementById('s-incorrect-steps');
+        wrongSteps.min = Number(state.settings['s-correct-steps']) + 1;
+        for (const id of ['s-mistakes', 's-correct-steps', 's-incorrect-steps']) {
+            const input = document.getElementById(id);
+            if (input.value !== state.settings[id]) input.value = state.settings[id];
+        }
+        document.getElementById('starting-distance').value = globalThis.EscapeWallProject.roundSetup(state).distance;
+        frame.srcdoc = globalThis.EscapeWallProject.render(state, true, previewTab, previewEndState);
         scheduleSave();
     }
 
