@@ -7,6 +7,8 @@ import '../../builders/tic-tac-toe/project.js';
 import '../../builders/tic-tac-toe/game-style.js';
 import '../../builders/tic-tac-toe/game.js';
 import '../../builders/tic-tac-toe/standalone.js';
+import '../../builders/escape-the-wall/themes.js';
+import '../../builders/escape-the-wall/project.js';
 
 const repository = 'letsgovamosandiamo/inky-paws-game-builders';
 const repositoryID = '1387121550';
@@ -14,7 +16,6 @@ const branch = 'main';
 const pages = 'https://letsgovamosandiamo.github.io/inky-paws-game-builders/';
 const editorOrigin = new URL(pages).origin;
 const gitAPI = 'https://api.github.com';
-const gameDirectory = 'published-games/tic-tac-toe';
 const sessionLifetime = 5 * 60_000;
 const maxProjectSize = 40 * 1024 * 1024;
 const isKey = value => /^[a-f0-9]{64}$/.test(value || '');
@@ -120,7 +121,7 @@ export function createPublisher(env, request = fetch) {
     }
   }
 
-  async function readProject(req) {
+  async function readProject(req, game) {
     if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
       throw new RequestError(415, 'Send a Tic-Tac-Toe project as JSON.');
     }
@@ -138,7 +139,13 @@ export function createPublisher(env, request = fetch) {
       chunks.push(chunk);
     }
     try {
-      const project = globalThis.TicTacToeProject.read(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      const state = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if (game === 'escape-the-wall') {
+        const project = globalThis.EscapeWallProject.read(state);
+        if (!project.tasks.length) throw new Error('Add a question before publishing.');
+        return project;
+      }
+      const project = globalThis.TicTacToeProject.read(state);
       if (!project.questions.length) throw new Error('Add a question before publishing.');
       return project;
     } catch (error) {
@@ -146,14 +153,15 @@ export function createPublisher(env, request = fetch) {
     }
   }
 
-  async function upload(req, token) {
-    const project = await readProject(req);
-    const html = globalThis.ticTacToeGameHTML(project);
-    const slug = project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'game';
+  async function upload(req, token, game) {
+    const project = await readProject(req, game);
+    const isWall = game === 'escape-the-wall';
+    const html = isWall ? globalThis.EscapeWallProject.render(project) : globalThis.ticTacToeGameHTML(project);
+    const slug = isWall ? game : project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'game';
     const id = slug + '-' + randomUUID();
-    const path = gameDirectory + '/' + id + '/index.html';
+    const path = 'published-games/' + game + '/' + id + '/index.html';
     const body = JSON.stringify({
-      message: 'Publish Tic-Tac-Toe game ' + id, branch, content: Buffer.from(html).toString('base64')
+      message: 'Publish game ' + id, branch, content: Buffer.from(html).toString('base64')
     });
     let result;
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -186,8 +194,9 @@ export function createPublisher(env, request = fetch) {
         return await authenticate(req, res, url);
       }
       if (req.method === 'GET' && url.pathname === '/health') return respond(res, 200, { ok: true });
-      if (!['/api/session', '/api/publish'].includes(url.pathname)) return respond(res, 404, { error: 'Route not found.' });
-      if (req.headers.origin !== editorOrigin) throw new RequestError(403, 'Publish from the hosted Tic-Tac-Toe builder.');
+      const isWall = url.pathname === '/api/publish/escape-the-wall';
+      if (!isWall && !['/api/session', '/api/publish'].includes(url.pathname)) return respond(res, 404, { error: 'Route not found.' });
+      if (req.headers.origin !== editorOrigin) throw new RequestError(403, 'Publish from the hosted Inky Paws builder.');
       res.setHeader('Access-Control-Allow-Origin', editorOrigin);
       res.setHeader('Vary', 'Origin');
       if (req.method === 'OPTIONS') {
@@ -208,7 +217,7 @@ export function createPublisher(env, request = fetch) {
       if (url.pathname === '/api/session') return respond(res, 200, { ready: Boolean(session?.token) });
       if (!session?.token) throw new RequestError(401, 'Sign in to GitHub before publishing.');
       sessions.delete(challenge);
-      return respond(res, 201, await upload(req, session.token));
+      return respond(res, 201, await upload(req, session.token, isWall ? 'escape-the-wall' : 'tic-tac-toe'));
     } catch (error) {
       if (!(error instanceof RequestError)) {
         console.error('Publisher request failed:', error.name);

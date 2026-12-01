@@ -1,4 +1,4 @@
-window.publishTicTacToe = async function (project, status) {
+window.publishTicTacToe = async function (project, status, game = 'tic-tac-toe') {
   if (!window.ticTacToePublisherURL) {
     throw new Error('Automatic publishing requires the school or repository administrator to configure the GitHub publisher. Download HTML is available now.');
   }
@@ -36,14 +36,15 @@ window.publishTicTacToe = async function (project, status) {
       await delay(1500);
     }
     status('Uploading to GitHub…');
-    published = await api('/api/publish', {
+    const route = game === 'tic-tac-toe' ? '/api/publish' : '/api/publish/' + game;
+    published = await api(route, {
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(project), signal: AbortSignal.timeout(120_000)
     });
   } finally {
     if (!popup.closed) popup.close();
   }
   const url = new URL(published.url);
-  const sitePath = new URL('../../published-games/tic-tac-toe/', location.href);
+  const sitePath = new URL('../../published-games/' + game + '/', location.href);
   if (url.origin !== sitePath.origin || !url.pathname.startsWith(sitePath.pathname) ||
       !/^[a-z0-9-]+\/index\.html$/.test(url.pathname.slice(sitePath.pathname.length)) ||
       !/^[a-f0-9]{64}$/.test(published.sha256)) {

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escape the Wall · Inky Paws Game Builders</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <style>
+        :root {
+            --primary: #8a5cf0;
+            --bg: #130c26;
+            --panel: #1c1436;
+            --text: #f3eefb;
+            --accent: #e0b055;
+            --secondary: #e0b055;
+        }
+        * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        #main-row { display: flex; flex: 1; min-height: 0; }
+
+        #settings-panel { width: 50%; height: 100%; overflow-y: auto; padding: 20px; background: var(--panel); border-right: 2px solid var(--primary); scrollbar-width: thin; scrollbar-color: var(--primary) var(--panel); }
+        #settings-panel::-webkit-scrollbar { width: 10px; }
+        #settings-panel::-webkit-scrollbar-track { background: var(--panel); }
+        #settings-panel::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--secondary), var(--primary)); border-radius: 6px; border: 2px solid var(--panel); }
+        #settings-panel::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+        #preview-panel { width: 50%; height: 100%; position: relative; background: #000; display: flex; flex-direction: column; }
+
+        #author-bar { flex-shrink: 0; height: 34px; background: var(--panel); border-top: 1px solid var(--primary); display: flex; align-items: center; justify-content: center; }
+        #author-bar a { display: flex; align-items: center; gap: 8px; color: #aaa; text-decoration: none; font-size: 13px; }
+        #author-bar a:hover { color: var(--accent); }
+        #author-bar img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+
+        h1 { color: var(--accent); margin-top: 0; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; text-shadow: none; transition: text-shadow 0.25s; }
+        h1:hover, h1:focus-within { text-shadow: 0 0 6px rgba(224,176,85,0.55), 0 0 18px rgba(224,176,85,0.3); }
+        h1 a { display: block; color: inherit; text-decoration: none; cursor: pointer; }
+        .section { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #2a2245; }
+        .section h2 { font-size: 18px; color: var(--primary); margin: 0 0 15px 0; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        .hint { font-size: 12px; color: #888; margin: -8px 0 12px 0; line-height: 1.4; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .input-group { margin-bottom: 10px; display: flex; flex-direction: column; gap: 5px; }
+        label { font-size: 13px; color: #aaa; display: flex; justify-content: space-between;}
+        input[type="text"], input[type="number"], select, input[type="color"] { width: 100%; padding: 10px; background: #000; border: 1px solid #555; color: #fff; border-radius: 6px; outline: none; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 4px; background: linear-gradient(90deg, var(--secondary), var(--primary)); outline: none; cursor: pointer; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--secondary); border: 2px solid #0b0818; box-shadow: 0 0 8px var(--secondary), 0 0 2px rgba(0,0,0,0.6); cursor: pointer; }
+        input[type="range"]::-moz-range-track { height: 6px; border-radius: 4px; background: linear-gradient(90deg, var(--secondary), var(--primary)); }
+        input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--secondary); border: 2px solid #0b0818; box-shadow: 0 0 8px var(--secondary); cursor: pointer; }
+        input:focus, select:focus { border-color: var(--accent); }
+
+        .file-upload { display: flex; gap: 10px; align-items: center; }
+        .file-upload input[type="file"] { flex: 0 0 auto; width: 165px; overflow: hidden; color: transparent; font-size: 12px; padding: 0; border: none; background: none; }
+        .file-upload input[type="file"]::file-selector-button {
+            background: rgba(224,176,85,0.1); border: 1px solid var(--accent); color: var(--accent);
+            padding: 9px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; font-family: inherit;
+            cursor: pointer; transition: 0.2s; white-space: nowrap;
+        }
+        .file-upload input[type="file"]::file-selector-button:hover { background: var(--accent); color: #241a0a; }
+
+        .checkbox-label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; font-size: 14px; cursor: pointer; }
+        .checkbox-label input { width: 16px; height: 16px; accent-color: var(--secondary); }
+
+        .theme-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 15px; }
+        .theme-card { background: #221a3a; border: 2px solid #3d3260; border-radius: 8px; padding: 10px 3px; text-align: center; cursor: pointer; transition: 0.2s; font-size: 12px; font-weight: bold; display: flex; flex-direction: column; gap: 4px; align-items: center;}
+        .theme-card span { font-size: 24px; }
+        .theme-card:hover { border-color: var(--primary); background: #2a2148; }
+        .theme-card.active { border-color: var(--secondary); background: rgba(224, 176, 85, 0.1); box-shadow: 0 0 15px rgba(224, 176, 85, 0.25); }
+
+        .task-card { background: #221a3a; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid var(--secondary); }
+        .task-row { display: grid; grid-template-columns: 24px 100px 1.4fr 1fr 1fr 22px; gap: 6px; align-items: center; padding: 6px 2px; border-top: 1px solid #2a2245; }
+        .task-row:first-child { border-top: none; }
+        .task-row input { width: 100%; padding: 7px 8px; background: #000; border: 1px solid #3d3260; color: #fff; border-radius: 6px; font-size: 12px; outline: none; }
+        .task-row input:focus { border-color: var(--accent); }
+        .task-row input[disabled] { background: #111; border-color: #241f38; color: #4a4460; cursor: not-allowed; }
+        .task-row .row-num { color: var(--primary); font-weight: 700; font-size: 12px; text-align: center; }
+        .task-row .row-del { color: #e74c3c; text-align: center; cursor: pointer; font-size: 14px; }
+        .task-row input.type-unrecognized { border-color: #e74c3c; }
+        .task-warning { font-size: 11px; color: #e74c3c; padding: 2px 2px 6px 2px; }
+        #type-dropdown, #bool-dropdown { display: none; position: fixed; z-index: 2000; background: #000; border: 1px solid var(--primary); border-radius: 8px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.6); }
+        .dropdown-option { padding: 9px 12px; font-size: 13px; color: #e3d8ff; cursor: pointer; }
+        .dropdown-option:hover { background: var(--accent); color: #241a0a; }
+        .btn { background: var(--primary); color: #fff; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn:hover { filter: brightness(1.2); }
+        .btn-danger { background: #e74c3c; }
+        .btn-success {
+            width: 100%; font-size: 15px; padding: 13px 10px;
+            background: rgba(224, 176, 85, 0.08); color: var(--accent);
+            border: 2px solid var(--accent); border-radius: 8px;
+            font-weight: 700; letter-spacing: 0.4px; cursor: pointer;
+            box-shadow: 0 0 16px rgba(224, 176, 85, 0.3), inset 0 0 14px rgba(224, 176, 85, 0.06);
+            transition: 0.25s;
+        }
+        .btn-success:hover { background: var(--accent); color: #241a0a; box-shadow: 0 0 28px rgba(224, 176, 85, 0.65); transform: translateY(-1px); }
+
+        .btn-io { width: 100%; font-size: 14px; padding: 13px 10px; border-radius: 8px; font-weight: 700; letter-spacing: 0.3px; cursor: pointer; transition: 0.25s; }
+        .btn-io-green { background: rgba(46,204,113,0.12); border: 2px solid #2ecc71; color: #7ee6a3; }
+        .btn-io-green:hover { background: #2ecc71; color: #0b2417; box-shadow: 0 0 24px rgba(46,204,113,0.55); transform: translateY(-1px); }
+        .btn-io-blue { background: rgba(52,152,219,0.12); border: 2px solid #3498db; color: #8fc9ef; }
+        .btn-io-blue:hover { background: #3498db; color: #0a1c29; box-shadow: 0 0 24px rgba(52,152,219,0.55); transform: translateY(-1px); }
+        .btn-io-amber { background: rgba(224,176,85,0.1); border: 2px solid #e0b055; color: #f0d9ab; }
+        .btn-io-amber:hover { background: #e0b055; color: #241a0a; box-shadow: 0 0 24px rgba(224,176,85,0.55); transform: translateY(-1px); }
+
+        #preview-panel-header { flex-shrink: 0; padding: 12px 10px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 2.5px; color: var(--secondary); background: linear-gradient(180deg, var(--panel), rgba(28,20,54,0.5)); border-bottom: 1px solid rgba(138,92,240,0.4); text-shadow: 0 0 10px rgba(224,176,85,0.5); }
+        #preview-panel-header::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--secondary); box-shadow: 0 0 6px var(--secondary); margin-right: 8px; vertical-align: middle; }
+        #preview-tabs, #preview-end-subtabs { flex-shrink: 0; display: flex; gap: 6px; padding: 8px 10px; justify-content: center; flex-wrap: wrap; background: rgba(0,0,0,0.2); border-bottom: 1px solid rgba(138,92,240,0.25); }
+        #preview-end-subtabs { padding-top: 0; border-bottom: 1px solid rgba(138,92,240,0.25); }
+        .preview-tab-btn, .preview-subtab-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(138,92,240,0.4); color: #b8aed6; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 8px; cursor: pointer; transition: 0.15s; }
+        .preview-tab-btn:hover, .preview-subtab-btn:hover { background: rgba(138,92,240,0.15); color: #fff; }
+        .preview-tab-btn.active, .preview-subtab-btn.active { background: var(--accent); border-color: var(--accent); color: #241a0a; }
+        #iframe-wrapper { flex: 1; padding: 20px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 20%, #241a44 0%, #150e29 55%, #0c0818 100%); }
+        iframe { width: 100%; max-width: 960px; aspect-ratio: 16/9; border: 1px solid rgba(138, 92, 240, 0.5); border-radius: 10px; background: #000; box-shadow: 0 0 40px rgba(138, 92, 240, 0.15), 0 10px 40px rgba(0,0,0,0.6); }
+
+        #code-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--panel); width: 100%; max-width: 500px; border-radius: 12px; padding: 30px; border: 2px solid var(--accent); text-align: center; }
+        .success-icon { font-size: 48px; margin-bottom: 10px; }
+        .instruction-box { background: rgba(224, 176, 85, 0.08); border: 1px dashed var(--accent); padding: 15px; border-radius: 8px; margin: 20px 0; font-size: 16px; font-weight: 600; color: var(--accent); }
+
+        #formula-panel {
+            display: none; position: fixed; top: 90px; right: 26px; width: 360px; height: 480px;
+            max-height: 80vh; background: var(--panel); border: 2px solid var(--primary); border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.65); z-index: 1600; flex-direction: column; overflow: hidden;
+        }
+        #formula-panel-header {
+            flex-shrink: 0; padding: 10px 14px; background: linear-gradient(180deg, #2a2148, var(--panel));
+            border-bottom: 1px solid rgba(138,92,240,0.4); cursor: move; user-select: none;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        #formula-panel-header span.fp-title { font-size: 13px; font-weight: 700; letter-spacing: 0.4px; color: var(--accent); text-transform: uppercase; }
+        #formula-panel-header .fp-close { cursor: pointer; color: #aaa; font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+        #formula-panel-header .fp-close:hover { color: #fff; background: rgba(255,255,255,0.08); }
+
+        #formula-hint { flex-shrink: 0; font-size: 11px; line-height: 1.4; color: #b8aede; background: rgba(138,92,240,0.12); border-bottom: 1px solid rgba(138,92,240,0.4); padding: 8px 12px; }
+        #formula-hint b { color: var(--accent); }
+
+        #formula-tabs { flex-shrink: 0; display: flex; gap: 4px; padding: 8px 10px 0 10px; }
+        .fp-tab { flex: 1; text-align: center; padding: 7px 4px; font-size: 12px; font-weight: 600; color: #aaa; background: #1a1430; border: 1px solid #2a2245; border-radius: 6px 6px 0 0; cursor: pointer; }
+        .fp-tab.active { color: var(--accent); background: rgba(224,176,85,0.08); border-color: var(--accent); border-bottom-color: transparent; }
+
+        #formula-search-wrap { flex-shrink: 0; padding: 8px 10px; border-bottom: 1px solid #2a2245; }
+        #formula-search { width: 100%; padding: 7px 10px; background: #000; border: 1px solid #3d3260; color: #fff; border-radius: 6px; font-size: 12px; outline: none; }
+        #formula-search:focus { border-color: var(--accent); }
+
+        #formula-list { flex: 1; overflow-y: auto; padding: 8px 10px 12px 10px; scrollbar-width: thin; scrollbar-color: var(--primary) var(--panel); }
+        #formula-list::-webkit-scrollbar { width: 8px; }
+        #formula-list::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 6px; }
+
+        .fp-group-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #8a80a8; margin: 10px 0 5px 2px; }
+        .fp-group-title:first-child { margin-top: 0; }
+        .fp-item { background: #221a3a; border: 1px solid #2a2245; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; transition: 0.15s; }
+        .fp-item:hover { border-color: var(--accent); background: rgba(224,176,85,0.08); }
+        .fp-item:active { transform: scale(0.98); }
+        .fp-item .fp-katex { font-size: 15px; color: #fff; overflow-x: auto; }
+        .fp-item .fp-label { font-size: 11px; color: #9a90b8; margin-top: 3px; }
+        .fp-empty { font-size: 12px; color: #777; text-align: center; padding: 20px 10px; }
+        .fp-toast { position: fixed; z-index: 1700; background: var(--accent); color: #241a0a; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.4); pointer-events: none; opacity: 0; transition: opacity 0.2s, transform 0.2s; }
+        .fp-toast.show { opacity: 1; }
+    #escape-embed-result[hidden] { display: none; }
+</style>
+<script defer src="../../js/shared/project-files.js"></script>
+<script defer src="../tic-tac-toe/publisher-config.js"></script>
+<script defer src="../tic-tac-toe/publish.js?v=escape-the-wall"></script>
+<script defer src="themes.js"></script>
+<script defer src="project.js"></script>
+<script defer src="editor.js"></script>
+</head>
+<body>
+
+<div id="main-row">
+<div id="settings-panel">
+    <a href="../../index.html" style="color:var(--accent)">✦ Inky Paws · All Game Builders</a>
+    <h1>Escape the Wall · Спасись от стены</h1>
+    <a href="https://vk.ru/kylenglish" target="_blank" rel="noopener" style="color:var(--accent)">@kylenglish</a>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background: rgba(0,0,0,0.25); border: 1px solid #2a2245; border-radius: 12px; padding: 10px 14px; margin-bottom: 16px;">
+        <span style="font-size:12px; color:#9a90b8;">Настройки сохраняются автоматически в этом браузере</span>
+        <button class="btn" style="background: rgba(138,92,240,0.15); border:1px solid var(--primary); color:#e3d8ff; padding:8px 14px; font-size:12px; white-space:nowrap;" onclick="openResetModal()">↺ Сбросить всё</button>
+    </div>
+
+    <div id="copy-paste-hint" style="display:flex; align-items:center; gap:8px; background: rgba(224,176,85,0.08); border: 1px solid rgba(224,176,85,0.35); border-radius: 12px; padding: 8px 14px; margin-bottom: 16px; font-size: 12px; color: #d9c9a3;">
+        <span style="font-size:14px;">💡</span>
+        <span>Копировать — <b>Ctrl+C</b> (Windows/Linux) / <b>⌘+C</b> (Mac), вставлять — <b>Ctrl+V</b> (Windows/Linux) / <b>⌘+V</b> (Mac).</span>
+    </div>
+
+    <div class="section">
+        <h2>1. Общее оформление</h2>
+        <div class="theme-cards" id="theme-container">
+            <div class="theme-card active" onclick="setTheme('mountains', this)"><span>🏔️</span> Снежная лавина</div>
+            <div class="theme-card" onclick="setTheme('bees', this)"><span>🐝</span> Пчёлы</div>
+            <div class="theme-card" onclick="setTheme('paint', this)"><span>🎨</span> Краска</div>
+            <div class="theme-card" onclick="setTheme('wave', this)"><span>🌊</span> Волна</div>
+            <div class="theme-card" onclick="setTheme('rain', this)"><span>🍂</span> Осенний дождь</div>
+            <div class="theme-card" onclick="setTheme('custom', this)"><span>🖼️</span> Своё оформление</div>
+        </div>
+
+        <div class="input-group" id="custom-wall-group" style="display:none; margin-top: 10px;">
+            <label>Своя текстура стены (URL или файл)</label>
+            <div class="file-upload">
+                <input type="text" id="s-wall-url" placeholder="URL изображения" oninput="updatePreview()">
+                <input type="file" id="f-wall" accept="image/*" onchange="handleFile(this, 's-wall-url', 'scene')">
+            </div>
+            <span class="hint" id="s-wall-url-info" style="margin:4px 0 0 0;"></span>
+        </div>
+
+        <div class="input-group" style="margin-top: 10px; display: none;" id="custom-bg-group">
+            <label>Свой фон (URL или файл)</label>
+            <div class="file-upload">
+                <input type="text" id="s-bg-url" value="" oninput="updatePreview()" placeholder="URL картинки">
+                <input type="file" id="f-bg" accept="image/*" onchange="handleFile(this, 's-bg-url', 'scene')">
+            </div>
+            <span class="hint" id="s-bg-url-info" style="margin:4px 0 0 0;"></span>
+        </div>
+
+        <input type="hidden" id="s-bg-internal" value="">
+        <input type="hidden" id="s-wall-internal" value="">
+        <input type="hidden" id="s-hero-happy-internal" value="">
+        <input type="hidden" id="s-hero-scared-internal" value="">
+        <input type="hidden" id="s-hero-aspect-internal" value="0.82">
+
+        <div class="grid-2" style="margin-top: 15px;">
+            <div class="input-group">
+                <label>Цвет интерфейса (свечение, кнопки, все рамки)</label>
+                <input type="color" id="s-color-theme" value="#00e5ff" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Цвет текста</label>
+                <input type="color" id="s-color-text" value="#ffffff" onchange="updatePreview()">
+            </div>
+        </div>
+
+        <div class="input-group" style="margin-top: 10px;">
+            <label>Язык интерфейса</label>
+            <select id="s-lang" onchange="updateLangDefaults(); updatePreview()">
+                <option value="RU">Русский</option>
+                <option value="EN">English</option>
+                <option value="FR">Français</option>
+                <option value="ES">Español</option>
+                <option value="DE">Deutsch</option>
+                <option value="ZH">Chinese (中文)</option>
+                <option value="JA">Japanese (日本語)</option>
+                <option value="KO">Korean (한국어)</option>
+                <option value="MATH" selected>Математика (LaTeX)</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Шрифт текста</label>
+            <select id="s-font" onchange="updatePreview()">
+                <option value="Montserrat" selected>Montserrat (Современный)</option>
+                <option value="PT Sans">PT Sans (Обычный)</option>
+                <option value="Open Sans">Open Sans (Классика)</option>
+                <option value="Roboto">Roboto (Нейтральный)</option>
+                <option value="Rubik">Rubik (Закруглённый)</option>
+                <option value="Nunito">Nunito (Дружелюбный)</option>
+                <option value="Oswald">Oswald (Плакатный, сжатый)</option>
+                <option value="Comfortaa">Comfortaa (Геометрический)</option>
+                <option value="Yeseva One">Yeseva One (Декоративный, жирный)</option>
+                <option value="Marck Script">Marck Script (Рукописный)</option>
+            </select>
+        </div>
+
+        <div class="grid-2" style="margin-top: 10px;">
+            <label class="checkbox-label"><input type="checkbox" id="s-neon-border" checked onchange="updatePreview()"> Неон рамок</label>
+            <label class="checkbox-label"><input type="checkbox" id="s-particles" checked onchange="updatePreview()"> Частицы у стены</label>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+            <label class="checkbox-label"><input type="checkbox" id="s-neon-text" checked onchange="updatePreview()"> Неон текста</label>
+            <label class="checkbox-label"><input type="checkbox" id="s-wall-glow" checked onchange="updatePreview()"> Линия-подсветка низа стены</label>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>2. Герой</h2>
+        <p class="hint" id="hero-hint-builtin">Если ничего не загружать — герой возьмётся из выбранной темы (для «Своё оформление» загрузка героя обязательна, для остальных тем — по желанию).</p>
+
+        <div id="custom-hero-group">
+            <div class="input-group" style="margin-top: 10px;">
+                <label>Герой — радость (URL или файл)</label>
+                <div class="file-upload">
+                    <input type="text" id="s-char-happy-url" placeholder="URL картинки" oninput="updatePreview()">
+                    <input type="file" id="f-char-happy" accept="image/*" onchange="handleFile(this, 's-char-happy-url', 'hero')">
+                </div>
+                <span class="hint" id="s-char-happy-url-info" style="margin:4px 0 0 0;"></span>
+            </div>
+            <div class="input-group" style="margin-top: 10px;">
+                <label>Герой — испуг (URL или файл)</label>
+                <div class="file-upload">
+                    <input type="text" id="s-char-scared-url" placeholder="URL картинки" oninput="updatePreview()">
+                    <input type="file" id="f-char-scared" accept="image/*" onchange="handleFile(this, 's-char-scared-url', 'hero')">
+                </div>
+                <span class="hint" id="s-char-scared-url-info" style="margin:4px 0 0 0;"></span>
+            </div>
+        </div>
+
+        <p class="hint" style="margin-top: 15px;">В окне предпросмотра героя можно перетаскивать мышью — это меняет позицию, а тянуть за правый нижний угол — меняет размер.</p>
+
+        <div class="grid-2" style="margin-top: 10px;">
+            <div class="input-group">
+                <label>Анимация покоя</label>
+                <select id="s-anim-idle" onchange="updatePreview()">
+                    <option value="float" selected>Парение</option>
+                    <option value="none">Покой</option>
+                    <option value="jump">Прыжок</option>
+                    <option value="shake">Тряска</option>
+                    <option value="pulse">Пульс</option>
+                    <option value="spin">Наклон</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Анимация — верный ответ</label>
+                <select id="s-anim-correct" onchange="updatePreview()">
+                    <option value="jump" selected>Прыжок</option>
+                    <option value="none">Покой</option>
+                    <option value="float">Парение</option>
+                    <option value="shake">Тряска</option>
+                    <option value="pulse">Пульс</option>
+                    <option value="spin">Наклон</option>
+                </select>
+            </div>
+            <div class="input-group" style="grid-column: span 2;">
+                <label>Анимация — ошибка (усиливается по мере потери жизней)</label>
+                <select id="s-anim-wrong" onchange="updatePreview()">
+                    <option value="shake" selected>Тряска</option>
+                    <option value="none">Покой</option>
+                    <option value="float">Парение</option>
+                    <option value="jump">Прыжок</option>
+                    <option value="pulse">Пульс</option>
+                    <option value="spin">Наклон</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 10px;">
+            <div class="input-group">
+                <label><span>Размер героя:</span> <span id="val-char-size">12%</span></label>
+                <input type="range" id="s-char-size" min="6" max="30" value="12" step="0.5" oninput="document.getElementById('val-char-size').innerText = this.value + '%'; updatePreview();">
+            </div>
+            <div class="input-group">
+                <label><span>Позиция по вертикали (от низа):</span> <span id="val-char-pos">42%</span></label>
+                <input type="range" id="s-char-pos" min="4" max="80" value="42" step="0.5" oninput="document.getElementById('val-char-pos').innerText = this.value + '%'; updatePreview();">
+            </div>
+            <div class="input-group" style="grid-column: span 2;">
+                <label><span>Позиция по горизонтали:</span> <span id="val-char-pos-x">50%</span></label>
+                <input type="range" id="s-char-pos-x" min="0" max="100" value="50" step="0.5" oninput="document.getElementById('val-char-pos-x').innerText = this.value + '%'; updatePreview();">
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>3. Геймплей</h2>
+        <p class="hint">Высота стены напрямую зависит от оставшихся жизней: с каждой ошибкой стена поднимается ближе к голове героя, и чем меньше жизней остаётся — тем резче и быстрее следующий скачок. Верный ответ даёт отскок-подтверждение, но не двигает стену обратно. Когда жизни заканчиваются — стена одним движением перекрывает героя, и экран темнеет.</p>
+        <div class="grid-2">
+            <div class="input-group">
+                <label>Жизней</label>
+                <input type="number" id="s-lives" value="3" min="1" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Таймер на один вопрос (секунд, 0 = выключен)</label>
+                <input type="number" id="s-timer" value="0" min="0" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Текст при победе</label>
+                <textarea id="s-txt-win" rows="2" oninput="updatePreview()">YOU SURVIVED!</textarea>
+            </div>
+            <div class="input-group">
+                <label>Текст при поражении</label>
+                <textarea id="s-txt-lose" rows="2" oninput="updatePreview()">ВЫ ПРОИГРАЛИ!</textarea>
+            </div>
+
+<div class="input-group">
+    <label>Цвет текста при победе</label>
+    <input type="color" id="s-color-win" value="#2ecc71" onchange="updatePreview()">
+</div>
+
+<div class="input-group">
+    <label>Цвет текста при поражении</label>
+    <input type="color" id="s-color-lose" value="#e74c3c" onchange="updatePreview()">
+</div>
+
+            <div class="input-group" style="grid-column: span 2;">
+                <label>Текст кнопки в конце</label>
+                <input type="text" id="s-txt-btn" value="PLAY AGAIN" oninput="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Цвет сердечек</label>
+                <input type="color" id="s-color-hearts" value="#ff2d55" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Цвет неона сердечек</label>
+                <input type="color" id="s-color-hearts-neon" value="#ff2d55" onchange="updatePreview()">
+            </div>
+            <div class="input-group" style="grid-column: span 2;">
+                <label class="checkbox-label"><input type="checkbox" id="s-neon-hearts" checked onchange="updatePreview()"> Неон для сердечек</label>
+            </div>
+            <div class="input-group" style="grid-column: span 2; margin-top: 6px;">
+                <p class="hint">В окне предпросмотра сердечки (жизни) можно перетаскивать мышью — это меняет позицию, а тянуть за правый нижний угол — меняет размер всех сердечек сразу. Если сердечки не помещаются в один ряд, поставьте нужное значение переноса в параметре "Сердечек в ряд".</p>
+            </div>
+            <div class="input-group">
+                <label><span>Размер сердечек:</span> <span id="val-lives-size">6.5%</span></label>
+                <input type="range" id="s-lives-size" min="3" max="15" value="6.5" step="0.25" oninput="document.getElementById('val-lives-size').innerText = this.value + '%'; updatePreview();">
+            </div>
+            <div class="input-group">
+                <label>Сердечек в ряд (0 = все в одну строку)</label>
+                <input type="number" id="s-lives-per-row" value="0" min="0" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label><span>Позиция по вертикали (от верха):</span> <span id="val-lives-pos-y">2.5%</span></label>
+                <input type="range" id="s-lives-pos-y" min="0" max="100" value="2.5" step="0.5" oninput="document.getElementById('val-lives-pos-y').innerText = this.value + '%'; updatePreview();">
+            </div>
+            <div class="input-group">
+                <label><span>Позиция по горизонтали:</span> <span id="val-lives-pos-x">2%</span></label>
+                <input type="range" id="s-lives-pos-x" min="0" max="100" value="2" step="0.5" oninput="document.getElementById('val-lives-pos-x').innerText = this.value + '%'; updatePreview();">
+            </div>
+            <div class="input-group" style="grid-column: span 2;">
+                <label class="checkbox-label"><input type="checkbox" id="s-show-start-screen" checked onchange="updatePreviewStartTabVisibility(); updatePreview();"> Показывать экран старта (кнопка «Играть»)</label>
+            </div>
+            <div class="input-group" style="grid-column: span 2;">
+                <label class="checkbox-label"><input type="checkbox" id="s-rules-enabled" checked onchange="document.getElementById('rules-text-group').style.display = this.checked ? 'block' : 'none'; document.getElementById('rules-width-group').style.display = this.checked ? 'block' : 'none'; updatePreviewRulesTabVisibility(); updatePreview();"> Показывать экран с правилами перед игрой</label>
+            </div>
+            <div class="input-group" id="rules-text-group" style="grid-column: span 2;">
+                <label>Текст правил</label>
+                <textarea id="s-rules-text" rows="4" oninput="updatePreview()" style="width:100%; box-sizing:border-box; background:#1c1530; border:1px solid #3d3260; border-radius:8px; color:#fff; font-family:inherit; padding:10px; resize:vertical;">У тебя 3 жизни. За каждый неправильный ответ стена опускается ближе к герою. Когда жизни закончатся, стена накроет героя. Выполни все задания, чтобы спасти героя.</textarea>
+            </div>
+            <div class="input-group" id="rules-width-group" style="grid-column: span 2;">
+                <label><span>Масштаб окна с правилами:</span> <span id="val-rules-scale">100%</span></label>
+                <input type="range" id="s-rules-scale" min="50" max="200" value="100" step="5" oninput="document.getElementById('val-rules-scale').innerText = this.value + '%'; updatePreview();">
+                <p class="hint" style="margin-top: 6px;">В окне предпросмотра можно потянуть за правый нижний угол этого блока — он будет увеличиваться/уменьшаться целиком (текст, кнопка, отступы) сразу и в ширину, и в высоту.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>4. Панель заданий (Дизайн и Позиция)</h2>
+        <p class="hint">Панель зафиксирована по ширине. <b>В окне предпросмотра её можно двигать вверх/вниз и менять высоту за правый нижний угол!</b></p>
+        <div class="input-group" style="margin-bottom: 10px;">
+            <label class="checkbox-label"><input type="checkbox" id="s-task-decoration" checked onchange="document.getElementById('task-decoration-fields').style.display = this.checked ? 'grid' : 'none'; document.getElementById('task-decoration-hint').style.display = this.checked ? 'none' : 'block'; updatePreview();"> Оформление панели заданий</label>
+        </div>
+        <div class="grid-2" id="task-decoration-fields">
+            <div class="input-group">
+                <label>Цвет фона панели</label>
+                <input type="color" id="s-task-bg-color" value="#0a0a0f" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Прозрачность</label>
+                <input type="range" id="s-task-bg-alpha" min="0" max="1" step="0.05" value="0.1" oninput="updatePreview()">
+            </div>
+        </div>
+        <p class="hint" id="task-decoration-hint" style="display:none;">Панель полностью прозрачная — без фона, рамки и свечения.</p>
+        <div class="grid-2" style="margin-top: 10px;">
+            <div class="input-group">
+                <label>Позиция Y (%)</label>
+                <input type="number" id="s-task-y" value="58" step="0.5" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Высота (%)</label>
+                <input type="number" id="s-task-h" value="40" step="0.5" onchange="updatePreview()">
+            </div>
+            <div class="input-group">
+                <label>Размер шрифта (% от ширины экрана)</label>
+                <input type="number" id="s-task-font-size" value="2.5" min="1" max="6" step="0.1" oninput="document.getElementById('val-task-font-px').innerText = '≈ ' + Math.round(this.value * 8) + 'px'; updatePreview()" onchange="updatePreview()">
+                <span class="hint" id="val-task-font-px" style="margin:2px 0 0 0;">≈ 20px</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">5. Задания <span style="display:flex; gap:8px; flex-wrap:wrap;"><span onclick="toggleFormulaPanel()" style="cursor:pointer; font-size:13px; font-weight:600; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 4px 10px; text-transform:none;">Шпаргалка формул</span><span onclick="document.getElementById('prompt-text').value = buildPromptText(); document.getElementById('prompt-modal').style.display='flex';" style="cursor:pointer; font-size:13px; font-weight:600; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 4px 10px; text-transform:none;">Промпт для нейросети</span></span></h2>
+        <p class="hint">Выбор ответа — один правильный из нескольких · Множественный выбор — можно отметить сразу несколько правильных · Верно/Неверно — сразу готовые кнопки «Верно» и «Неверно», просто указываешь, какая из них верна · Ввод ответа — печатает сам, можно несколько верных через | · Порядок слов — собрать фразу из слов по порядку · Свободный ответ — устный, засчитывается кнопкой «OK»</p>
+        <p class="hint">Задания можно вставить из таблицы (Excel/Google Таблицы). Поля «Тип» и «Верно/Неверно» можно печатать или вставлять как обычный текст, либо кликнуть и выбрать из подсказки.</p>
+        <label class="checkbox-label" style="margin-bottom: 10px;"><input type="checkbox" id="s-random-order" checked onchange="updatePreview()"> Случайный порядок заданий (иначе — по порядку из списка)</label>
+        <div id="type-dropdown">
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectTypeOption('Выбор ответа')">Выбор ответа</div>
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectTypeOption('Множественный выбор')">Множественный выбор</div>
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectTypeOption('Верно / Неверно')">Верно / Неверно</div>
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectTypeOption('Ввод ответа')">Ввод ответа</div>
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectTypeOption('Порядок слов')">Порядок слов</div>
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectTypeOption('Свободный ответ')">Свободный ответ</div>
+        </div>
+        <div id="bool-dropdown">
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectBoolOption('Верно')">Верно</div>
+            <div class="dropdown-option" onmousedown="event.preventDefault(); selectBoolOption('Неверно')">Неверно</div>
+        </div>
+        <div id="tasks-table-header" style="display:grid; grid-template-columns: 24px 100px 1.4fr 1fr 1fr 22px; gap:6px; font-size:11px; color:#9a90b8; text-transform:uppercase; letter-spacing:0.5px; padding: 0 2px 6px 2px;">
+            <div>№</div><div>Тип</div><div>Вопрос</div><div>Правильные</div><div>Неправильные</div><div></div>
+        </div>
+        <div id="tasks-list"></div>
+        <div class="grid-2" style="margin-top: 10px;">
+            <button class="btn" style="background: rgba(138,92,240,0.15); border: 1px solid var(--primary); color: #e3d8ff;" onclick="addTask()">+ Добавить строку</button>
+            <button class="btn" style="background: rgba(231,76,60,0.1); border: 1px solid #e74c3c; color: #ff8a80;" onclick="clearAllTasks()">🗑 Очистить все задания</button>
+        </div>
+    </div>
+
+    <section aria-labelledby="escape-save-title">
+        <h2 id="escape-save-title">Save &amp; Publish</h2>
+        <div class="grid-2">
+            <button class="btn-io btn-io-blue" onclick="downloadSettingsJSON()">Save Project</button>
+            <button class="btn-io btn-io-amber" onclick="triggerJsonUpload()">Load Project</button>
+            <button class="btn-io btn-io-blue" onclick="downloadSettingsJSON('-copy')">Duplicate Project</button>
+            <button class="btn-io btn-io-blue" onclick="downloadSettingsJSON('-portable')">Export Project</button>
+            <button class="btn-io btn-io-green" onclick="downloadGameHTML()">Download HTML</button>
+            <button class="btn-success" id="escape-publish" onclick="publishGame()">Copy iframe</button>
+        </div>
+        <p id="escape-status" role="status" class="hint"></p>
+        <label id="escape-embed-result" hidden>Iframe <textarea id="escape-embed" rows="3" readonly></textarea></label>
+    </section>
+    <input type="file" id="json-upload-input" accept="application/json,.json" style="display:none;" onchange="handleJsonUpload(event)">
+</div>
+
+<div id="preview-panel">
+    <div id="preview-panel-header">
+        ПРЕДПРОСМОТР
+    </div>
+    <div id="preview-tabs">
+        <button type="button" class="preview-tab-btn active" data-tab="start" id="preview-tab-start" onclick="setPreviewTab('start')">Старт</button>
+        <button type="button" class="preview-tab-btn" data-tab="rules" id="preview-tab-rules" onclick="setPreviewTab('rules')">Правила</button>
+        <button type="button" class="preview-tab-btn" data-tab="game" onclick="setPreviewTab('game')">Игра</button>
+        <button type="button" class="preview-tab-btn" data-tab="end" onclick="setPreviewTab('end')">Конец игры</button>
+    </div>
+    <div id="preview-end-subtabs" style="display:none;">
+        <button type="button" class="preview-subtab-btn active" data-end="win" onclick="setPreviewEndState('win')">Победа</button>
+        <button type="button" class="preview-subtab-btn" data-end="lose" onclick="setPreviewEndState('lose')">Поражение</button>
+    </div>
+    <div id="iframe-wrapper">
+        <iframe id="preview-frame" title="Предпросмотр игры"></iframe>
+    </div>
+</div>
+</div>
+
+<div id="author-bar">
+    <a href="https://vk.ru/kylenglish" target="_blank" rel="noopener">
+        <img src="data:image/webp;base64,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" alt="">
+        <span>© Кулешова Е.А., 2026</span>
+    </a>
+</div>
+
+<div id="reset-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; padding:20px;">
+    <div class="modal-content" style="border-color: var(--primary);">
+        <h2 style="margin-top:0; color: var(--accent); font-size:19px;">Начать новую игру?</h2>
+        <p style="font-size:15px; color:#ccc;">Все текущие настройки и задания будут удалены без возможности восстановления.</p>
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:20px;">
+            <button class="btn" style="background: rgba(138,92,240,0.15); border:1px solid var(--primary); color:#e3d8ff;" onclick="closeResetModal()">Отмена</button>
+            <button class="btn" style="background: var(--accent); color:#241a0a; border:none;" onclick="confirmReset()">Сбросить</button>
+        </div>
+    </div>
+</div>
+
+<div id="json-error-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; padding:20px;">
+    <div class="modal-content" style="border-color: var(--primary);">
+        <h2 style="margin-top:0; color: var(--accent); font-size:19px;">Не удалось загрузить файл</h2>
+        <p style="font-size:15px; color:#ccc;">Похоже, это не файл настроек игры или он повреждён. Проверь, что выбрал JSON, сохранённый именно из этого редактора.</p>
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:20px;">
+            <button class="btn" style="background: var(--accent); color:#241a0a; border:none;" onclick="closeJsonErrorModal()">Понятно</button>
+        </div>
+    </div>
+</div>
+
+<div id="clear-tasks-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; padding:20px;">
+    <div class="modal-content" style="border-color: var(--primary);">
+        <h2 style="margin-top:0; color: var(--accent); font-size:19px;">Удалить все задания?</h2>
+        <p style="font-size:15px; color:#ccc;">Все задания из списка будут удалены без возможности восстановления.</p>
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:20px;">
+            <button class="btn" style="background: rgba(138,92,240,0.15); border:1px solid var(--primary); color:#e3d8ff;" onclick="document.getElementById('clear-tasks-modal').style.display='none'">Отмена</button>
+            <button class="btn" style="background: var(--accent); color:#241a0a; border:none;" onclick="confirmClearAllTasks()">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<div id="prompt-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; padding:20px;">
+    <div class="modal-content" style="border-color: var(--primary); max-width: 640px; text-align:left;">
+        <h2 style="margin-top:0; color: var(--accent); font-size:19px; text-align:center;">Промпт для нейросети</h2>
+        <p class="hint" style="text-align:center;">Скопируй, допиши тему и количество вопросов — и вставь готовый текстом ответ прямо в таблицу заданий.</p>
+        <textarea id="prompt-text" readonly style="width:100%; height:220px; background:#000; border:1px solid var(--primary); color:#e3d8ff; border-radius:8px; padding:12px; font-size:13px; line-height:1.5; resize:vertical;"></textarea>
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:16px;">
+            <button class="btn" style="background: rgba(138,92,240,0.15); border:1px solid var(--primary); color:#e3d8ff;" onclick="document.getElementById('prompt-modal').style.display='none'">Закрыть</button>
+            <button class="btn" style="background: var(--accent); color:#241a0a; border:none;" onclick="copyPromptText()">Скопировать</button>
+        </div>
+    </div>
+</div>
+
+
+<div id="formula-panel">
+    <div id="formula-panel-header" onmousedown="startFormulaDrag(event)">
+        <span class="fp-title">Шпаргалка формул</span>
+        <span class="fp-close" onclick="toggleFormulaPanel(false)">✕</span>
+    </div>
+    <div id="formula-hint">Поставь курсор в нужное поле (Вопрос / Правильные / Неправильные) → нажми на нужный шаблон → впиши свои значения внутрь фигурных скобок <b>{}</b> (сами скобки не убирай).</div>
+    <div id="formula-tabs">
+        <div class="fp-tab active" data-subject="math" onclick="switchFormulaTab('math')">Математика</div>
+        <div class="fp-tab" data-subject="physics" onclick="switchFormulaTab('physics')">Физика</div>
+        <div class="fp-tab" data-subject="chemistry" onclick="switchFormulaTab('chemistry')">Химия</div>
+    </div>
+    <div id="formula-search-wrap">
+        <input type="text" id="formula-search" placeholder="Поиск формулы..." oninput="renderFormulaList()">
+    </div>
+    <div id="formula-list"></div>
+</div>
+</body>
+</html>

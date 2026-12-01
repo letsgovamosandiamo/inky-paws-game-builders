@@ -30,7 +30,7 @@ test('OAuth authorization, fixed publishing destination and standalone output', 
     }
     assert.equal(login, 'approved');
     assert.equal(options.method, 'PUT');
-    assert.match(url.pathname, /^\/repos\/letsgovamosandiamo\/inky-paws-game-builders\/contents\/published-games\/tic-tac-toe\/[a-z0-9-]+\/index\.html$/);
+    assert.match(url.pathname, /^\/repos\/letsgovamosandiamo\/inky-paws-game-builders\/contents\/published-games\/(?:tic-tac-toe|escape-the-wall)\/[a-z0-9-]+\/index\.html$/);
     const body = JSON.parse(options.body);
     assert.equal(body.branch, 'main');
     assert.equal(body.sha, undefined);
@@ -97,4 +97,19 @@ test('OAuth authorization, fixed publishing destination and standalone output', 
   }
   assert.equal(urls.size, 2);
   assert.equal(uploads.length, 2);
+
+  const wallState = {
+    theme: 'mountains',
+    settings: { 's-txt-win': 'You said "three"!\nYou escaped the wall.', 's-lang': 'EN' },
+    tasks: [{ type: 'choice', q: 'How many sides does a triangle have?', correct: 'Three', wrongs: 'Two | Four' }]
+  };
+  assert.equal((await api('publish/escape-the-wall', undefined, wallState)).status, 401);
+  const wallProof = await signIn('approved');
+  const wallResult = await api('publish/escape-the-wall', wallProof, wallState);
+  assert.equal(wallResult.status, 201);
+  const wallPublication = await wallResult.json();
+  assert.match(wallPublication.url, /\/published-games\/escape-the-wall\//);
+  assert.equal(uploads.at(-1).html, globalThis.EscapeWallProject.render(wallState));
+  assert.equal(wallPublication.sha256, hash(uploads.at(-1).html));
+  assert.equal(uploads.length, 3);
 });
