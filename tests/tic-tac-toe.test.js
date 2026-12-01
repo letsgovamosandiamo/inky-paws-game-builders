@@ -138,7 +138,7 @@
     assert(all('.ttt-token').length === 0, 'Restart did not clear the board');
   });
   await test('Student Mode trims short answers, ignores case and rejects misspellings', () => {
-    set('Game mode', 'student');
+    set('Answer checking', 'student');
     function type(value) {
       all('.ttt-cell')[0].click();
       $('.ttt-short input').value = value;
@@ -168,7 +168,7 @@
     assert($('.ttt-turn').textContent.includes('draw') && all('.ttt-winner').length === 0, 'Full board not recognized as a draw');
   });
   await test('Keep the turn and apply the lives penalty', () => {
-    set('Game mode', 'teacher');
+    set('Answer checking', 'teacher');
     set('After an incorrect answer', 'retry');
     set('Lives per team (0 turns lives off)', 2);
     choose(0, 'Incorrect');
@@ -206,6 +206,109 @@
     assert($('#iframe-code').value.includes('src="https://example.com/games/unique.html"'), 'Wrong iframe URL');
     child.remove();
   });
+  await test('Legacy projects use the original rules', () => {
+    const legacy = Project.create();
+    delete legacy.rules.gameplay;
+    assert(Project.read(legacy).rules.gameplay === 'switch', 'Legacy project did not default to switch mode');
+  });
+  await test('Changing the preset immediately replaces the rendered artwork in both preview modes', async () => {
+    for (const preview of ['#layout-preview', '#play-preview']) {
+      click(preview);
+      for (const name of ['Woodland Christmas', 'Thanksgiving Woodland']) {
+        set('Theme preset', name);
+        const theme = Project.presets[name];
+        assert($('.ttt-board').classList.contains('ttt-' + theme.grid.style), 'Frame did not switch');
+        const images = all('.ttt-background, .ttt-character, .ttt-token');
+        await Promise.all(images.map(image => image.decode()));
+        const expected = [theme.background, ...theme.characters.map(character => character.src),
+          ...(preview === '#layout-preview' ? theme.tokens : [])];
+        assert(images.length === expected.length && images.every((image, index) =>
+          image.src === expected[index] && image.naturalWidth > 0), 'Rendered artwork did not switch');
+      }
+    }
+  });
+  set('After an incorrect answer', 'pass');
+  set('Lives per team (0 turns lives off)', 0);
+  for (const themeName of ['Thanksgiving Woodland', 'Woodland Christmas']) {
+    for (const mode of ['switch', 'keep']) {
+      await test(themeName + ' · ' + mode + ' · project, preview and HTML export', async () => {
+        const preset = $('#background-controls select');
+        preset.value = themeName;
+        click('#apply-theme');
+        set('Game Mode', mode);
+        bank('Pick the answer.|Yes|No');
+        const projectJSON = await save('#save-project');
+        const state = JSON.parse(projectJSON);
+        set('Game Mode', mode === 'switch' ? 'keep' : 'switch');
+        await load('#load-project', projectJSON, 'project.json', 'application/json');
+        assert(state.rules.gameplay === mode, 'Mode was not written to the project');
+        const modeControl = all('label').find(node => node.firstChild.textContent === 'Game Mode').querySelector('select');
+        assert(modeControl.value === mode, 'Mode was not restored');
+        click('#play-preview');
+        const child = document.createElement('iframe');
+        const ready = new Promise(resolve => child.addEventListener('load', resolve, { once: true }));
+        child.srcdoc = await save('#publish');
+        document.body.append(child);
+        try {
+          await ready;
+          for (const doc of [d, child.contentDocument]) {
+            const cells = [...doc.querySelectorAll('.ttt-cell')];
+            const turn = () => doc.querySelector('.ttt-turn').textContent;
+            const restart = doc.querySelector('.ttt-restart');
+            const act = (index, correct) => {
+              assert(!cells[index].disabled, 'Expected available cell ' + index);
+              cells[index].click();
+              const answer = [...doc.querySelectorAll('.ttt-answers button')]
+                .find(button => button.textContent === (correct ? 'Correct' : 'Incorrect'));
+              assert(answer, 'Question did not open');
+              answer.click();
+            };
+            const theme = Project.presets[themeName];
+            assert(doc.querySelector('.ttt-background').src === theme.background &&
+              doc.querySelector('.ttt-board').classList.contains('ttt-' + theme.grid.style) &&
+              [...doc.querySelectorAll('.ttt-character')].every((image, index) => image.src === theme.characters[index].src),
+            'Theme assets were not restored');
+            act(0, true);
+            assert(cells[0].querySelector('img').src === theme.tokens[0] && cells[0].disabled &&
+              turn().includes('Team Raccoon'), 'Correct answer did not place the token and pass');
+            act(1, false);
+            assert(!cells[1].firstChild, 'Incorrect answer placed a token');
+            if (mode === 'keep') {
+              act(2, false);
+              assert(turn().includes('Team Raccoon') &&
+                [1, 2].every(index => cells[index].disabled && cells[index].classList.contains('ttt-attempted')),
+              'Consecutive misses did not lock cells for the active team');
+              cells[1].click();
+              assert(!doc.querySelector('.ttt-popup').open, 'A blocked cell could be replayed');
+              act(3, true);
+              assert(cells[3].querySelector('img').src === theme.tokens[1] &&
+                !cells[1].disabled && !cells[2].disabled && turn().includes('Team Fox'),
+              'Correct answer did not clear restrictions for the next team');
+              act(1, false);
+              restart.click();
+              assert(cells.every(cell => !cell.disabled && !cell.firstChild), 'Restart did not clear restrictions');
+              act(0, true);
+              for (let index = 1; index < 9; index++) act(index, false);
+              assert(turn() === 'Team Fox wins!' && restart.textContent === 'Play Again' &&
+                cells.every(cell => cell.disabled) && cells.filter(cell => cell.firstChild).length === 1,
+              'Exhaustion did not award victory to the opposing team');
+            } else {
+              assert(!cells[1].disabled && turn().includes('Team Fox'), 'Wrong answer did not pass and leave the cell open');
+            }
+            for (const moves of [[0, 3, 1, 4, 2], [0, 1, 3, 2, 6], [0, 1, 4, 2, 8]]) {
+              restart.click();
+              for (const index of moves) act(index, true);
+              assert(turn() === 'Team Fox wins!' && doc.querySelectorAll('.ttt-winner').length === 3,
+                'Three-in-a-row victory failed');
+            }
+            restart.click();
+            for (const index of [0, 1, 2, 4, 3, 5, 7, 6, 8]) act(index, true);
+            assert(turn().includes('draw'), 'Draw detection failed');
+          }
+        } finally { child.remove(); }
+      });
+    }
+  }
   const failures = document.querySelectorAll('.fail').length;
   document.querySelector('#summary').textContent = (document.querySelectorAll('li').length - failures) + ' passed, ' + failures + ' failed';
   document.body.dataset.result = failures ? 'fail' : 'pass';

@@ -16,7 +16,14 @@ window.TicTacToeProject = (() => {
   classic.tokens = ['', ''];
   Object.assign(classic.grid, { color: '#46675c', style: 'rounded' });
   classic.ui = { text: '#263b36', button: '#cce4d5', popup: '#f5faf6', font: 'system-ui', scale: 1 };
-  const presets = { 'Thanksgiving Woodland': woodland, 'Classic Classroom': classic };
+  const winterArt = window.ticTacToeChristmasArt;
+  const christmas = structuredClone(woodland);
+  christmas.background = winterArt.background;
+  Object.assign(christmas.grid, { color: '#397eb0', style: 'ice' });
+  christmas.tokens = [winterArt.fox, winterArt.raccoon];
+  christmas.characters.forEach((character, index) => character.src = christmas.tokens[index]);
+  christmas.ui = { text: '#173956', button: '#b8e6fb', popup: '#eefaff', font: 'Georgia', scale: 1 };
+  const presets = { 'Thanksgiving Woodland': woodland, 'Woodland Christmas': christmas, 'Classic Classroom': classic };
   const maxImage = 5 * 1024 * 1024;
   const fonts = ['Georgia', 'system-ui', 'Arial', 'Verdana', 'monospace'];
   const number = (value, min, max, fallback) =>
@@ -67,7 +74,7 @@ window.TicTacToeProject = (() => {
         color: color(grid?.color, classic.grid.color),
         thickness: number(grid?.thickness, 1, 16, classic.grid.thickness),
         opacity: number(grid?.opacity, 0, 100, 100),
-        style: choice(grid?.style, ['classic', 'wood', 'rounded', 'minimal'], 'classic')
+        style: choice(grid?.style, ['classic', 'wood', 'rounded', 'minimal', 'ice'], 'classic')
       },
       characters: classic.characters.map((fallback, index) => {
         const character = value.characters?.[index];
@@ -121,6 +128,7 @@ window.TicTacToeProject = (() => {
       theme: readTheme(value.theme),
       questions: validateQuestions(value.questions),
       rules: {
+        gameplay: choice(value.rules?.gameplay, ['switch', 'keep'], 'switch'),
         mode: choice(value.rules?.mode, ['teacher', 'student'], 'teacher'),
         miss: choice(value.rules?.miss, ['pass', 'retry'], 'pass'),
         penalty: choice(value.rules?.penalty, ['forfeit', 'clear'], 'forfeit'),
@@ -133,7 +141,7 @@ window.TicTacToeProject = (() => {
     return {
       format: 'inky-tic-tac-toe', version: 1, title: 'Tic-Tac-Toe',
       teams: ['Team Fox', 'Team Raccoon'], theme: structuredClone(woodland),
-      rules: { mode: 'teacher', miss: 'pass', penalty: 'forfeit', lives: 0 },
+      rules: { gameplay: 'switch', mode: 'teacher', miss: 'pass', penalty: 'forfeit', lives: 0 },
       questions: parse([
         'What do squirrels eat?|Nuts|Fish|Cheese|Meat',
         'What animal has a striped tail?|raccoon',

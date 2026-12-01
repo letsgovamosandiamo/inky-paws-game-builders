@@ -13,9 +13,14 @@ window.ticTacToeStyles = String.raw`
 .ttt-minimal::after{border:0}
 .ttt-wood::after{border-style:ridge;border-width:calc(2 * var(--line-size));border-radius:1cqw}
 .ttt-wood .ttt-cell::after{border-right-style:ridge;border-bottom-style:ridge}
+.ttt-ice{border-radius:1.2cqw;background:#dbf5ff66}
+.ttt-ice::after{border-width:calc(1.65 * var(--line-size));box-shadow:inset 0 0 .7cqw .25cqw #f1fdff,0 0 .7cqw #b2eaff}
+.ttt-ice::before{content:"❄";position:absolute;z-index:1;top:0;left:0;translate:-45% -45%;pointer-events:none;color:#fff;font-size:3cqw;line-height:1;text-shadow:0 0 .35cqw var(--line)}
+.ttt-ice .ttt-cell:last-child::before{content:"❄";position:absolute;z-index:1;right:0;bottom:0;translate:45% 45%;pointer-events:none;color:#fff;font-size:3cqw;line-height:1;text-shadow:0 0 .35cqw var(--line)}
 .ttt-canvas button{font:inherit;cursor:pointer}
 .ttt-cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:#fffbf022;color:var(--text)}
 .ttt-cell:disabled{cursor:default;opacity:1}
+.ttt-cell.ttt-attempted{background:repeating-linear-gradient(135deg,#16374b28 0 .35cqw,#16374b42 .35cqw .7cqw)}
 .ttt-cell:not(:disabled):hover,.ttt-cell:focus-visible{background:#fff8;border-radius:.4rem}
 .ttt-cell.ttt-winner{background:#ffe272e6}
 .ttt-token{width:var(--token-size);height:var(--token-size);object-fit:contain;display:grid;place-items:center;line-height:1;font-family:system-ui;container-type:size;font-size:min(8cqw,100cqh)}

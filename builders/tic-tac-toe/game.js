@@ -1,6 +1,9 @@
 // This renderer is also serialized into the independent HTML export.
 window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
   const { theme, teams, rules, questions } = project;
+  const keepTurn = rules.gameplay === 'keep';
+  const lifeLimit = keepTurn ? 0 : rules.lives;
+  const attempted = new Set();
   const grid = theme.grid;
   const make = (tag, name, label) => {
     const node = document.createElement(tag);
@@ -91,7 +94,8 @@ window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
     status.classList.remove('ttt-celebrate');
     boardState = Array(9).fill(null);
     turn = 0;
-    lives = [rules.lives, rules.lives];
+    lives = [lifeLimit, lifeLimit];
+    attempted.clear();
     deck = [];
     lastQuestion = null;
     winning = [];
@@ -108,14 +112,17 @@ window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
   function render(placed = -1) {
     turnLabel.textContent = message || (!questions.length && !options.layout
       ? 'Add a question to start' : teams[turn] + '’s turn');
-    teamLabel.textContent = teams.map((name, team) => name + (rules.lives ? ' · ' + lives[team] + (lives[team] === 1 ? ' life' : ' lives') : '')).join(' / ');
+    teamLabel.textContent = teams.map((name, team) => name + (lifeLimit ? ' · ' + lives[team] + (lives[team] === 1 ? ' life' : ' lives') : '')).join(' / ');
     restart.textContent = ended ? 'Play Again' : 'Restart';
     restart.hidden = Boolean(options.layout);
     cells.forEach((cell, index) => {
       const owner = boardState[index];
-      cell.disabled = Boolean(options.layout || ended || owner !== null || !questions.length);
+      const blocked = attempted.has(index);
+      cell.disabled = Boolean(options.layout || ended || owner !== null || blocked || !questions.length);
+      cell.classList.toggle('ttt-attempted', blocked);
       cell.setAttribute('aria-label', 'Row ' + (Math.floor(index / 3) + 1) +
-        ', column ' + (index % 3 + 1) + (owner === null ? ', empty' : ', ' + teams[owner]));
+        ', column ' + (index % 3 + 1) + (owner === null ? ', empty' : ', ' + teams[owner]) +
+        (blocked ? ', unavailable this turn' : ''));
       cell.classList.toggle('ttt-winner', winning.includes(index));
       if (owner === null) cell.replaceChildren();
       else if (!cell.firstChild) {
@@ -129,7 +136,7 @@ window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
   }
 
   function ask(index) {
-    if (ended || selected !== null || boardState[index] !== null || !questions.length) return;
+    if (ended || selected !== null || boardState[index] !== null || attempted.has(index) || !questions.length) return;
     if (!deck.length) {
       deck = shuffle(questions);
       if (deck.length > 1 && deck.at(-1) === lastQuestion) deck.unshift(deck.pop());
@@ -176,11 +183,19 @@ window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
     const next = 1 - turn;
     message = '';
     if (correct) {
+      attempted.clear();
       boardState[index] = turn;
       winning = lines.find(line => line.every(cell => boardState[cell] === turn)) || [];
       if (winning.length) finish(teams[turn] + ' wins!');
       else if (boardState.every(owner => owner !== null)) finish('It’s a draw!');
       else turn = next;
+    } else if (keepTurn) {
+      attempted.add(index);
+      if (boardState.every((owner, cell) => owner !== null || attempted.has(cell))) {
+        finish(teams[next] + ' wins!');
+      } else {
+        message = 'Incorrect · ' + teams[turn] + ' tries another square';
+      }
     } else {
       if (rules.lives && --lives[turn] === 0) {
         const team = teams[turn];

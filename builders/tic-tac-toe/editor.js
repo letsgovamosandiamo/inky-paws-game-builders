@@ -208,14 +208,17 @@
       return element;
     };
     const background = panel('background');
-    preset = select(background, 'Theme preset', Object.keys(Project.presets)[0], Object.keys(Project.presets));
+    const matchingPreset = Object.keys(Project.presets).find(name =>
+      Project.presets[name].background === theme.background && Project.presets[name].grid.style === theme.grid.style);
+    preset = select(background, 'Theme preset', matchingPreset || Object.keys(Project.presets)[0], Object.keys(Project.presets));
+    preset.onchange = () => applyPreset(preset.value);
     upload(background, 'Background image', theme.background, value => theme.background = value, true);
     select(background, 'Background fit', theme.fit, [['contain', 'Contain'], ['cover', 'Cover']], value => theme.fit = value);
     const board = panel('board');
     positions(board, theme.grid);
     select(board, 'Frame style', theme.grid.style, [
       ['classic', 'Classic straight lines'], ['wood', 'Wooden frame'],
-      ['rounded', 'Rounded frame'], ['minimal', 'Minimal transparent grid']
+      ['rounded', 'Rounded frame'], ['minimal', 'Minimal transparent grid'], ['ice', 'Frosted ice frame']
     ], value => theme.grid.style = value);
     field(board, 'Border color', theme.grid.color, { type: 'color' }, value => theme.grid.color = value);
     number(board, 'Border thickness', theme.grid.thickness, 1, 16, 1, value => theme.grid.thickness = value);
@@ -253,14 +256,24 @@
     number(ui, 'Interface scale', theme.ui.scale, .75, 1.5, .05, value => theme.ui.scale = value);
 
     const gameplay = panel('gameplay');
-    select(gameplay, 'Game mode', rules.mode, [['teacher', 'Teacher mode · oral answers'], ['student', 'Student mode · automatic checking']], value => rules.mode = value);
-    select(gameplay, 'After an incorrect answer', rules.miss, [
+    const gameMode = select(gameplay, 'Game Mode', rules.gameplay, [
+      ['switch', 'Switch Turns on Wrong Answer'], ['keep', 'Keep Turn Until Correct']
+    ], value => {
+      rules.gameplay = value;
+      syncLegacyRules();
+    });
+    select(gameplay, 'Answer checking', rules.mode, [['teacher', 'Teacher mode · oral answers'], ['student', 'Student mode · automatic checking']], value => rules.mode = value);
+    const miss = select(gameplay, 'After an incorrect answer', rules.miss, [
       ['pass', 'Pass the turn'], ['retry', 'Keep the turn']
     ], value => rules.miss = value);
-    number(gameplay, 'Lives per team (0 turns lives off)', rules.lives, 0, 10, 1, value => rules.lives = Math.round(value));
-    select(gameplay, 'When a team runs out of lives', rules.penalty, [
+    const lives = number(gameplay, 'Lives per team (0 turns lives off)', rules.lives, 0, 10, 1, value => rules.lives = Math.round(value));
+    const penalty = select(gameplay, 'When a team runs out of lives', rules.penalty, [
       ['forfeit', 'Other team wins'], ['clear', 'Clear that team’s squares, refill lives, and pass']
     ], value => rules.penalty = value);
+    function syncLegacyRules() {
+      for (const control of [miss, lives, penalty]) control.disabled = gameMode.value === 'keep';
+    }
+    syncLegacyRules();
     render();
   }
 
@@ -326,13 +339,13 @@
   find('layout-preview').onclick = () => { layout = true; render(); };
   action('play-preview', () => { snapshot(); layout = false; render(); });
   bank.oninput = updateQuestions;
-  action('apply-theme', () => {
-    const name = preset.value;
+  function applyPreset(name) {
     project.theme = structuredClone(Project.presets[name]);
     controls();
     preset.value = name;
     notice(name + ' applied.');
-  });
+  }
+  action('apply-theme', () => applyPreset(preset.value));
   action('save-theme', () => {
     Files.download(JSON.stringify({ format: 'inky-tic-tac-toe-theme', version: 1, theme: project.theme }),
       'application/json', Files.filename(project.title) + '-theme.json');
