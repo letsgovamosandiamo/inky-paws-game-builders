@@ -1,0 +1,10 @@
+[data-inky-publish] { margin-block: 1rem; padding: .9rem; border: 1px solid currentColor; border-radius: .75rem; min-width: 0; }
+[data-inky-publish] h2 { margin: 0 0 .65rem; font-size: 1.1rem; }
+.inky-publish-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+[data-inky-publish] button { color: #fff; background: #286a5a; padding: .5rem .8rem; border: 0; border-radius: .45rem; cursor: pointer; }
+[data-inky-publish] button:disabled { opacity: .55; cursor: wait; }
+[data-inky-publish] [role="status"] { margin-block: .5rem; overflow-wrap: anywhere; }
+[data-inky-publish] .inky-publish-result[hidden] { display: none; }
+[data-inky-publish] .inky-publish-result a { color: inherit; text-decoration: underline; }
+[data-inky-publish] .inky-publish-result label { display: block; margin-block: .5rem; }
+[data-inky-publish] textarea { display: block; width: 100%; box-sizing: border-box; }

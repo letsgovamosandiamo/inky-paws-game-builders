@@ -1,2 +1,2 @@
-// Set the HTTPS publisher service URL after completing the setup in the builder README.
+// Shared by every builder. Set the HTTPS service origin after completing publisher setup.
 window.ticTacToePublisherURL = '';

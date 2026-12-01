@@ -18,6 +18,7 @@ window.InkyBuilderShell = function (S) {
   $('save-project').onclick=()=>perform(()=>{mediaReady();S.Export.download(JSON.stringify(project,null,2),'application/json',S.Export.filename(project.settings.title)+'.'+project.builderType+'.json');dirty=false;$('project-state').textContent='Project JSON downloaded';S.notify('Project saved with uploaded images and audio.');});
   $('load-project').onclick=()=>$('project-file').click();
   $('project-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;await perform(async()=>{mediaReady();const loaded=await S.Export.load(file);if(dirty&&!confirm('Loading this project replaces your unsaved changes. Continue?'))return;project=loaded;dirty=false;editor.render();renderPreview();$('project-state').textContent='Loaded '+file.name;S.notify('Project loaded.');});e.target.value='';};
+  window.inkyExportCurrent = validHTML;
   $('download-game').onclick=()=>perform(()=>{const html=validHTML();S.Export.download(html,'text/html;charset=utf-8',S.Export.filename(project.settings.title)+'.game.html');S.notify('Standalone game downloaded, including uploaded media.');});
   $('copy-iframe').onclick=()=>perform(async()=>{const code=S.Export.iframeCode($('hosted-url').value,project.settings.title);$('embed-code').value=code;$('embed-details').open=true;await S.Export.copy(code);S.notify('Iframe copied. Its URL must point to your published game HTML.');});
   $('hosted-url').oninput=()=>{$('embed-code').value='';};

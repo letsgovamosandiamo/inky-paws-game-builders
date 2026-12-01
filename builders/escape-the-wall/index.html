@@ -161,10 +161,12 @@
 </style>
 <script defer src="../../js/shared/project-files.js"></script>
 <script defer src="../tic-tac-toe/publisher-config.js"></script>
-<script defer src="../tic-tac-toe/publish.js?v=escape-the-wall"></script>
 <script defer src="themes.js"></script>
 <script defer src="project.js?v=descending-ceiling"></script>
 <script defer src="editor.js?v=threat-steps"></script>
+<link rel="stylesheet" href="../../js/shared/publishing.css">
+<script defer src="../../js/shared/publishing.js"></script>
+<script defer src="../../js/shared/publisher-adapters.js"></script>
 </head>
 <body>
 
@@ -518,10 +520,7 @@
             <button class="btn-io btn-io-blue" onclick="downloadSettingsJSON('-copy')">Duplicate Project</button>
             <button class="btn-io btn-io-blue" onclick="downloadSettingsJSON('-portable')">Export Project</button>
             <button class="btn-io btn-io-green" onclick="downloadGameHTML()">Download HTML</button>
-            <button class="btn-success" id="escape-publish" onclick="publishGame()">Copy iframe</button>
         </div>
-        <p id="escape-status" role="status" class="hint"></p>
-        <label id="escape-embed-result" hidden>Iframe <textarea id="escape-embed" rows="3" readonly></textarea></label>
     </section>
     <input type="file" id="json-upload-input" accept="application/json,.json" style="display:none;" onchange="handleJsonUpload(event)">
 </div>

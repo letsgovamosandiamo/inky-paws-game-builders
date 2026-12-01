@@ -29,8 +29,14 @@ test('OAuth authorization, fixed publishing destination and standalone output', 
       return Response.json({ id: 1387121550, permissions: { push: login === 'approved' } });
     }
     assert.equal(login, 'approved');
+    assert.match(url.pathname, /^\/repos\/letsgovamosandiamo\/inky-paws-game-builders\/contents\/published-games\/(?:tic-tac-toe|escape-the-wall|flying-quiz)\/[a-z0-9-]+\/index\.html$/);
+    const previous = uploads.find(item => item.path === url.pathname);
+    if (previous && !options.method) {
+      const sha = createHash('sha1').update('blob ' + Buffer.byteLength(previous.html) + '\0').update(previous.html).digest('hex');
+      return Response.json({ sha });
+    }
     assert.equal(options.method, 'PUT');
-    assert.match(url.pathname, /^\/repos\/letsgovamosandiamo\/inky-paws-game-builders\/contents\/published-games\/(?:tic-tac-toe|escape-the-wall)\/[a-z0-9-]+\/index\.html$/);
+    if (previous) return Response.json({ message: 'sha required' }, { status: 422 });
     const body = JSON.parse(options.body);
     assert.equal(body.branch, 'main');
     assert.equal(body.sha, undefined);
@@ -112,4 +118,19 @@ test('OAuth authorization, fixed publishing destination and standalone output', 
   assert.equal(uploads.at(-1).html, globalThis.EscapeWallProject.render(wallState));
   assert.equal(wallPublication.sha256, hash(uploads.at(-1).html));
   assert.equal(uploads.length, 3);
+
+  assert.equal((await api('publish/unknown-builder')).status, 404);
+  assert.equal((await api('publish/flying-quiz', await signIn('approved'), { html: '<a href="https://example.com">Link</a>' })).status, 400);
+  const legacy = { title: 'Example "Quiz"', html: '<!doctype html><html><body><script>document.body.textContent = "A & B";</script></body></html>' };
+  const legacyRoute = 'publish/flying-quiz';
+  const first = await api(legacyRoute, await signIn('approved'), legacy);
+  assert.equal(first.status, 201);
+  const published = await first.json();
+  const shell = uploads.at(-1).html;
+  assert.match(shell, /sandbox="allow-scripts allow-forms allow-downloads allow-popups"/);
+  assert.doesNotMatch(shell, /allow-same-origin|<script>/);
+  assert.ok(shell.includes('&lt;script&gt;document.body.textContent = &quot;A &amp; B&quot;;'));
+  const repeat = await api(legacyRoute, await signIn('approved'), legacy);
+  assert.deepEqual(await repeat.json(), { url: published.url, sha256: published.sha256 });
+  assert.equal(uploads.length, 4);
 });

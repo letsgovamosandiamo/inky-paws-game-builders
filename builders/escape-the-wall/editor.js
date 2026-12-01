@@ -918,36 +918,13 @@ let tasks = [];
         try { document.execCommand('copy'); } catch (err) { console.error('Не удалось скопировать промпт', err); }
     }
 
-    async function publishGame() {
-        const trigger = document.getElementById('escape-publish');
-        const status = document.getElementById('escape-status');
-        const result = document.getElementById('escape-embed-result');
-        const field = document.getElementById('escape-embed');
-        const say = message => { status.textContent = message; };
-        trigger.disabled = true;
-        result.hidden = true;
-        field.value = '';
-        say('Preparing game…');
-        try {
-            const state = collectState();
-            if (!state.tasks.length) throw new Error('Add a question before publishing.');
-            const url = await window.publishTicTacToe(state, say, 'escape-the-wall');
-            field.value = wallFiles.iframeCode(url, 'Escape the Wall').replace('height:800px', 'height:650px');
-            result.hidden = false;
-            try {
-                await wallFiles.copy(field.value);
-                say('Game published and iframe copied.');
-            } catch {
-                field.focus();
-                field.select();
-                say('Game published. Copy the selected iframe code.');
-            }
-        } catch (error) {
-            say(error.message);
-        } finally {
-            trigger.disabled = false;
+    window.inkyExportCurrent = () => {
+        const state = collectState();
+        if (!globalThis.EscapeWallProject.roundSetup(globalThis.EscapeWallProject.read(state)).playable.length) {
+            throw new Error('Add a playable question before publishing.');
         }
-    }
+        return state;
+    };
 
     window.onload = () => {
         document.getElementById('prompt-text').value = buildPromptText();

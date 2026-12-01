@@ -417,44 +417,11 @@
     Files.download(window.ticTacToeGameHTML(state), 'text/html;charset=utf-8', Files.filename(state.title) + '-' + version + '.html');
     notice('Playable HTML downloaded.');
   });
-  const iframe = find('iframe-code');
-  const publishStatus = message => { find('publish-status').textContent = message; };
-  action('publish-online', async () => {
-    const trigger = find('publish-online');
-    trigger.disabled = true;
-    find('published-game').hidden = true;
-    iframe.value = '';
-    publishStatus('Preparing game…');
-    try {
-      const state = snapshot();
-      if (!state.questions.length) throw new Error('Add a question before publishing.');
-      const url = await window.publishTicTacToe(state, publishStatus);
-      const embed = make('iframe');
-      embed.title = state.title;
-      embed.src = url;
-      embed.width = '100%';
-      embed.height = '650';
-      embed.style.border = '0';
-      embed.allowFullscreen = true;
-      iframe.value = embed.outerHTML;
-      find('published-game-url').value = url;
-      find('published-game-link').href = url;
-      find('published-game').hidden = false;
-      publishStatus('Game published successfully.');
-    } catch (error) {
-      publishStatus(error.message);
-    } finally {
-      trigger.disabled = false;
-    }
-  });
-  action('copy-iframe', async () => {
-    try {
-      await Files.copy(iframe.value);
-      publishStatus('Iframe code copied.');
-    } catch (error) {
-      publishStatus(error.message);
-    }
-  });
+  window.inkyExportCurrent = () => {
+    const state = snapshot();
+    if (!state.questions.length) throw new Error('Add a question before publishing.');
+    return state;
+  };
 
   controls();
   loadQuestions(project.questions);

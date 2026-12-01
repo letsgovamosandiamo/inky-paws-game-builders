@@ -154,7 +154,7 @@ async function ppBundleMedia(url) {
     });
 }
 
-async function ppExport() {
+async function ppExport(download = true) {
     ppValidate();
     const project = ppReadProject();
     const embedReferences = [...project.bulk.matchAll(/(?:src=["']|\[img:|\[)(https?:\/\/[^\s"'\]]+)/gi)].map(match => match[1]);
@@ -173,9 +173,11 @@ async function ppExport() {
         ppFetch(new URL('restore.js', location.href)).then(response => response.text())
     ]);
     const payload = JSON.stringify({ project, assets }).replace(/</g, '\\u003c');
-    const htmlWithState = html.replace('<head>', () => '<head><script>window.PP_STANDALONE=' + payload + ';</script>');
+    const playerSource = html.replace(/<(?:script|link)\b[^>]*(?:publishing|publisher-adapters|publisher-config|project-files)\.[^>]*>(?:<\/script>)?/g, '');
+    const htmlWithState = playerSource.replace('<head>', () => '<head><script>window.PP_STANDALONE=' + payload + ';</script>');
     const output = htmlWithState.replace('<script src="restore.js"></script>', () => '<script>' + runtime.replace(/<\/script/gi, '<\\/script') + '</script>');
-    ppSave('poprygunchik.html', output, 'text/html;charset=utf-8');
+    if (download) ppSave('poprygunchik.html', output, 'text/html;charset=utf-8');
+    return output;
 }
 
 ppField('project-json').onclick = () => ppSave('poprygunchik.json', JSON.stringify(ppReadProject(), null, 2), 'application/json');

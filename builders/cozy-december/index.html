@@ -941,6 +941,11 @@ body{background:linear-gradient(120deg,#eef5f5,#f4f6fa 58%,#fcf7ef)}
 .scene .bg {object-fit:contain!important;object-position:center center!important;}
 #playerRoot.player-viewport-fit .player-main {align-items:center!important;justify-content:center!important;}
 </style>
+<link rel="stylesheet" href="../../js/shared/publishing.css">
+<script defer src="../../js/shared/project-files.js"></script>
+<script defer src="../tic-tac-toe/publisher-config.js"></script>
+<script defer src="../../js/shared/publishing.js"></script>
+<script defer src="../../js/shared/publisher-adapters.js"></script>
 </head><body data-mode="editor">
 <div id="editorRoot">
   <header class="app-header"><div class="logo">🏡</div><div class="app-brand"><strong>Уютный декабрь</strong><small>Домики, вопросы, награды, мешочек и музыка — в удобных разделах</small></div>
@@ -1917,18 +1922,19 @@ function showQuestionImport(){dialog='import';$('#modalHost').innerHTML=`<div cl
 function downloadFile(str,name,type='application/octet-stream'){let b=new Blob([str],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1800);}
 function downloadProgress(){let state={pendingPick:pendingPick,format:'cozy-advent-progress-v1',projectId:p.id,projectTitle:p.title,completed:[...done].sort((a,b)=>a-b),lastPage:playPage,drafts:scratchDrafts,exportedAt:new Date().toISOString()};downloadFile(JSON.stringify(state,null,2),'advent_progress_'+String(p.title||'calendar').replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,30)+'.json','application/json');toast('Резервная копия прогресса и черновиков сохранена в JSON.');}
 async function importProgressFile(ev){try{const f=ev.target.files[0];if(!f)return;let x=JSON.parse(await f.text());if(!Array.isArray(x.completed))throw Error('В файле нет списка выполненных заданий');if(x.projectId&&x.projectId!==p.id&&!await cozyConfirm('Этот JSON создан для другого календаря. Восстановление может отметить не те окошки. Продолжить только если игры содержат одинаковые задания?'))return;done=new Set(x.completed.filter(i=>Number.isInteger(i)&&i>=0&&i<p.count&&taskIsReady(p.tasks[i])));scratchDrafts=validateScratchDrafts(x.drafts);saveScratchDrafts();pendingPick=Number.isInteger(x.pendingPick)&&x.pendingPick>=0&&x.pendingPick<p.count&&taskIsReady(p.tasks[x.pendingPick])&&!done.has(x.pendingPick)?x.pendingPick:-1;savePending();storeProgress();if(Number.isInteger(x.lastPage))playPage=clamp(x.lastPage,0,totalPages()-1);storeLastPage();if(inPlayer)renderPlayer();toast('Прогресс загружен: '+done.size+' из '+p.count);}catch(e){toast('Ошибка загрузки прогресса: '+e.message);}finally{ev.target.value='';}}
-async function exportPlayer(){
+async function exportPlayer(publish = false){
  const n=filledCount(),missing=p.count-n;
  if(missing){const ids=Array.from({length:p.count},(_,i)=>i).filter(i=>!taskIsReady(p.tasks[i])).map(i=>i+1);
    if(!await cozyConfirm(`Готово ${n} из ${p.count} заданий. Не заполнено: ${missing}.\nОкошки № ${ids.join(', ')} будут недоступны в игре и не попадут в рандомайзер.\n\nВсё равно скачать HTML?`))return;}
- const student=await cozyPrompt('Для кого сохранить отдельный календарь? Имя необязательно. Например: Ваня или 5А класс.','');
+ const student=publish === true ? '' : await cozyPrompt('Для кого сохранить отдельный календарь? Имя необязательно. Например: Ваня или 5А класс.','');
  if(student===null)return;
  const label=student.trim().slice(0,80);
  // Each exported game has its own unique progress namespace. Never alter the editable teacher project.
- const game={...p,id:uid(),title:label?`${p.title} — ${label}`:p.title,
+ const game={...p,id:publish === true ? p.id : uid(),title:label?`${p.title} — ${label}`:p.title,
    titleTranslations:Object.fromEntries(Object.entries(p.titleTranslations||{}).map(([lang,value])=>[lang,label?`${value} — ${label}`:value]))};
  const doc=document.documentElement.cloneNode(true);
  doc.querySelector('body').dataset.mode='player';
+ doc.querySelectorAll('[src*="/publishing.js"],[src*="/publisher-adapters.js"],[src*="/publisher-config.js"],[href*="/publishing.css"],[src*="/project-files.js"]').forEach(node=>node.remove());
  doc.querySelector('#editorRoot')?.remove();
  doc.querySelector('#playerRoot').classList.remove('hidden');
  doc.querySelector('#playerRoot').innerHTML='';
@@ -1938,7 +1944,9 @@ async function exportPlayer(){
  doc.querySelector('title').textContent=cozyProjectTitle(cozyLanguage(),game)+' — '+cozyGameTitleSuffix(cozyLanguage());
  const safeName=(label||p.title||'calendar').replace(/[<>:"/\\|?*\x00-\x1f]/g,'').trim().replace(/\s+/g,'_').slice(0,45)||'calendar';
  const filename=`advent_${safeName}_${game.id.slice(-6)}.html`;
- downloadFile('<!DOCTYPE html>\n'+doc.outerHTML,filename,'text/html;charset=utf-8');
+ const html='<!DOCTYPE html>\n'+doc.outerHTML;
+ if(publish === true)return html;
+ downloadFile(html,filename,'text/html;charset=utf-8');
  toast(`Готова отдельная игра ${label?'для '+label:''}. Прогресс будет независимым от других экспортов.`);
 }
 function beginPlayer(fromFile){previewMode=false;inPlayer=true;standalone=!!fromFile;restoreGameBagPlacement();playPage=standalone?readLastPage():0;done=readProgress();scratchDrafts=loadScratchDrafts();pendingPick=readPending();initializeBackgroundMusic();$('#editorRoot')?.classList.add('hidden');$('#playerRoot').classList.remove('hidden');renderPlayer();if(p.musicMode!=='off'&&!backgroundMusicMuted)playBackgroundMusic(false);window.scrollTo(0,0);}
@@ -2937,7 +2945,7 @@ function cozyTranslateUIString(value,language){
 function cozyShouldTranslateTextNode(node){
   if(!node.parentElement)return false;
   const parent=node.parentElement;
-  if(parent.closest('script,style,textarea,pre,code,[contenteditable],.question,[data-answer],[data-order],[data-left],[data-right],#editorHeading,.player-title,.match-pair-chip'))return false;
+  if(parent.closest('script,style,textarea,pre,code,[translate="no"],[contenteditable],.question,[data-answer],[data-order],[data-left],[data-right],#editorHeading,.player-title,.match-pair-chip'))return false;
   if(!node.nodeValue.trim())return false;
   return true;
 }

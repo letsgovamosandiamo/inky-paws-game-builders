@@ -13,6 +13,7 @@
   document.getElementById('load-project').addEventListener('click',()=>document.getElementById('project-file').click());
   document.getElementById('project-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const loaded=await IP.ProjectIO.load(file);if(dirty&&!window.confirm('Loading this project replaces your unsaved edits. Load it now?'))return;project=loaded;dirty=false;cards.render();editor.render();preview.render();document.getElementById('project-state').textContent='Loaded '+file.name;IP.notify('Project loaded.');}catch(error){IP.notify(error.message,true);}finally{e.target.value='';}});
   async function perform(fn){try{await fn();}catch(e){IP.notify(e.message||'This action could not be completed.',true);}}
+  window.inkyExportCurrent = () => preview.html();
   document.getElementById('download-game').addEventListener('click',()=>perform(()=>{preview.html();IP.Export.download(project);IP.notify('Game HTML downloaded. Open it in a browser to play.');}));
   document.getElementById('copy-embed').addEventListener('click',()=>perform(async()=>{const code=IP.Export.iframeCode(preview.html());document.getElementById('embed-code').value=code;await IP.Export.copy(code);IP.notify('Iframe embed code copied.');}));
   document.getElementById('popout').addEventListener('click',()=>perform(()=>preview.popout()));

@@ -14,8 +14,10 @@
   <script defer src="game.js?v=github-publishing"></script>
   <script defer src="standalone.js"></script>
   <script defer src="publisher-config.js"></script>
-  <script defer src="publish.js"></script>
   <script defer src="editor.js?v=github-publishing"></script>
+<link rel="stylesheet" href="../../js/shared/publishing.css">
+<script defer src="../../js/shared/publishing.js"></script>
+<script defer src="../../js/shared/publisher-adapters.js"></script>
 </head>
 <body>
   <header class="app-header">
@@ -83,14 +85,6 @@
           </div>
           <div class="actions">
             <button id="publish">Download HTML</button>
-            <button id="publish-online" class="primary">Publish &amp; Copy iframe</button>
-          </div>
-          <p class="muted" id="publish-status" role="status" aria-live="polite"></p>
-          <div id="published-game" hidden>
-            <p><a id="published-game-link" target="_blank" rel="noopener">Open Published Game</a></p>
-            <label class="field">Published game URL<input id="published-game-url" readonly></label>
-            <label class="field">Iframe code<textarea id="iframe-code" rows="4" readonly></textarea></label>
-            <button id="copy-iframe">Copy iframe</button>
           </div>
         </div>
       </details>

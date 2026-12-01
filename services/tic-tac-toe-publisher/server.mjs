@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import '../../builders/tic-tac-toe/woodland-art.js';
@@ -18,6 +18,66 @@ const editorOrigin = new URL(pages).origin;
 const gitAPI = 'https://api.github.com';
 const sessionLifetime = 5 * 60_000;
 const maxProjectSize = 40 * 1024 * 1024;
+const htmlBuilders = new Set([
+  'flying-quiz', 'slot-machine', 'board-game-fight', 'platform-jumper', 'climbing-quiz',
+  'spider-climb', 'evolution', 'dungeon-escape', 'jurassic-rpg', 'spider-climb-new',
+  'evolution-new', 'dragon-escape-new', 'jurassic-rpg-new', 'construction',
+  'youre-in-the-picture', 'poprygunchik', 'machine-game', 'cozy-december', 'wishbox'
+]);
+const escapeHTML = value => value.replace(/[&<>"]/g, character =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]);
+
+function attachPlayerStorage() {
+  const frame = document.querySelector('iframe');
+  const namespace = 'inky-game-progress:' + location.pathname;
+  const channel = [...crypto.getRandomValues(new Uint32Array(4))].join('-');
+  let initial = {};
+  try { initial = JSON.parse(localStorage.getItem(namespace)) || {}; } catch {}
+  addEventListener('message', event => {
+    if (event.source !== frame.contentWindow || event.data?.channel !== channel) return;
+    const { values } = event.data;
+    if (!values || typeof values !== 'object' || Object.values(values).some(value => typeof value !== 'string')) return;
+    const serialized = JSON.stringify(values);
+    if (serialized.length > 250_000) return;
+    try { localStorage.setItem(namespace, serialized); } catch {}
+  });
+  function storage(initialValues, messageChannel) {
+    const entries = new Map(Object.entries(initialValues));
+    const save = () => parent.postMessage({ channel: messageChannel, values: Object.fromEntries(entries) }, '*');
+    Object.defineProperty(window, 'localStorage', { value: {
+      getItem: key => entries.get(String(key)) ?? null,
+      setItem: (key, value) => { entries.set(String(key), String(value)); save(); },
+      removeItem: key => { entries.delete(String(key)); save(); },
+      clear: () => { entries.clear(); save(); },
+      key: index => [...entries.keys()][index] ?? null,
+      get length() { return entries.size; }
+    } });
+  }
+  const snapshot = frame.getAttribute('data-player-html');
+  frame.removeAttribute('data-player-html');
+  const initialData = JSON.stringify(initial).replace(/</g, '\\u003c');
+  const shim = '<script>(' + storage.toString() + ')(' + initialData + ',' + JSON.stringify(channel) + ');<\/script>';
+  frame.srcdoc = snapshot.replace(/<head(?:\s[^>]*)?>/i, opening => opening + shim);
+}
+
+export function hostedHTML(snapshot, game) {
+  const { html, title } = snapshot || {};
+  if (typeof html !== 'string' || !/^\s*<!doctype\s+html\s*>\s*<html\b/i.test(html) ||
+      !/<body[\s>]/i.test(html) || !/<\/html>\s*$/i.test(html) || !/<(?:script|img)[\s>]/i.test(html)) {
+    throw new Error('Send a complete playable HTML export.');
+  }
+  const safeTitle = escapeHTML(typeof title === 'string' ? title.slice(0, 120) : 'Inky Paws game');
+  const needsStorage = ['cozy-december', 'board-game-fight'].includes(game);
+  const sourceAttribute = needsStorage ? 'data-player-html' : 'srcdoc';
+  const storageScript = needsStorage
+    ? '<script>(' + attachPlayerStorage.toString().replace(/<\/script/gi, '<\\/script') + ')();</script>' : '';
+  // Older exporters assemble active HTML in the browser. Keep it in an opaque
+  // sandbox so an imported game cannot run with the gallery's origin.
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + safeTitle + '</title><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden}</style>' +
+    '<iframe title="' + safeTitle + '" sandbox="allow-scripts allow-forms allow-downloads allow-popups" allow="autoplay; fullscreen" allowfullscreen ' +
+    sourceAttribute + '="' + escapeHTML(html) + '"></iframe>' + storageScript + '</html>';
+}
 const isKey = value => /^[a-f0-9]{64}$/.test(value || '');
 const randomKey = () => randomBytes(32).toString('hex');
 const hash = (value, encoding = 'hex') => createHash('sha256').update(value).digest(encoding);
@@ -140,9 +200,12 @@ export function createPublisher(env, request = fetch) {
     }
     try {
       const state = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if (htmlBuilders.has(game)) return hostedHTML(state, game);
       if (game === 'escape-the-wall') {
         const project = globalThis.EscapeWallProject.read(state);
-        if (!project.tasks.length) throw new Error('Add a question before publishing.');
+        if (!globalThis.EscapeWallProject.roundSetup(project).playable.length) {
+          throw new Error('Add a playable question before publishing.');
+        }
         return project;
       }
       const project = globalThis.TicTacToeProject.read(state);
@@ -156,9 +219,9 @@ export function createPublisher(env, request = fetch) {
   async function upload(req, token, game) {
     const project = await readProject(req, game);
     const isWall = game === 'escape-the-wall';
-    const html = isWall ? globalThis.EscapeWallProject.render(project) : globalThis.ticTacToeGameHTML(project);
-    const slug = isWall ? game : project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'game';
-    const id = slug + '-' + randomUUID();
+    const html = htmlBuilders.has(game) ? project : isWall ? globalThis.EscapeWallProject.render(project) : globalThis.ticTacToeGameHTML(project);
+    const sha256 = hash(html);
+    const id = sha256.slice(0, 32);
     const path = 'published-games/' + game + '/' + id + '/index.html';
     const body = JSON.stringify({
       message: 'Publish game ' + id, branch, content: Buffer.from(html).toString('base64')
@@ -172,6 +235,14 @@ export function createPublisher(env, request = fetch) {
       await result.body?.cancel();
       await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
     }
+    if ([409, 422].includes(result.status)) {
+      const existing = await github('/repos/' + repository + '/contents/' + path + '?ref=' + branch, token);
+      if (existing.ok) {
+        const data = await existing.json();
+        const gitBlob = createHash('sha1').update('blob ' + Buffer.byteLength(html) + '\0').update(html).digest('hex');
+        if (data.sha === gitBlob) return { url: new URL(path, pages).href, sha256 };
+      }
+    }
     if (result.status !== 201) {
       if ([401, 403, 404].includes(result.status)) {
         throw new RequestError(403, 'GitHub denied the upload. Check GitHub App access and the main branch permissions.');
@@ -179,7 +250,7 @@ export function createPublisher(env, request = fetch) {
       throw new RequestError(502, 'GitHub did not accept the game upload (HTTP ' + result.status + ').');
     }
     const resultData = await result.json();
-    return { url: new URL(path, pages).href, sha256: hash(html), commit: resultData.commit.sha };
+    return { url: new URL(path, pages).href, sha256, commit: resultData.commit.sha };
   }
 
   return async (req, res) => {
@@ -194,8 +265,10 @@ export function createPublisher(env, request = fetch) {
         return await authenticate(req, res, url);
       }
       if (req.method === 'GET' && url.pathname === '/health') return respond(res, 200, { ok: true });
-      const isWall = url.pathname === '/api/publish/escape-the-wall';
-      if (!isWall && !['/api/session', '/api/publish'].includes(url.pathname)) return respond(res, 404, { error: 'Route not found.' });
+      const game = url.pathname === '/api/publish' ? 'tic-tac-toe' : /^\/api\/publish\/([a-z-]+)$/.exec(url.pathname)?.[1];
+      if (url.pathname !== '/api/session' && !['tic-tac-toe', 'escape-the-wall'].includes(game) && !htmlBuilders.has(game)) {
+        return respond(res, 404, { error: 'Route not found.' });
+      }
       if (req.headers.origin !== editorOrigin) throw new RequestError(403, 'Publish from the hosted Inky Paws builder.');
       res.setHeader('Access-Control-Allow-Origin', editorOrigin);
       res.setHeader('Vary', 'Origin');
@@ -217,7 +290,7 @@ export function createPublisher(env, request = fetch) {
       if (url.pathname === '/api/session') return respond(res, 200, { ready: Boolean(session?.token) });
       if (!session?.token) throw new RequestError(401, 'Sign in to GitHub before publishing.');
       sessions.delete(challenge);
-      return respond(res, 201, await upload(req, session.token, isWall ? 'escape-the-wall' : 'tic-tac-toe'));
+      return respond(res, 201, await upload(req, session.token, game));
     } catch (error) {
       if (!(error instanceof RequestError)) {
         console.error('Publisher request failed:', error.name);

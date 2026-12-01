@@ -924,6 +924,7 @@ function updateSize() {
   $("#size").textContent = "Файл игры: " + kb(size);
   const code = $("#code");
   if (code) code.value = buildGameHtml(cfg);
+
 }
 function changed(noRemount) {
   clearTimeout(timer);
@@ -1043,13 +1044,6 @@ const PANELS = {
       '<div class="ed-row"><button type="button" class="ed-btn ed-primary" data-act="download">Скачать игру</button>' +
       '<button type="button" class="ed-btn" data-act="code">' + (codeShown ? "Скрыть код" : "Показать код") + "</button></div>" +
       (codeShown ? '<label class="ed-hide" for="code">Код игры</label><textarea id="code" class="ed-code" readonly spellcheck="false"></textarea><div class="ed-row"><button type="button" class="ed-btn" data-act="copy">Скопировать код</button></div>' : "") +
-      "<h2>Встраивание</h2>" +
-      '<p class="ed-hint">Введите публичный HTTPS-адрес загруженной игры. Хостинг должен разрешать проверку файла из редактора и встраивание на сайт.</p>' +
-      '<label class="ed-field" for="wish-hosted-url">Адрес игры</label><input class="ed-hosted" type="url" id="wish-hosted-url" placeholder="https://…/wishbox.html">' +
-      '<div class="ed-row"><button type="button" class="ed-btn" data-act="iframe">Проверить адрес и создать iframe</button></div>' +
-      '<p id="wish-embed-status" class="ed-hint" role="status"></p>' +
-      '<div id="wish-embed-result" hidden><label class="ed-field" for="wish-embed-code">Код iframe</label><textarea id="wish-embed-code" class="ed-code" readonly></textarea>' +
-      '<div class="ed-row"><button type="button" class="ed-btn" data-act="copy-iframe">Скопировать iframe</button></div></div>' +
       "<h2>Проект</h2>" +
       '<p class="ed-hint">Скачанный файл игры служит и проектом: откройте его здесь, чтобы продолжить правки. Черновик также хранится в этом браузере.</p>' +
       '<div class="ed-row"><button type="button" class="ed-btn" data-act="save-project">Сохранить проект</button>' +
@@ -1062,6 +1056,13 @@ function renderPanel() {
   document.querySelectorAll(".ed-tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   const code = $("#code");
   if (code) code.value = buildGameHtml(cfg);
+  const download = panel.querySelector('[data-act=download]');
+  if (download) {
+    window.InkyPublishing.mount({ game: 'wishbox', anchor: download, produce: () => buildGameHtml(cfg), height: 720 });
+    download.closest('.inky-publish-actions')?.querySelector('button')?.removeAttribute('data-act');
+    download.onclick = window.download;
+  }
+
 }
 
 /* ---------- файлы ---------- */
@@ -1094,61 +1095,6 @@ function download() {
   }
 }
 const GAME_CONFIG = /<script type="application\/json" id="mg-config">([\s\S]*?)<\/script>/;
-function resetEmbed() {
-  $("#wish-embed-result").hidden = true;
-  $("#wish-embed-code").value = "";
-}
-async function exportIframe(button) {
-  const input = $("#wish-hosted-url");
-  const status = $("#wish-embed-status");
-  const entered = input.value.trim();
-  resetEmbed();
-  let url;
-  try { url = new URL(entered); } catch {}
-  if (!url || url.protocol !== "https:" || url.username || url.password ||
-      !url.hostname.includes(".") || /^(127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)|\.(localhost|local|internal)\.?$/i.test(url.hostname)) {
-    status.textContent = "Укажите публичный HTTPS-адрес игры.";
-    return;
-  }
-  url.hash = "";
-  button.disabled = true;
-  status.textContent = "Проверяем опубликованную игру…";
-  try {
-    let response;
-    try {
-      response = await fetch(url, {
-        credentials: "omit", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000)
-      });
-    } catch {
-      throw new Error("Не удалось проверить адрес. Используйте прямую ссылку на игру и хостинг, разрешающий CORS.");
-    }
-    if (!response.ok) throw new Error("Файл игры недоступен (HTTP " + response.status + ").");
-    const html = await response.text();
-    if (!/^text\/html\b/i.test(response.headers.get("Content-Type") || "") ||
-        !GAME_CONFIG.test(html) || !html.includes('mountGame(document.getElementById("game")')) {
-      throw new Error("По этому адресу нет HTML-файла игры Wishbox.");
-    }
-    if (/\b(deny|sameorigin)\b/i.test(response.headers.get("X-Frame-Options") || "") ||
-        /(?:^|;)\s*frame-ancestors\s+(?:'none'|'self')\s*(?:;|$)/i.test(response.headers.get("Content-Security-Policy") || "")) {
-      throw new Error("Хостинг ограничивает встраивание игры. Проверьте настройки сервера.");
-    }
-    if (!input.isConnected || entered !== input.value.trim()) return;
-    const frame = document.createElement("iframe");
-    frame.src = url.href;
-    frame.title = "Wishbox";
-    frame.width = "100%";
-    frame.height = "650";
-    frame.style.border = "0";
-    frame.allowFullscreen = true;
-    $("#wish-embed-code").value = frame.outerHTML;
-    $("#wish-embed-result").hidden = false;
-    status.textContent = "Опубликованная игра найдена. Код iframe готов.";
-  } catch (error) {
-    if (input.isConnected && entered === input.value.trim()) status.textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
-}
 async function openProject(file) {
   try {
     const text = await readAs(file, "readAsText");
@@ -1223,13 +1169,6 @@ const ACT = {
       toast("Проект сохранён");
     } catch { toast("Не удалось сохранить проект"); }
   },
-  iframe: exportIframe,
-  "copy-iframe": async () => {
-    const field = $("#wish-embed-code");
-    if (!field.value) return;
-    try { await navigator.clipboard.writeText(field.value); toast("Код iframe скопирован"); }
-    catch { field.focus(); field.select(); toast("Код iframe выделен: нажмите Ctrl+C или Cmd+C"); }
-  },
   code: () => { codeShown = !codeShown; renderPanel(); },
   copy: async () => {
     const code = $("#code");
@@ -1248,8 +1187,7 @@ panel.addEventListener("click", (e) => {
 });
 panel.addEventListener("input", (e) => {
   const el = e.target, d = el.dataset;
-  if (el.id === "wish-hosted-url") { resetEmbed(); $("#wish-embed-status").textContent = ""; }
-  else if (d.text) { cfg.texts[editLang][d.text] = el.value; changed(); }
+  if (d.text) { cfg.texts[editLang][d.text] = el.value; changed(); }
   else if ("wishes" in d) {
     cfg.wishes[editLang] = el.value.split("\n").map((s) => s.trim()).filter(Boolean);
     $("#wcount").textContent = "Поздравлений: " + cfg.wishes[editLang].length;

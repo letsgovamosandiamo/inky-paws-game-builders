@@ -394,16 +394,16 @@
     }
   }
   await test('Automatic publishing shows iframe only after the matching Pages game is verified', async () => {
-    const original = { fetch: w.fetch, open: w.open, setTimeout: w.setTimeout, endpoint: w.ticTacToePublisherURL };
-    const status = $('#publish-status');
+    const original = { fetch: w.fetch, open: w.open, setTimeout: w.setTimeout, endpoint: w.ticTacToePublisherURL, now: w.Date.now };
+    const status = $('[data-inky-publish] [role=status]');
     const endpoint = 'https://publisher.example';
     const url = new w.URL('../../published-games/tic-tac-toe/test-game/index.html', w.location.href);
     const downloaded = await save('#publish');
     const sha256 = [...new Uint8Array(await w.crypto.subtle.digest('SHA-256', new TextEncoder().encode(downloaded)))]
       .map(byte => byte.toString(16).padStart(2, '0')).join('');
-    let signIn, reads = 0, denied = false;
+    let signIn, reads = 0, denied = false, hold = false, offset = 0, uploads = 0;
     const complete = () => new Promise(resolve => {
-      const button = $('#publish-online');
+      const button = $('.inky-publish-actions button:last-child');
       const observer = new w.MutationObserver(() => {
         if (!button.disabled) { observer.disconnect(); resolve(); }
       });
@@ -413,10 +413,11 @@
     try {
       w.ticTacToePublisherURL = '';
       await complete();
-      assert(status.textContent.includes('administrator') && $('#published-game').hidden, 'Unconfigured publisher offered an iframe');
+      assert(status.textContent.includes('administrator') && $('.inky-publish-result').hidden, 'Unconfigured publisher offered an iframe');
       w.ticTacToePublisherURL = endpoint;
       w.open = () => ({ location: { replace: value => { signIn = new w.URL(value); } }, close() {} });
-      w.setTimeout = (handler, delay, ...args) => original.setTimeout.call(w, handler, delay === 5000 ? 0 : delay, ...args);
+      w.setTimeout = (handler, delay, ...args) => original.setTimeout.call(w, handler, delay === 4500 ? 0 : delay, ...args);
+      w.Date.now = () => original.now() + offset;
       w.fetch = async (input, options) => {
         const request = new w.URL(input);
         if (request.origin === endpoint) {
@@ -428,20 +429,30 @@
           }
           assert(request.pathname === '/api/publish' && w.ticTacToeGameHTML(JSON.parse(options.body)) === downloaded,
             'Published project does not match the standalone export');
+          uploads++;
           return w.Response.json({ url: url.href, sha256, commit: 'test-commit' }, { status: 201 });
         }
-        assert(request.pathname === url.pathname && $('#published-game').hidden, 'The iframe was shown before Pages verification');
+        assert(request.pathname === url.pathname && $('.inky-publish-result').hidden, 'The iframe was shown before Pages verification');
+        if (hold) { offset += 100_000; return new w.Response('', { status: 404 }); }
         return new w.Response(++reads === 1 ? 'Old or incorrect content' : downloaded);
       };
       await complete();
-      assert(reads === 2 && status.textContent === 'Game published successfully.' &&
-        $('#published-game-link').href === url.href && $('#iframe-code').value.includes('src="' + url.href + '"'),
+      assert(reads === 2 && /^(Iframe copied|Game published\.)/.test(status.textContent) &&
+        $('.inky-publish-result a').href === url.href && $('.inky-publish-result textarea').value.includes('src="' + url.href + '"'),
       'A verified game did not produce the correct iframe (' + reads + ' reads, ' + status.textContent + ')');
+      hold = true;
+      await complete();
+      assert($('.inky-publish-result').hidden && $('.inky-publish-actions button:last-child').textContent === 'Resume checking publication',
+        'An accepted upload did not offer to resume its Pages check');
+      hold = false;
+      await complete();
+      assert(uploads === 2 && !$('.inky-publish-result').hidden, 'Resuming triggered another upload');
       denied = true;
       await complete();
-      assert(status.textContent === 'This account cannot publish.' && $('#published-game').hidden && !$('#iframe-code').value,
+      assert(status.textContent === 'This account cannot publish.' && $('.inky-publish-result').hidden,
         'Denied sign-in exposed an iframe');
     } finally {
+      w.Date.now = original.now;
       Object.assign(w, { fetch: original.fetch, open: original.open, setTimeout: original.setTimeout, ticTacToePublisherURL: original.endpoint });
     }
   });
