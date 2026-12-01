@@ -7,12 +7,15 @@
   <link rel="stylesheet" href="../platform-jumper/css/builder.css">
   <link rel="stylesheet" href="editor.css">
   <script defer src="../../js/shared/project-files.js"></script>
-  <script defer src="woodland-art.js"></script>
-  <script defer src="christmas-art.js"></script>
-  <script defer src="project.js?v=woodland-questions"></script>
-  <script defer src="game-style.js?v=woodland-christmas"></script>
-  <script defer src="game.js?v=woodland-questions"></script>
-  <script defer src="editor.js?v=woodland-questions"></script>
+  <script defer src="woodland-art.js?v=github-publishing"></script>
+  <script defer src="christmas-art.js?v=github-publishing"></script>
+  <script defer src="project.js?v=github-publishing"></script>
+  <script defer src="game-style.js?v=github-publishing"></script>
+  <script defer src="game.js?v=github-publishing"></script>
+  <script defer src="standalone.js"></script>
+  <script defer src="publisher-config.js"></script>
+  <script defer src="publish.js"></script>
+  <script defer src="editor.js?v=github-publishing"></script>
 </head>
 <body>
   <header class="app-header">
@@ -78,16 +81,17 @@
             <button id="duplicate-project">Duplicate project</button>
             <button id="export-project">Export project</button>
           </div>
-          <p class="muted">Project files include all artwork and questions. Publish a standalone snapshot, then upload it to a public HTTPS host such as GitHub Pages. Keep its versioned filename to give each publication its own URL.</p>
           <div class="actions">
-            <button id="publish" class="primary">Publish snapshot (.html)</button>
+            <button id="publish">Download HTML</button>
+            <button id="publish-online" class="primary">Publish &amp; Copy iframe</button>
           </div>
-          <label class="field">Hosted game URL<input id="hosted-url" type="url" placeholder="https://…/games/tic-tac-toe.html"></label>
-          <div class="actions">
-            <button id="make-iframe">Generate iframe</button>
-            <button id="copy-iframe" disabled>Copy iframe</button>
+          <p class="muted" id="publish-status" role="status" aria-live="polite"></p>
+          <div id="published-game" hidden>
+            <p><a id="published-game-link" target="_blank" rel="noopener">Open Published Game</a></p>
+            <label class="field">Published game URL<input id="published-game-url" readonly></label>
+            <label class="field">Iframe code<textarea id="iframe-code" rows="4" readonly></textarea></label>
+            <button id="copy-iframe">Copy iframe</button>
           </div>
-          <label class="field">Iframe code<textarea id="iframe-code" rows="4" readonly></textarea></label>
         </div>
       </details>
     </section>

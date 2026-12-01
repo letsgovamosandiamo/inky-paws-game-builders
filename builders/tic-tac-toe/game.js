@@ -1,5 +1,5 @@
 // This renderer is also serialized into the independent HTML export.
-window.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
+globalThis.mountTicTacToe = function mountTicTacToe(host, project, options = {}) {
   const { theme, teams, rules, questions } = project;
   const keepTurn = rules.gameplay === 'keep';
   const lifeLimit = keepTurn ? 0 : rules.lives;

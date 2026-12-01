@@ -1,5 +1,5 @@
-window.TicTacToeProject = (() => {
-  const art = window.ticTacToeArt;
+globalThis.TicTacToeProject = (() => {
+  const art = globalThis.ticTacToeArt;
   const woodland = {
     background: art.woodland, fit: 'contain',
     grid: { x: 30, y: 21, w: 40, h: 71, color: '#865035', thickness: 5, opacity: 94, style: 'wood' },
@@ -16,7 +16,7 @@ window.TicTacToeProject = (() => {
   classic.tokens = ['', ''];
   Object.assign(classic.grid, { color: '#46675c', style: 'rounded' });
   classic.ui = { text: '#263b36', button: '#cce4d5', popup: '#f5faf6', font: 'system-ui', scale: 1 };
-  const winterArt = window.ticTacToeChristmasArt;
+  const winterArt = globalThis.ticTacToeChristmasArt;
   const christmas = structuredClone(woodland);
   christmas.background = winterArt.background;
   Object.assign(christmas.grid, { color: '#397eb0', style: 'ice' });

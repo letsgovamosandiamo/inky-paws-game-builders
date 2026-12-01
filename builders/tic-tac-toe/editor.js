@@ -300,15 +300,6 @@
     return Project.read(project);
   }
 
-  function gameHTML(state) {
-    const data = JSON.stringify(state).replace(/</g, '\\u003c');
-    return '<!doctype html><html lang="en"><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Tic-Tac-Toe</title>' +
-      '<style>html,body{margin:0;width:100%;height:100%}body{overflow:hidden}' + window.ticTacToeStyles +
-      '</style><main id="game" class="ttt-host"></main><script>const project=' + data +
-      ';document.title=project.title;(' + window.mountTicTacToe.toString() + ')(document.getElementById("game"),project);<\/script>';
-  }
-
   function choose(accept, limit, handler) {
     const picker = make('input');
     picker.type = 'file';
@@ -423,18 +414,47 @@
     const state = snapshot();
     if (!state.questions.length) throw new Error('Add a question before publishing.');
     const version = Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
-    Files.download(gameHTML(state), 'text/html;charset=utf-8', Files.filename(state.title) + '-' + version + '.html');
-    notice('Snapshot downloaded. Upload it to your HTTPS host and enter its URL to generate the iframe.');
+    Files.download(window.ticTacToeGameHTML(state), 'text/html;charset=utf-8', Files.filename(state.title) + '-' + version + '.html');
+    notice('Playable HTML downloaded.');
   });
   const iframe = find('iframe-code');
-  const hosted = find('hosted-url');
-  hosted.oninput = () => { iframe.value = ''; find('copy-iframe').disabled = true; };
-  action('make-iframe', () => {
-    iframe.value = Files.iframeCode(hosted.value, project.title).replace('height:800px', 'height:700px');
-    find('copy-iframe').disabled = false;
-    notice('Iframe code generated.');
+  const publishStatus = message => { find('publish-status').textContent = message; };
+  action('publish-online', async () => {
+    const trigger = find('publish-online');
+    trigger.disabled = true;
+    find('published-game').hidden = true;
+    iframe.value = '';
+    publishStatus('Preparing game…');
+    try {
+      const state = snapshot();
+      if (!state.questions.length) throw new Error('Add a question before publishing.');
+      const url = await window.publishTicTacToe(state, publishStatus);
+      const embed = make('iframe');
+      embed.title = state.title;
+      embed.src = url;
+      embed.width = '100%';
+      embed.height = '650';
+      embed.style.border = '0';
+      embed.allowFullscreen = true;
+      iframe.value = embed.outerHTML;
+      find('published-game-url').value = url;
+      find('published-game-link').href = url;
+      find('published-game').hidden = false;
+      publishStatus('Game published successfully.');
+    } catch (error) {
+      publishStatus(error.message);
+    } finally {
+      trigger.disabled = false;
+    }
   });
-  action('copy-iframe', async () => { await Files.copy(iframe.value); notice('Iframe code copied.'); });
+  action('copy-iframe', async () => {
+    try {
+      await Files.copy(iframe.value);
+      publishStatus('Iframe code copied.');
+    } catch (error) {
+      publishStatus(error.message);
+    }
+  });
 
   controls();
   loadQuestions(project.questions);

@@ -203,9 +203,6 @@
     }
     doc.querySelector('.ttt-cell').click();
     assert(doc.querySelector('.ttt-popup h2').textContent.startsWith('</script>'), 'Question text was not escaped');
-    $('#hosted-url').value = 'https://example.com/games/unique.html';
-    click('#make-iframe');
-    assert($('#iframe-code').value.includes('src="https://example.com/games/unique.html"'), 'Wrong iframe URL');
     child.remove();
   });
   await test('Legacy projects use the original rules', () => {
@@ -396,6 +393,58 @@
       });
     }
   }
+  await test('Automatic publishing shows iframe only after the matching Pages game is verified', async () => {
+    const original = { fetch: w.fetch, open: w.open, setTimeout: w.setTimeout, endpoint: w.ticTacToePublisherURL };
+    const status = $('#publish-status');
+    const endpoint = 'https://publisher.example';
+    const url = new w.URL('../../published-games/tic-tac-toe/test-game/index.html', w.location.href);
+    const downloaded = await save('#publish');
+    const sha256 = [...new Uint8Array(await w.crypto.subtle.digest('SHA-256', new TextEncoder().encode(downloaded)))]
+      .map(byte => byte.toString(16).padStart(2, '0')).join('');
+    let signIn, reads = 0, denied = false;
+    const complete = () => new Promise(resolve => {
+      const button = $('#publish-online');
+      const observer = new w.MutationObserver(() => {
+        if (!button.disabled) { observer.disconnect(); resolve(); }
+      });
+      observer.observe(button, { attributes: true, attributeFilter: ['disabled'] });
+      button.click();
+    });
+    try {
+      w.ticTacToePublisherURL = '';
+      await complete();
+      assert(status.textContent.includes('administrator') && $('#published-game').hidden, 'Unconfigured publisher offered an iframe');
+      w.ticTacToePublisherURL = endpoint;
+      w.open = () => ({ location: { replace: value => { signIn = new w.URL(value); } }, close() {} });
+      w.setTimeout = (handler, delay, ...args) => original.setTimeout.call(w, handler, delay === 5000 ? 0 : delay, ...args);
+      w.fetch = async (input, options) => {
+        const request = new w.URL(input);
+        if (request.origin === endpoint) {
+          assert(options.credentials === 'omit' && /^Bearer [a-f0-9]{64}$/.test(options.headers.Authorization),
+            'Publishing request leaked credentials or lacked a sign-in proof');
+          assert(signIn.pathname === '/auth' && /^[a-f0-9]{64}$/.test(signIn.searchParams.get('challenge')), 'GitHub sign-in was not started');
+          if (request.pathname === '/api/session') {
+            return w.Response.json(denied ? { error: 'This account cannot publish.' } : { ready: true }, { status: denied ? 403 : 200 });
+          }
+          assert(request.pathname === '/api/publish' && w.ticTacToeGameHTML(JSON.parse(options.body)) === downloaded,
+            'Published project does not match the standalone export');
+          return w.Response.json({ url: url.href, sha256, commit: 'test-commit' }, { status: 201 });
+        }
+        assert(request.pathname === url.pathname && $('#published-game').hidden, 'The iframe was shown before Pages verification');
+        return new w.Response(++reads === 1 ? 'Old or incorrect content' : downloaded);
+      };
+      await complete();
+      assert(reads === 2 && status.textContent === 'Game published successfully.' &&
+        $('#published-game-link').href === url.href && $('#iframe-code').value.includes('src="' + url.href + '"'),
+      'A verified game did not produce the correct iframe (' + reads + ' reads, ' + status.textContent + ')');
+      denied = true;
+      await complete();
+      assert(status.textContent === 'This account cannot publish.' && $('#published-game').hidden && !$('#iframe-code').value,
+        'Denied sign-in exposed an iframe');
+    } finally {
+      Object.assign(w, { fetch: original.fetch, open: original.open, setTimeout: original.setTimeout, ticTacToePublisherURL: original.endpoint });
+    }
+  });
   const failures = document.querySelectorAll('.fail').length;
   document.querySelector('#summary').textContent = (document.querySelectorAll('li').length - failures) + ' passed, ' + failures + ' failed';
   document.body.dataset.result = failures ? 'fail' : 'pass';

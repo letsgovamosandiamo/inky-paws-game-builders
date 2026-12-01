@@ -1,4 +1,4 @@
-window.ticTacToeStyles = String.raw`
+globalThis.ticTacToeStyles = String.raw`
 .ttt-host{display:grid;place-items:center;min-width:0;min-height:0;width:100%;height:100%;container-type:size;background:#fff8ed}
 .ttt-canvas,.ttt-canvas *{box-sizing:border-box}
 .ttt-canvas{position:relative;width:min(100cqw,177.7778cqh);aspect-ratio:16/9;overflow:hidden;isolation:isolate;container-type:inline-size;background:#f6e1bd;color:var(--text);font-family:var(--font)}
