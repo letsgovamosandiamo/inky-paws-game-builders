@@ -1938,7 +1938,7 @@ ${mathJaxScript}
     width:var(--centerSizePx); aspect-ratio:1/1;
     background:url('${imageURL(state.centerURL)}') center/contain no-repeat;
     filter:drop-shadow(0 20px 32px rgba(0,0,0,.55));
-    pointer-events:auto; z-index:3; transition: filter 0.2s;
+    pointer-events:${isPreviewMode ? 'auto' : 'none'}; z-index:3; transition: filter 0.2s;
   }
   #center.correct { filter: drop-shadow(0 20px 32px rgba(0,0,0,.55)) drop-shadow(0 0 35px #00ff00) !important; }
   #center.wrong { filter: drop-shadow(0 20px 32px rgba(0,0,0,.55)) drop-shadow(0 0 35px #ff2b2b) !important; }
