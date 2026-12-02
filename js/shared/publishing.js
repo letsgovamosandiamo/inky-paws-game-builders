@@ -29,7 +29,9 @@
       'const html=new TextDecoder("utf-8",{fatal:true}).decode(bytes);' +
       'if(!html.trim())throw new Error("Empty game");document.open();document.write(html);document.close();' +
       '}catch(error){const alert=document.createElement("p");alert.setAttribute("role","alert");' +
-      'alert.textContent="Could not load the embedded game.";document.body.replaceChildren(alert);' +
+      'alert.textContent="Could not load the embedded game.";' +
+      'const root=document.documentElement||document.appendChild(document.createElement("html"));' +
+      'const body=document.body||root.appendChild(document.createElement("body"));body.replaceChildren(alert);document.close();' +
       'console.error(error);}})();<\/script></body></html>';
     const code = '<iframe title="' + escapeAttribute(title) + '" width="960" height="540" ' +
       'style="display:block;width:100%;max-width:960px;height:auto;aspect-ratio:16/9;border:0" sandbox="' + sandbox +

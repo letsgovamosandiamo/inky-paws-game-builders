@@ -452,11 +452,16 @@
           'The loader added scrolling');
       } finally { frame.remove(); }
     }
-    const broken = await inspect(embedded.srcdoc.replace(encoded, '!'));
-    try {
-      assert(broken.contentDocument.querySelector('[role=alert]')?.textContent === 'Could not load the embedded game.',
-        'Corrupt data did not show a load error');
-    } finally { broken.remove(); }
+    for (const loader of [
+      embedded.srcdoc.replace(encoded, '!'),
+      embedded.srcdoc.replace('document.write(html);', 'throw new Error("Could not write fixture");')
+    ]) {
+      const broken = await inspect(loader);
+      try {
+        assert(broken.contentDocument.querySelector('[role=alert]')?.textContent === 'Could not load the embedded game.',
+          'Failed initialization did not show a load error');
+      } finally { broken.remove(); }
+    }
   });
   const failures = document.querySelectorAll('.fail').length;
   document.querySelector('#summary').textContent = (document.querySelectorAll('li').length - failures) + ' passed, ' + failures + ' failed';
