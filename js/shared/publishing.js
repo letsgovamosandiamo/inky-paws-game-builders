@@ -34,7 +34,7 @@
       'const body=document.body||root.appendChild(document.createElement("body"));body.replaceChildren(alert);document.close();' +
       'console.error(error);}})();<\/script></body></html>';
     const code = '<iframe title="' + escapeAttribute(title) + '" width="960" height="540" ' +
-      'style="display:block;width:100%;max-width:960px;height:auto;aspect-ratio:16/9;border:0" sandbox="' + sandbox +
+      'style="display:block;width:100%;height:100%;aspect-ratio:16/9;border:0;margin:0" sandbox="' + sandbox +
       '" allow="' + allow + '" allowfullscreen srcdoc="' + escapeAttribute(loader) + '"></iframe>';
     return { loader, code, size: new Blob([code]).size };
   }

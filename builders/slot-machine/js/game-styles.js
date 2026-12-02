@@ -6,5 +6,28 @@ window.InkySlot.gameStyles = String.raw`
 .screen-layer,.task-layer{position:fixed;inset:0;z-index:20;overflow-y:auto;background:#203d3655;backdrop-filter:blur(5px);display:flex;align-items:safe center;justify-content:center;padding:20px}.screen-card,.task-card{background:#fffef7;border:2px solid var(--accent);border-radius:22px;padding:28px;width:min(100%,560px);box-shadow:0 15px 40px #1e3b352b;text-align:center;overflow-wrap:anywhere}.screen-card h1{font-size:clamp(25px,5vw,38px);letter-spacing:-1px;margin:10px 0 16px;white-space:pre-wrap}.screen-card p{line-height:1.7;white-space:pre-wrap;font-size:14px;color:#5a7060}.screen-mark{font-size:42px;color:var(--accent)}.primary{background:var(--machine);color:#fff;border:0;border-radius:11px;padding:13px 22px;font-size:15px;font-weight:750}.result-stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0}.result-stats span{padding:12px 16px;background:#edf2e3;border-radius:10px;font-weight:650;font-size:14px}.result-stats .missed{background:#f7e6df}.task-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.task-header button{border:1px solid #becbbb;border-radius:8px;background:#f0f3e7;color:#4e6755;padding:8px;font-size:12px}.timer{font-size:15px;font-weight:800;color:#675939}.timer.urgent{color:#a13a32}.question-text{font-size:var(--question-size);font-family:var(--question-font);line-height:1.45;white-space:pre-wrap;margin:10px 0 18px}.question-text:focus{outline:0}.question-image{max-width:100%;max-height:170px;object-fit:contain;border-radius:10px;margin-bottom:12px}.question-audio{display:block;width:100%;margin:0 auto 15px;max-width:400px}.answer-options{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.answer-options button,.text-answer input{font:inherit;font-size:calc(var(--question-size)*.8);border:2px solid var(--accent);border-radius:11px;padding:11px 17px;overflow-wrap:anywhere;background:white;color:#304d42;max-width:100%}.answer-options button.correct,.text-answer input.correct{background:#daefce;border-color:#6c9855}.answer-options button.wrong,.text-answer input.wrong{background:#f6ddd5;border-color:#ac5e4b}.text-answer{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.text-answer input{width:250px;min-width:100px;flex:1}.task-feedback{min-height:25px;font-size:14px;font-family:system-ui,sans-serif;margin:14px 0 0;line-height:1.5}.scratchpad{border-top:1px solid #d4dfca;margin-top:18px;padding-top:14px}.scratch-tools{display:flex;flex-wrap:wrap;align-items:center;gap:9px;font-size:11px;margin-bottom:10px}.scratch-tools input[type=color]{width:30px;height:30px;padding:0;border:0}.scratch-tools input[type=range]{width:80px}.scratch-tools button{font-size:11px;border:1px solid #bac8b0;border-radius:6px;padding:6px 9px;background:#f1f4ea}.scratch-tools button[aria-pressed=true]{background:#edcf8e}.scratchpad canvas{width:100%;height:210px;touch-action:none;background:repeating-linear-gradient(transparent 0 24px,#dce7d8 24px 25px),repeating-linear-gradient(90deg,transparent 0 24px,#dce7d8 24px 25px),#fff;border:1px solid #c9d5c1;border-radius:8px}.confetti-piece{position:fixed;left:50%;top:35%;width:8px;height:12px;pointer-events:none;z-index:40;background:var(--c);animation:confetti 900ms ease-out forwards;transform:translate(0,0)}@keyframes confetti{to{transform:translate(var(--dx),var(--dy)) rotate(480deg);opacity:0}}@keyframes pop{50%{transform:scale(1.12)}}@keyframes glow{to{filter:brightness(1.12) drop-shadow(0 0 7px #ffe6a6)}}.reduced *{animation:none!important;transition:none!important}
 @media(max-width:520px){#slot-game{padding:12px}.game-title{font-size:13px;max-width:170px}.game-message{font-size:12px}.machine-layout{flex-direction:column;gap:12px}.collection-panel{width:100%;max-width:365px;align-self:center;padding:9px}.collection-panel h2{margin-bottom:6px}.collection{flex-direction:row;justify-content:center;gap:4px}.collection-slot{width:30px;height:30px;font-size:10px}.machine{width:335px;padding:12px 14px 15px}.glass{height:280px}.marquee{font-size:17px;padding:8px}.screen-layer,.task-layer{padding:12px}.screen-card,.task-card{padding:20px 16px}.attempts{margin-top:12px}.question-text{font-size:min(var(--question-size),34px)}}
 @media(max-width:350px){.collection-slot{width:26px;height:26px}.machine-controls button{padding:8px 12px}.game-top{justify-content:center}.machine{width:100%}.glass{height:250px}}
+/* Keep the cabinet controls in view while leaving long tasks scrollable. */
+@media(max-height:680px){
+  #slot-game{padding:9px}
+  .game-top{margin-bottom:6px}
+  .game-message{margin-bottom:6px;padding:5px 10px;min-height:26px}
+  .machine{padding-block:8px 10px}
+  .marquee{padding:5px;margin-bottom:5px}
+  .glass{height:clamp(112px,calc(100dvh - 310px),300px)}
+  .collection-panel{padding-block:8px}
+  .collection{gap:4px}
+  .collection-slot{width:30px;height:30px}
+  .machine-controls{padding:6px 0 5px}
+  .machine-controls button{padding-block:4px;min-height:40px}
+  .tray{min-height:50px}
+  .tray .toy{height:42px}
+  .coin-button{width:52px;height:52px}
+  .coin-button span{font-size:19px}
+  .attempts{margin-top:9px}
+}
+@media(max-height:500px) and (min-width:521px){
+  .collection-panel{width:112px}
+  .collection{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;

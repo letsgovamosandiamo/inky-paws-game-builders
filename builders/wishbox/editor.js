@@ -600,7 +600,9 @@ function mountGame(root, cfg, opts) {
     s.setProperty("--mg-font-d", f[0] + tail);
     s.setProperty("--mg-font-b", f[1] + tail);
     s.setProperty("--mg-dw", f[2]);
-    s.setProperty("--mg-cols", lidCount % 4 === 0 ? 4 : 3);
+    var columns = lidCount % 4 === 0 ? 4 : 3;
+    s.setProperty("--mg-cols", columns);
+    s.setProperty("--mg-rows", Math.ceil(lidCount / columns));
     s.setProperty("--mg-cols-s", lidCount % 3 === 0 ? 3 : 4);
     s.backgroundImage = img.bg ? 'url("' + img.bg + '")' : "";
   }

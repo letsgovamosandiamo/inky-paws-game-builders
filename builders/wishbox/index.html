@@ -158,12 +158,41 @@ input[type=checkbox],input[type=radio]{accent-color:var(--e-accent);width:1.05re
 .mg-sig[hidden]{display:none}
 .mg .mg-card .mg-btn{background:var(--mg-ink);color:var(--mg-paper)}
 .mg-card .mg-btn:focus-visible{outline-color:#D8436F}
+/* The exported box budgets its height for every row of square lids. */
+#game.mg .mg-overlay{grid-template-rows:minmax(0,1fr)}
+#game.mg .mg-card{max-height:100%;overflow:auto}
+#game.mg .mg-wish{overflow-wrap:anywhere}
+@media (max-height:900px){
+  #game.mg{display:flex;flex-direction:column}
+  #game.mg .mg-top{min-height:0;padding:.35rem .75rem 0}
+  #game.mg .mg-main{width:100%;margin:auto;padding:.3rem .75rem .65rem}
+  #game.mg .mg-title{font-size:clamp(1.25rem,5dvh,2.5rem);margin-bottom:.25rem;overflow-wrap:anywhere}
+  #game.mg .mg-lede{font-size:clamp(.875rem,2.7dvh,1.0625rem);line-height:1.3;margin-bottom:.35rem;overflow-wrap:anywhere}
+  #game.mg .mg-cat{width:min(13rem,26dvh,62%)}
+  #game.mg .mg-cat svg,#game.mg .mg-cat img{max-height:18dvh;object-fit:contain}
+  #game.mg .mg-box{
+    --lid-size:clamp(2.5rem,42dvh / var(--mg-rows),7.25rem);
+    --lid-gap:.375rem;
+    width:min(100%,calc(var(--mg-cols) * var(--lid-size) + (var(--mg-cols) - 1) * var(--lid-gap) + 1rem));
+    margin-inline:auto;
+    padding:.5rem;
+  }
+  #game.mg .mg-grid{grid-template-columns:repeat(var(--mg-cols),minmax(0,1fr));gap:var(--lid-gap)}
+  #game.mg .mg-foot{width:max-content;max-width:100%;margin:.8rem auto 0;gap:.25rem .7rem}
+  #game.mg .mg-foot .mg-btn{padding:.55rem .9rem}
+}
+@media (max-height:480px){
+  #game.mg .mg-box{--lid-size:clamp(2.5rem,35dvh / var(--mg-rows),7.25rem)}
+  #game.mg .mg-cat svg,#game.mg .mg-cat img{max-height:14dvh}
+  #game.mg .mg-top .mg-snd,#game.mg .mg-top .mg-select{height:2rem}
+  #game.mg .mg-top .mg-snd{width:2rem}
+}
 @media (prefers-reduced-motion:reduce){.mg-cat .mg-eyes,.mg-cat .mg-blinkpic,.mg-cat .mg-tail.mg-flick,.mg-card{animation:none}.mg-lid{transition:none}}
 </style>
-<script src="editor.js" defer></script>
+<script src="editor.js?v=iframe-responsive" defer></script>
 <link rel="stylesheet" href="../../js/shared/publishing.css?v=direct-iframe">
 <script defer src="../../js/shared/project-files.js"></script>
-<script defer src="../../js/shared/publishing.js?v=iframe-bootstrap-2"></script>
+<script defer src="../../js/shared/publishing.js?v=iframe-responsive"></script>
 <script defer src="../../js/shared/publisher-adapters.js?v=direct-iframe"></script>
 </head>
 <body>

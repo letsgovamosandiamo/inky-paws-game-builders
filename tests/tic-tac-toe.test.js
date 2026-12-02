@@ -444,12 +444,16 @@
         const doc = frame.contentDocument;
         const game = doc.querySelector('#game');
         assert(game && doc.querySelectorAll('.ttt-cell').length === 9, 'The game did not initialize');
-        assert(!doc.body.textContent.includes('Loading game…'), 'The bootstrap left a loading banner');
-        const bounds = game.getBoundingClientRect();
-        assert(bounds.top === 0 && bounds.left === 0 && bounds.width === 960 && bounds.height === 540,
-          'The game does not fill the iframe viewport');
-        assert(doc.documentElement.scrollHeight === 540 && doc.documentElement.scrollWidth === 960,
-          'The loader added scrolling');
+        for (const [width, height] of [[960, 540], [1280, 720], [800, 600], [600, 400], [960, 540]]) {
+          Object.assign(frame.style, { width: width + 'px', height: height + 'px' });
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          assert(!/Loading game(?:…|\.{3})/i.test(doc.body.innerText), 'The bootstrap left a loading banner');
+          const bounds = game.getBoundingClientRect();
+          assert(bounds.top === 0 && bounds.left === 0 && bounds.width === width && bounds.height === height,
+            'The game does not fill the iframe viewport');
+          assert(doc.documentElement.scrollHeight === height && doc.documentElement.scrollWidth === width,
+            'The loader added scrolling');
+        }
       } finally { frame.remove(); }
     }
     for (const loader of [
