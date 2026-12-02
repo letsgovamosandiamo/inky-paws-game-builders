@@ -423,6 +423,40 @@
     result.querySelector('[data-preview-iframe]').click();
     const preview = result.querySelector('[data-iframe-preview] iframe');
     assert(preview.srcdoc === embedded.srcdoc, 'Preview differs from the generated code');
+
+    const inspect = async srcdoc => {
+      // Use a same-origin test frame with the trusted fixture so layout can be inspected.
+      const frame = document.createElement('iframe');
+      Object.assign(frame.style, { width: '960px', height: '540px' });
+      const ready = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+      frame.srcdoc = srcdoc;
+      document.body.append(frame);
+      await ready;
+      return frame;
+    };
+    const variants = [
+      embedded.srcdoc,
+      embedded.srcdoc.replace('document.open();document.write(html);document.close();', 'document.write(html);')
+    ];
+    for (const loader of variants) {
+      const frame = await inspect(loader);
+      try {
+        const doc = frame.contentDocument;
+        const game = doc.querySelector('#game');
+        assert(game && doc.querySelectorAll('.ttt-cell').length === 9, 'The game did not initialize');
+        assert(!doc.body.textContent.includes('Loading game…'), 'The bootstrap left a loading banner');
+        const bounds = game.getBoundingClientRect();
+        assert(bounds.top === 0 && bounds.left === 0 && bounds.width === 960 && bounds.height === 540,
+          'The game does not fill the iframe viewport');
+        assert(doc.documentElement.scrollHeight === 540 && doc.documentElement.scrollWidth === 960,
+          'The loader added scrolling');
+      } finally { frame.remove(); }
+    }
+    const broken = await inspect(embedded.srcdoc.replace(encoded, '!'));
+    try {
+      assert(broken.contentDocument.querySelector('[role=alert]')?.textContent === 'Could not load the embedded game.',
+        'Corrupt data did not show a load error');
+    } finally { broken.remove(); }
   });
   const failures = document.querySelectorAll('.fail').length;
   document.querySelector('#summary').textContent = (document.querySelectorAll('li').length - failures) + ' passed, ' + failures + ' failed';

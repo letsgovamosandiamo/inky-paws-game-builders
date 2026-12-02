@@ -19,15 +19,18 @@
   function buildBundle(html, title) {
     if (typeof html !== 'string' || !html.trim()) throw new Error('The game exporter returned no HTML.');
     const payload = encodeHTML(html);
+    // Keep the bootstrap document empty. Some embed hosts leave its markup
+    // in place when they process the decoded game.
     const loader = '<!doctype html><html lang="en"><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<style>body{margin:0;padding:1rem;background:#151b24;color:white;font:1rem system-ui}</style>' +
-      '<body><p id="boot" role="status">Loading game…</p><script>(()=>{' +
+      '<body><script>(()=>{' +
       'try{const binary=atob("' + payload + '"), bytes=new Uint8Array(binary.length);' +
       'for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);' +
-      'const html=new TextDecoder("utf-8").decode(bytes);document.open();document.write(html);document.close();' +
-      '}catch(error){const status=document.getElementById("boot");' +
-      'if(status)status.textContent="Could not load the embedded game.";console.error(error);}})();<\/script></body></html>';
+      'const html=new TextDecoder("utf-8",{fatal:true}).decode(bytes);' +
+      'if(!html.trim())throw new Error("Empty game");document.open();document.write(html);document.close();' +
+      '}catch(error){const alert=document.createElement("p");alert.setAttribute("role","alert");' +
+      'alert.textContent="Could not load the embedded game.";document.body.replaceChildren(alert);' +
+      'console.error(error);}})();<\/script></body></html>';
     const code = '<iframe title="' + escapeAttribute(title) + '" width="960" height="540" ' +
       'style="display:block;width:100%;max-width:960px;height:auto;aspect-ratio:16/9;border:0" sandbox="' + sandbox +
       '" allow="' + allow + '" allowfullscreen srcdoc="' + escapeAttribute(loader) + '"></iframe>';
