@@ -24,12 +24,12 @@
 
   const game = location.pathname.match(/\/builders\/([^/]+)(?:\/|$)/)?.[1];
 
-  function add({ anchor, produce, newDownload = false, height, projectPayload, obsolete = [] }) {
+  function add({ anchor, produce, newDownload = false, obsolete = [] }) {
     const target = node(anchor);
     if (!target) return;
     hide(...obsolete);
     window.InkyPublishing.mount({
-      game, anchor: target, produce, height, projectPayload,
+      game, anchor: target, produce,
       download: newDownload ? window.InkyPublishing.downloadHTML(game, produce) : undefined
     });
   }
@@ -46,26 +46,26 @@
       add({ anchor: '#download-game', produce: native, obsolete: modern[game] });
     } else if (['spider-climb', 'spider-climb-new'].includes(game)) {
       add({ anchor: '#downloadHtmlBtn', produce: generated(() => generateCode(), () => node('#previewFrame').srcdoc),
-        obsolete: ['#copyIframeBtn', '#generated-code'], height: 700 });
+        obsolete: ['#copyIframeBtn', '#generated-code'] });
     } else if (['evolution', 'evolution-new', 'dungeon-escape', 'dragon-escape-new', 'jurassic-rpg', 'jurassic-rpg-new'].includes(game)) {
       add({ anchor: '#downloadHtmlBtn', produce: generated(() => generateCode(), () => lastHTML),
-        obsolete: ['#copyIframeBtn', '#generated-code'], height: 700 });
+        obsolete: ['#copyIframeBtn', '#generated-code'] });
     } else if (game === 'construction') {
       add({ anchor: '#downloadGame', produce: generated(() => refresh(), () => lastHTML),
-        obsolete: ['#buildGenially', '#copyGenially', '#geniallyCode'], height: 720 });
+        obsolete: ['#buildGenially', '#copyGenially', '#geniallyCode'] });
     } else if (game === 'tic-tac-toe' || game === 'escape-the-wall') {
       add({ anchor: game === 'tic-tac-toe' ? '#publish' : '[onclick="downloadGameHTML()"]',
-        produce: native, projectPayload: true, height: 650 });
+        produce: () => game === 'tic-tac-toe' ? window.ticTacToeGameHTML(native()) : window.EscapeWallProject.render(native()) });
     } else if (game === 'poprygunchik' && !document.documentElement.classList.contains('embed-mode')) {
-      add({ anchor: '#project-html', produce: () => ppExport(false), obsolete: ['#btn-gen', '#copy-btn'], height: 500 });
+      add({ anchor: '#project-html', produce: () => ppExport(false), obsolete: ['#btn-gen', '#copy-btn'] });
     } else if (game === 'machine-game') {
       add({ anchor: '#applyBtn', produce: async () => buildGameHtml(await collectState(), false, 'screen'),
-        newDownload: true, obsolete: ['#copyBtn', '#iframeOut'], height: 720 });
+        newDownload: true, obsolete: ['#copyBtn', '#iframeOut'] });
     } else if (game === 'cozy-december') {
       const source = node('#exportHTML');
       hide('#exportHTML');
       if (source) window.InkyPublishing.mount({
-        game, anchor: source, produce: () => exportPlayer(true), download: () => exportPlayer(), height: 800
+        game, anchor: source, produce: () => exportPlayer(true), download: () => exportPlayer()
       });
     } else if (game === 'youre-in-the-picture') {
       add({ anchor: '#savePreview', produce: async () => {
@@ -84,10 +84,10 @@
           'const scene=document.getElementById("scene"),original=scene.src,photo=' + JSON.stringify(reveal) +
           ';document.getElementById("reveal").onclick=e=>{const showing=scene.src===photo;scene.src=showing?original:photo;e.target.textContent=showing?"Reveal":"Hide";};</script>' : '') +
           '</body></html>';
-      }, newDownload: true, height: 800 });
+      }, newDownload: true });
     } else if (game === 'board-game-fight') {
       add({ anchor: '#header-export', produce: () => boardPlayableHTML(), newDownload: true,
-        obsolete: ['[onclick="generateLink()"]', '[onclick="generateIframe()"]'], height: 720 });
+        obsolete: ['[onclick="generateLink()"]', '[onclick="generateIframe()"]'] });
     }
   }
   document.addEventListener('DOMContentLoaded', mount, { once: true });

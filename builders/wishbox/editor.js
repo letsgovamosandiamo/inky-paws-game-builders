@@ -1058,7 +1058,7 @@ function renderPanel() {
   if (code) code.value = buildGameHtml(cfg);
   const download = panel.querySelector('[data-act=download]');
   if (download) {
-    window.InkyPublishing.mount({ game: 'wishbox', anchor: download, produce: () => buildGameHtml(cfg), height: 720 });
+    window.InkyPublishing.mount({ game: 'wishbox', anchor: download, produce: () => buildGameHtml(cfg) });
     download.closest('.inky-publish-actions')?.querySelector('button')?.removeAttribute('data-act');
     download.onclick = window.download;
   }

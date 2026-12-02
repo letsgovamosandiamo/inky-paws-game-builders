@@ -393,68 +393,36 @@
       });
     }
   }
-  await test('Automatic publishing shows iframe only after the matching Pages game is verified', async () => {
-    const original = { fetch: w.fetch, open: w.open, setTimeout: w.setTimeout, endpoint: w.ticTacToePublisherURL, now: w.Date.now };
-    const status = $('[data-inky-publish] [role=status]');
-    const endpoint = 'https://publisher.example';
-    const url = new w.URL('../../published-games/tic-tac-toe/test-game/index.html', w.location.href);
-    const downloaded = await save('#publish');
-    const sha256 = [...new Uint8Array(await w.crypto.subtle.digest('SHA-256', new TextEncoder().encode(downloaded)))]
-      .map(byte => byte.toString(16).padStart(2, '0')).join('');
-    let signIn, reads = 0, denied = false, hold = false, offset = 0, uploads = 0;
-    const complete = () => new Promise(resolve => {
-      const button = $('.inky-publish-actions button:last-child');
-      const observer = new w.MutationObserver(() => {
-        if (!button.disabled) { observer.disconnect(); resolve(); }
-      });
-      observer.observe(button, { attributes: true, attributeFilter: ['disabled'] });
-      button.click();
-    });
+  await test('Get iframe uses the standalone HTML with Unicode and opens the isolated preview', async () => {
+    bank('Привет, café “雪” </script> & <img src=x>|Да|Нет');
+    const source = await save('#publish');
+    const section = $('[data-inky-publish]');
+    const generate = [...section.querySelectorAll('button')].find(button => button.textContent === 'Get iframe');
+    const result = section.querySelector('.inky-publish-result');
+    const opened = w.open;
+    const fetch = w.fetch;
     try {
-      w.ticTacToePublisherURL = '';
-      await complete();
-      assert(status.textContent.includes('administrator') && $('.inky-publish-result').hidden, 'Unconfigured publisher offered an iframe');
-      w.ticTacToePublisherURL = endpoint;
-      w.open = () => ({ location: { replace: value => { signIn = new w.URL(value); } }, close() {} });
-      w.setTimeout = (handler, delay, ...args) => original.setTimeout.call(w, handler, delay === 4500 ? 0 : delay, ...args);
-      w.Date.now = () => original.now() + offset;
-      w.fetch = async (input, options) => {
-        const request = new w.URL(input);
-        if (request.origin === endpoint) {
-          assert(options.credentials === 'omit' && /^Bearer [a-f0-9]{64}$/.test(options.headers.Authorization),
-            'Publishing request leaked credentials or lacked a sign-in proof');
-          assert(signIn.pathname === '/auth' && /^[a-f0-9]{64}$/.test(signIn.searchParams.get('challenge')), 'GitHub sign-in was not started');
-          if (request.pathname === '/api/session') {
-            return w.Response.json(denied ? { error: 'This account cannot publish.' } : { ready: true }, { status: denied ? 403 : 200 });
-          }
-          assert(request.pathname === '/api/publish' && w.ticTacToeGameHTML(JSON.parse(options.body)) === downloaded,
-            'Published project does not match the standalone export');
-          uploads++;
-          return w.Response.json({ url: url.href, sha256, commit: 'test-commit' }, { status: 201 });
-        }
-        assert(request.pathname === url.pathname && $('.inky-publish-result').hidden, 'The iframe was shown before Pages verification');
-        if (hold) { offset += 100_000; return new w.Response('', { status: 404 }); }
-        return new w.Response(++reads === 1 ? 'Old or incorrect content' : downloaded);
-      };
-      await complete();
-      assert(reads === 2 && /^(Iframe copied|Game published\.)/.test(status.textContent) &&
-        $('.inky-publish-result a').href === url.href && $('.inky-publish-result textarea').value.includes('src="' + url.href + '"'),
-      'A verified game did not produce the correct iframe (' + reads + ' reads, ' + status.textContent + ')');
-      hold = true;
-      await complete();
-      assert($('.inky-publish-result').hidden && $('.inky-publish-actions button:last-child').textContent === 'Resume checking publication',
-        'An accepted upload did not offer to resume its Pages check');
-      hold = false;
-      await complete();
-      assert(uploads === 2 && !$('.inky-publish-result').hidden, 'Resuming triggered another upload');
-      denied = true;
-      await complete();
-      assert(status.textContent === 'This account cannot publish.' && $('.inky-publish-result').hidden,
-        'Denied sign-in exposed an iframe');
+      w.open = () => { throw new Error('Iframe tried to open authentication'); };
+      w.fetch = () => { throw new Error('Iframe generation tried to use the network'); };
+      await generate.onclick();
     } finally {
-      w.Date.now = original.now;
-      Object.assign(w, { fetch: original.fetch, open: original.open, setTimeout: original.setTimeout, ticTacToePublisherURL: original.endpoint });
+      w.open = opened;
+      w.fetch = fetch;
     }
+    assert(!result.hidden, section.querySelector('[role=status]').textContent);
+    const field = result.querySelector('textarea');
+    const template = d.createElement('template');
+    template.innerHTML = field.value;
+    const embedded = template.content.firstElementChild;
+    assert(embedded.getAttribute('width') === '960' && embedded.getAttribute('height') === '540' &&
+      !embedded.hasAttribute('src') && !embedded.sandbox.contains('allow-same-origin'), 'Unsafe or incorrect iframe attributes');
+    const encoded = /atob\("([A-Za-z0-9+/=]+)"\)/.exec(embedded.srcdoc)[1];
+    const decoded = new w.TextDecoder().decode(Uint8Array.from(w.atob(encoded), character => character.charCodeAt(0)));
+    assert(decoded === source, 'Iframe changed the underlying standalone game');
+    assert(result.querySelector('[data-iframe-size]').textContent.includes('Iframe code size:'), 'Size indicator is missing');
+    result.querySelector('[data-preview-iframe]').click();
+    const preview = result.querySelector('[data-iframe-preview] iframe');
+    assert(preview.srcdoc === embedded.srcdoc, 'Preview differs from the generated code');
   });
   const failures = document.querySelectorAll('.fail').length;
   document.querySelector('#summary').textContent = (document.querySelectorAll('li').length - failures) + ' passed, ' + failures + ' failed';

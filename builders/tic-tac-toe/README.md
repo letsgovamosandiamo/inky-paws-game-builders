@@ -8,7 +8,7 @@ Open [the builder](index.html) from the gallery or serve this repository as a st
 - **Gameplay.** Teacher Mode shows the prompt and expected answer for oral play. Student Mode shuffles multiple-choice options and checks short answers after trimming spaces and ignoring case. Incorrect answers normally pass the turn. Set **Keep the turn** for another attempt. Optional lives are counted per team. At zero, choose to award the win to the other team or clear the team’s squares, refill its lives and pass the turn.
 - **Projects.** Save or export a JSON file with the settings, question bank and embedded artwork. Load the file to continue editing. Duplicate Project downloads and opens a separate copy.
 - **Download HTML.** Downloads the standalone playable game for use offline.
-- **Publish & Copy iframe.** Sign in to GitHub in the window that opens. Once GitHub Pages serves the game, the builder displays its public URL and a **Copy iframe** button for Genially or another site. Each publication creates a new URL. The automatic option becomes available after the repository owner completes the [publisher setup](../../services/tic-tac-toe-publisher/README.md).
+- **Get iframe.** Generate self-contained iframe code from the same game as the HTML download. Use **Preview iframe** to check it and **Copy iframe** to paste it into a platform that supports scripted `srcdoc` embeds. Uploaded assets in the HTML stay embedded. Third-party media URLs remain linked.
 
 The Thanksgiving Woodland preset uses original generated autumn artwork. Upload your own illustration in **Background & theme** to use it with the preset’s existing board and character settings.
 

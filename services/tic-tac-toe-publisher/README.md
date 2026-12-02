@@ -1,5 +1,7 @@
 # Inky Paws publisher setup
 
+This optional service supports URL-based publication. The gallery’s **Get iframe** controls generate self-contained embeds in the browser and work independently of this service.
+
 GitHub Pages already builds the repository root from `main` in `letsgovamosandiamo/inky-paws-game-builders`. The publisher creates one `published-games/<builder>/<game-id>/index.html` per upload for any builder in the gallery and uses the existing Pages build. The browser verifies the public HTML against the upload checksum before offering the iframe.
 
 ## One-time setup for the repository owner

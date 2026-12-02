@@ -5,6 +5,6 @@
 [data-inky-publish] button:disabled { opacity: .55; cursor: wait; }
 [data-inky-publish] [role="status"] { margin-block: .5rem; overflow-wrap: anywhere; }
 [data-inky-publish] .inky-publish-result[hidden] { display: none; }
-[data-inky-publish] .inky-publish-result a { color: inherit; text-decoration: underline; }
 [data-inky-publish] .inky-publish-result label { display: block; margin-block: .5rem; }
 [data-inky-publish] textarea { display: block; width: 100%; box-sizing: border-box; }
+[data-iframe-preview] iframe { display: block; width: 100%; max-width: 960px; height: auto; aspect-ratio: 16 / 9; border: 0; margin-top: .65rem; }
