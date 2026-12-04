@@ -2985,7 +2985,8 @@ Tomato | 2 | https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F345.svg
     const TIMER_ICON_URL = v('timerIconUrl') || '';
 
     const LATEX_ENABLED = !!document.getElementById('latexEnabled')?.checked;
-    const gameMathJaxHead = LATEX_ENABLED ? `<script>
+    // Emit script tags at runtime so the editor HTML parser never sees them.
+    const gameMathJaxHead = LATEX_ENABLED ? `\x3cscript>
   window.MathJax = {
     tex: {
       inlineMath: [['\\\\(', '\\\\)'], ['$', '$']],
@@ -2994,8 +2995,8 @@ Tomato | 2 | https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F345.svg
     svg: { fontCache: 'global' },
     startup: { typeset: true }
   };
-<\/script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"><\/script>` : '';
+\x3c/script>
+\x3cscript defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js">\x3c/script>` : '';
 
     let boxesHTML = '';
     for (let i = 1; i <= bCount; i++) {
@@ -3014,8 +3015,8 @@ Tomato | 2 | https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F345.svg
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${gameFont.url}" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@700;900&family=Noto+Sans+SC:wght@700;900&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"><\/script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"><\/script>
+\x3cscript src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js">\x3c/script>
+\x3cscript src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js">\x3c/script>
 ${gameMathJaxHead}
 <style>
   :root{ --bin-neon:${binNeon}; }
@@ -3438,7 +3439,7 @@ ${gameMathJaxHead}
     <button type="button" onclick="restartGame()">${escapeHTML(GT.playAgain)}</button>
   </div>
 
-<script>
+\x3cscript>
   // 🔹 Sound Library Initialization
   const BASE_URL = "https://raw.githubusercontent.com/gothiksmile/speed_sorting/main/";
   const sounds = {
@@ -4000,7 +4001,7 @@ ${gameMathJaxHead}
   }
   window.addEventListener('resize', fitCardTexts);
   setScore(0);
-<\/script>
+\x3c/script>
 </body>
 </html>`;
 
@@ -4169,7 +4170,7 @@ ${gameMathJaxHead}
       .replace(/</g, '\\u003c')
       .replace(/\u2028/g, '\\u2028')
       .replace(/\u2029/g, '\\u2029');
-    const stateTag = '<script id="katProjectState" type="application/json">' + json + '<\/script>';
+    const stateTag = '\x3cscript id="katProjectState" type="application/json">' + json + '\x3c/script>';
     if (/<\/body>/i.test(gameHTML)) {
       return gameHTML.replace(/<\/body>/i, stateTag + '\n</body>');
     }
