@@ -2985,7 +2985,8 @@ Tomato | 2 | https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji/color/svg/1F345.svg
     const TIMER_ICON_URL = v('timerIconUrl') || '';
 
     const LATEX_ENABLED = !!document.getElementById('latexEnabled')?.checked;
-    // Emit script tags at runtime so the editor HTML parser never sees them.
+    // Emit nested script tags at runtime. Escape generated body closers so
+    // Live Server inserts its reload script only at the editor body closer.
     const gameMathJaxHead = LATEX_ENABLED ? `\x3cscript>
   window.MathJax = {
     tex: {
@@ -4002,7 +4003,7 @@ ${gameMathJaxHead}
   window.addEventListener('resize', fitCardTexts);
   setScore(0);
 \x3c/script>
-</body>
+\x3c/body>
 </html>`;
 
     const previewCode = makePreviewCode(gameCode);
@@ -4172,7 +4173,7 @@ ${gameMathJaxHead}
       .replace(/\u2029/g, '\\u2029');
     const stateTag = '\x3cscript id="katProjectState" type="application/json">' + json + '\x3c/script>';
     if (/<\/body>/i.test(gameHTML)) {
-      return gameHTML.replace(/<\/body>/i, stateTag + '\n</body>');
+      return gameHTML.replace(/<\/body>/i, stateTag + '\n\x3c/body>');
     }
     return gameHTML + '\n' + stateTag;
   }
