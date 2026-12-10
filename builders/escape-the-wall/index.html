@@ -161,7 +161,7 @@
 </style>
 <script defer src="../../js/shared/project-files.js"></script>
 <script defer src="themes.js"></script>
-<script defer src="project.js?v=visible-silhouette"></script>
+<script defer src="project.js?v=optional-danger-hud"></script>
 <script defer src="editor.js?v=runner-start"></script>
 <link rel="stylesheet" href="../../js/shared/publishing.css?v=direct-iframe">
 <script defer src="../../js/shared/publishing.js?v=iframe-responsive"></script>
@@ -402,6 +402,11 @@
                 <label>Текст кнопки в конце</label>
                 <input type="text" id="s-txt-btn" value="PLAY AGAIN" oninput="updatePreview()">
             </div>
+            <div class="input-group" style="grid-column: span 2;">
+                <label class="checkbox-label"><input type="checkbox" id="s-show-remaining-steps" onchange="updatePreview()"> Show Remaining Steps</label>
+                <label class="checkbox-label"><input type="checkbox" id="s-show-danger-hearts" onchange="updatePreview()"> Show Danger Hearts</label>
+                <span class="hint">Danger hearts show how close the ceiling is to the runner.</span>
+            </div>
             <div class="input-group">
                 <label>Цвет сердечек</label>
                 <input type="color" id="s-color-hearts" value="#ff2d55" onchange="updatePreview()">
@@ -414,7 +419,7 @@
                 <label class="checkbox-label"><input type="checkbox" id="s-neon-hearts" checked onchange="updatePreview()"> Неон для сердечек</label>
             </div>
             <div class="input-group" style="grid-column: span 2; margin-top: 6px;">
-                <p class="hint">В окне предпросмотра сердечки (жизни) можно перетаскивать мышью — это меняет позицию, а тянуть за правый нижний угол — меняет размер всех сердечек сразу. Если сердечки не помещаются в один ряд, поставьте нужное значение переноса в параметре "Сердечек в ряд".</p>
+                <p class="hint">В окне предпросмотра индикатор приближения потолка можно перетаскивать мышью — это меняет позицию, а тянуть за правый нижний угол — меняет размер всех сердечек сразу. Если сердечки не помещаются в один ряд, поставьте нужное значение переноса в параметре "Сердечек в ряд".</p>
             </div>
             <div class="input-group">
                 <label><span>Размер сердечек:</span> <span id="val-lives-size">6.5%</span></label>

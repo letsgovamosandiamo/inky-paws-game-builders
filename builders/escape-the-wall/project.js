@@ -167,6 +167,8 @@ globalThis.EscapeWallProject = (() => {
     "type": "checkbox",
     "value": true
   },
+  "s-show-remaining-steps": { "type": "checkbox", "value": false },
+  "s-show-danger-hearts": { "type": "checkbox", "value": false },
   "s-lives-size": {
     "type": "range",
     "value": "6.5",
@@ -408,6 +410,8 @@ globalThis.EscapeWallProject = (() => {
         const heartColor = settings['s-color-hearts'];
         const heartNeonOn = settings['s-neon-hearts'];
         const heartNeonColor = settings['s-color-hearts-neon'];
+        const showRemainingSteps = settings['s-show-remaining-steps'];
+        const showDangerHearts = settings['s-show-danger-hearts'];
         const livesSize = settings['s-lives-size'];
         const livesPerRow = Math.max(0, parseInt(settings['s-lives-per-row'], 10) || 0);
         const livesPosX = settings['s-lives-pos-x'];
@@ -650,7 +654,8 @@ ${lang === 'MATH' ? `
         linear-gradient(160deg, #303038, #1c1c22); }
     .wall-fallback::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: var(--accent);
         box-shadow: 0 0 12px var(--accent); display: ${showWallGlow ? 'block' : 'none'}; }
-    #distance-left { display: block; margin-top: .2rem; font-weight: 700; text-shadow: ${txtShadow}; }
+    #distance-left { display: block; font-weight: 700; text-shadow: ${txtShadow}; }
+    #lives-icons + #distance-left { margin-top: .2rem; }
     body { position: relative; overflow: clip; }
     #hero-wrap.caught { opacity: .25; }
     #hero-wrap.settling #hero, #hero-wrap.settling #hero-tremble { animation: none !important; transform: none; }
@@ -705,7 +710,7 @@ ${heroCustomImgCSS}
 </head>
 <body>
 
-<div id="lives-box"><div id="lives-icons" aria-hidden="true"></div><output id="distance-left"></output></div>
+${showDangerHearts || showRemainingSteps ? `<div id="lives-box">${showDangerHearts ? '<div id="lives-icons" aria-hidden="true"></div>' : ''}${showRemainingSteps ? '<output id="distance-left" aria-label="Remaining steps"></output>' : ''}</div>` : ''}
 
 <div id="ui-bar">
     <div id="ui-bar-right">
@@ -1022,21 +1027,23 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
     }
 
     const heartCount = Math.min(5, SETUP.distance);
+    const dangerHearts = document.getElementById('lives-icons');
+    const distance = document.getElementById('distance-left');
     function buildLives() {
+        if (!dangerHearts) return;
         const perRow = LIVES_PER_ROW || heartCount;
         let rowsHtml = '';
         for (let i = 0; i < heartCount; i += perRow) {
             const rowCount = Math.min(perRow, heartCount - i);
             rowsHtml += '<div class="lives-row">' + Array.from({ length: rowCount }, () => '<div class="life-icon"></div>').join('') + '</div>';
         }
-        document.getElementById('lives-icons').innerHTML = rowsHtml;
+        dangerHearts.innerHTML = rowsHtml;
     }
 
     function updateState(animate = false) {
         const remainingFraction = round.remaining / SETUP.distance;
-        document.querySelectorAll('.life-icon').forEach((el, i) => el.classList.toggle('lost', i >= Math.ceil(heartCount * remainingFraction)));
-        const distance = document.getElementById('distance-left');
-        distance.value = round.remaining + ' / ' + SETUP.distance;
+        dangerHearts?.querySelectorAll('.life-icon').forEach((el, i) => el.classList.toggle('lost', i >= Math.ceil(heartCount * remainingFraction)));
+        if (distance) distance.value = round.remaining + ' / ' + SETUP.distance;
         document.body.style.setProperty('--danger', 1 - remainingFraction);
         positionScene(animate);
     }
@@ -1248,7 +1255,7 @@ ${isPreview ? `
 
         const handle = document.createElement('div');
         handle.className = 'preview-handle';
-        el.appendChild(handle);
+        if (type !== 'lives' || dangerHearts) el.appendChild(handle);
 
         let isDragging = false, isResizing = false;
         let sx, sy, sLeft, sTop, sW, sH, sScale;
