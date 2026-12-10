@@ -64,3 +64,13 @@ test('distance recalculates with whole-number settings and excludes unplayable r
     assert.equal(setup(11, { ...custom, 's-mistakes': '0', 's-incorrect-steps': '10' }).distance, 34);
     assert.equal(setup(2, { 's-mistakes': '1', 's-correct-steps': '1', 's-incorrect-steps': '6' }).distance, 9);
 });
+
+test('legacy centered default migrates while explicit runner starts remain editable', () => {
+    const project = { theme: 'custom', tasks: [] };
+    const start = state => read(state).settings['s-char-pos-x'];
+    assert.equal(start({ ...project, settings: {} }), '0');
+    assert.equal(start({ ...project, settings: { 's-char-pos-x': '50' } }), '0');
+    assert.equal(start({ ...project, version: 1, settings: { 's-char-pos-x': '50' } }), '0');
+    assert.equal(start({ ...project, settings: { 's-char-pos-x': '20' } }), '20');
+    assert.equal(start({ ...project, version: 2, settings: { 's-char-pos-x': '50' } }), '50');
+});

@@ -342,7 +342,7 @@ let tasks = [];
         document.querySelectorAll('#settings-panel [id^="s-"]').forEach(el => {
             settings[el.id] = el.type === 'checkbox' ? el.checked : el.value;
         });
-        return { theme: currentTheme, tasks, settings };
+        return { version:2, theme: currentTheme, tasks, settings };
     }
 
     function scheduleSave() {

@@ -121,7 +121,7 @@ globalThis.EscapeWallProject = (() => {
   },
   "s-char-pos-x": {
     "type": "range",
-    "value": "50",
+    "value": "0",
     "min": 0.0,
     "max": 100.0
   },
@@ -292,6 +292,8 @@ globalThis.EscapeWallProject = (() => {
             }
             settings[id] = clean;
         }
+        // Old exports saved the former 50% default even when it had never been set.
+        if (!(state.version >= 2) && settings['s-char-pos-x'] === '50') settings['s-char-pos-x'] = fields['s-char-pos-x'].value;
         settings['s-incorrect-steps'] = String(Math.max(Number(settings['s-incorrect-steps']), Number(settings['s-correct-steps']) + 1));
         const lang = settings['s-lang'];
         if (!Object.hasOwn(state.settings, 's-rules-text') || oldRules.includes(settings['s-rules-text'])) {
@@ -307,7 +309,7 @@ globalThis.EscapeWallProject = (() => {
             id: index + 1, type: types.includes(task?.type) ? task.type : 'choice', typeRaw: string(task?.typeRaw),
             q: string(task?.q), correct: string(task?.correct), wrongs: string(task?.wrongs), words: string(task?.words)
         }));
-        return { theme, tasks, settings };
+        return { version:2, theme, tasks, settings };
     }
     function roundSetup({ tasks, settings }) {
         const split = value => value.split('|').map(part => part.trim()).filter(Boolean);
@@ -640,7 +642,7 @@ ${lang === 'MATH' ? `
     .life-icon.lost { opacity: 0.3; filter: grayscale(1); transform: scale(0.8); }
     .timer { font-size: 24px; font-weight: bold; text-shadow: ${txtShadow}; display: ${timer > 0 ? 'block' : 'none'}; }
 
-    #wall { position: absolute; left: 0; top: var(--wall-y, -100vh); width: 100%; z-index: 22; pointer-events: none; transition: top 420ms ease; }
+    #wall { position: absolute; left: 0; top: var(--wall-y, -100vh); width: 100%; z-index: 22; pointer-events: none; }
     #wall-image { display: block; width: 100%; height: auto; }
     .wall-fallback { height: 54vh; background:
         repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,0.35) 46px 48px),
@@ -651,7 +653,8 @@ ${lang === 'MATH' ? `
     #distance-left { display: block; margin-top: .2rem; font-weight: 700; text-shadow: ${txtShadow}; }
     body { position: relative; overflow: clip; }
     #hero-wrap.caught { opacity: .25; }
-    #hero-wrap.caught #hero { animation: none; }
+    #hero-wrap.settling #hero, #hero-wrap.settling #hero-tremble { animation: none !important; transform: none; }
+    #hero-wrap.settling .h-custom-img { transition: none; }
     @media (prefers-reduced-motion: reduce) { #wall, #hero-wrap { transition-duration: 0ms !important; } }
     .wall-particles { position: absolute; left: 0; right: 0; bottom: -10px; height: 1px; display: ${showParticles ? 'block' : 'none'}; }
     .particle { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px 2px var(--accent); opacity: .85; animation: floatUp 4.2s linear infinite; }
@@ -661,7 +664,7 @@ ${lang === 'MATH' ? `
     .particle:nth-child(4) { left: 71%; animation-delay: 0.6s; }
     .particle:nth-child(5) { left: 88%; animation-delay: 2.8s; }
 
-    #hero-wrap { position: absolute; bottom: ${charPos}%; left: var(--hero-x, 29vw); height: min(${heroHeightVh}vh, calc(28vw / ${heroAspect})); width: min(${heroWidthVh}vh, 28vw); z-index: 5; transition: left 420ms ease, opacity 260ms ease; }
+    #hero-wrap { position: absolute; bottom: ${charPos}%; left: var(--hero-x, 0px); height: min(${heroHeightVh}vh, calc(28vw / ${heroAspect})); width: min(${heroWidthVh}vh, 28vw); z-index: 5; transition: opacity 260ms ease; }
     #hero-tremble { position: relative; width: 100%; height: 100%; transform-origin: bottom center; animation: ${heroLoopAnim.kf} ${heroLoopAnim.dur} ${heroLoopAnim.ease} infinite; }
     #hero-tremble.tremble-stop { animation: none !important; transform: none !important; }
     #hero { position: relative; width: 100%; height: 100%; transform-origin: bottom center; animation: ${heroIdleAnim.kf} ${heroIdleAnim.dur} ${heroIdleAnim.ease} infinite; }
@@ -858,52 +861,155 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
     const heroWrap = document.getElementById('hero-wrap');
     const wall = document.getElementById('wall');
     const wallImage = document.getElementById('wall-image');
-    let lowerEdge = 1;
     let heroStart = Number(${charPosX});
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const movementPause = reducedMotion ? 40 : 440;
+    const sprites = new Map();
+    const happySprite = ${scriptValue(finalHappyUrl || finalScaredUrl)};
+    const scaredSprite = ${scriptValue(finalScaredUrl || finalHappyUrl)};
+    let wallProfile, sceneFrame, shownLeft = 0, shownGap = 0;
 
-    function measureLowerEdge() {
-        if (!wallImage?.naturalWidth) return;
+    function measureSilhouette(img) {
+        const profile = { width:img.naturalWidth, height:img.naturalHeight, left:0, right:1 };
         const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 512 / Math.max(wallImage.naturalWidth, wallImage.naturalHeight));
-        const width = canvas.width = Math.max(1, Math.round(wallImage.naturalWidth * scale));
-        const height = canvas.height = Math.max(1, Math.round(wallImage.naturalHeight * scale));
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(wallImage, 0, 0, width, height);
+        const scale = Math.min(1, 1024 / Math.max(profile.width, profile.height));
+        const width = canvas.width = Math.max(1, Math.round(profile.width * scale));
+        const height = canvas.height = Math.max(1, Math.round(profile.height * scale));
+        const ctx = canvas.getContext('2d', { willReadFrequently:true });
         try {
+            ctx.drawImage(img, 0, 0, width, height);
             const pixels = ctx.getImageData(0, 0, width, height).data;
-            for (let y = height - 1; y >= 0; y--) {
+            const top = new Float32Array(width).fill(Infinity);
+            const bottom = new Float32Array(width).fill(-Infinity);
+            let first = width, last = -1;
+            for (let y = 0; y < height; y++) {
                 for (let x = 0; x < width; x++) {
-                    if (pixels[(y * width + x) * 4 + 3] > 8) {
-                        lowerEdge = (y + 1) / height;
-                        return;
-                    }
+                    if (pixels[(y * width + x) * 4 + 3] <= 8) continue;
+                    if (top[x] === Infinity) top[x] = y / height;
+                    bottom[x] = (y + 1) / height;
+                    first = Math.min(first, x);
+                    last = Math.max(last, x);
                 }
             }
+            if (last >= first) {
+                Object.assign(profile, { left:first / width, right:(last + 1) / width, top, bottom });
+            }
         } catch {
-            // A remote image without CORS cannot be sampled.
+            // Images without readable pixels can still use their rectangular bounds.
         }
+        return profile;
     }
 
-    function positionScene() {
-        const width = innerWidth;
-        const initialX = width * (.22 + heroStart * .0014);
-        const destinationX = width * .94 - heroWrap.offsetWidth;
-        const heroX = initialX + (destinationX - initialX) * round.progress;
-        const heroHead = heroWrap.offsetTop;
-        const gap = Math.max(0, heroHead * .8) * round.remaining / SETUP.distance;
-        const wallY = heroHead - gap - wall.offsetHeight * lowerEdge;
-        heroWrap.style.setProperty('--hero-x', (dashing ? width * 1.04 : heroX) + 'px');
-        wall.style.setProperty('--wall-y', wallY + 'px');
+    function heroSilhouette(sprite, { width, height, top }) {
+        if (!sprite) return {
+            left:0, right:width, top:top + (happySprite ? 0 : height * .1),
+            imageLeft:0, imageWidth:width, imageHeight:height
+        };
+        // The sprite uses background-size: contain and is centered on the bottom.
+        const scale = Math.min(width / sprite.width, height / sprite.height);
+        const imageWidth = sprite.width * scale, imageHeight = sprite.height * scale;
+        const imageLeft = (width - imageWidth) / 2;
+        return {
+            left:imageLeft + imageWidth * sprite.left,
+            right:imageLeft + imageWidth * sprite.right,
+            top:top + height - imageHeight,
+            imageLeft, imageWidth, imageHeight, profile:sprite.top
+        };
     }
 
+    function heroCourse() {
+        const box = heroWrap.getBoundingClientRect();
+        const happy = heroSilhouette(sprites.get(happySprite), box);
+        const scared = heroSilhouette(sprites.get(scaredSprite), box);
+        const hero = document.getElementById('hero').classList.contains('hero-scared') ? scared : happy;
+        const travel = Math.max(0, innerWidth - Math.max(happy.right - happy.left, scared.right - scared.left));
+        return { hero, travel };
+    }
+
+    function ceilingContact(hero, x) {
+        const { width, height } = wall.getBoundingClientRect();
+        if (!width || !height) return hero.top;
+        const wallEdge = wallProfile?.bottom;
+        const heroEdge = hero.profile;
+        const wallStep = width / (wallEdge?.length || 1);
+        const heroStep = hero.imageWidth / (heroEdge?.length || 1);
+        const heroLeft = x + hero.imageLeft;
+        if (!heroStep) return hero.top - height;
+        let wallColumn = Math.max(0, Math.floor((x + hero.left) / wallStep));
+        let heroColumn = Math.max(0, Math.floor(-heroLeft / heroStep));
+        if (heroEdge) heroColumn = Math.max(heroColumn, Math.round((hero.left - hero.imageLeft) / heroStep));
+        let contact = Infinity;
+        while (wallColumn < (wallEdge?.length || 1) && heroColumn < (heroEdge?.length || 1)) {
+            const wallEnd = (wallColumn + 1) * wallStep;
+            const heroEnd = heroLeft + (heroColumn + 1) * heroStep;
+            const start = Math.max(wallColumn * wallStep, heroEnd - heroStep);
+            if (start < Math.min(wallEnd, heroEnd)) {
+                const head = hero.top + (heroEdge ? heroEdge[heroColumn] : 0) * hero.imageHeight;
+                const rock = (wallEdge ? wallEdge[wallColumn] : 1) * height;
+                contact = Math.min(contact, head - rock);
+            }
+            if (wallEnd <= heroEnd) wallColumn++;
+            if (heroEnd <= wallEnd) heroColumn++;
+        }
+        return Number.isFinite(contact) ? contact : hero.top - height;
+    }
+
+    function positionScene(animate = false) {
+        cancelAnimationFrame(sceneFrame);
+        sceneFrame = null;
+        const fromLeft = shownLeft, fromGap = shownGap;
+        const started = performance.now();
+        function draw(now) {
+            const { hero, travel } = heroCourse();
+            const finish = Math.max(0, innerWidth - (hero.right - hero.left));
+            const initial = travel * heroStart / 100;
+            const targetLeft = dashing ? innerWidth + 2 : round.progress === 1 ? finish
+                : initial + (travel - initial) * round.progress;
+            const maxGap = Math.max(2, hero.top * .8);
+            const targetGap = round.remaining === 0
+                ? -Math.max(6, Math.min(18, hero.imageHeight * .12))
+                : 2 + (maxGap - 2) * (round.remaining - 1) / Math.max(1, SETUP.distance - 1);
+            const fraction = animate && !reducedMotion ? Math.min(1, (now - started) / 420) : 1;
+            const ease = 1 - (1 - fraction) ** 3;
+            shownLeft = fromLeft + (targetLeft - fromLeft) * ease;
+            shownGap = fromGap + (targetGap - fromGap) * ease;
+            // Track the ceiling at the runner's current column, including while it moves.
+            const rockX = Math.min(finish, shownLeft) - hero.left;
+            const wallY = ceilingContact(hero, rockX) - shownGap;
+            heroWrap.style.setProperty('--hero-x', (shownLeft - hero.left) + 'px');
+            wall.style.setProperty('--wall-y', wallY + 'px');
+            sceneFrame = fraction < 1 ? requestAnimationFrame(draw) : null;
+        }
+        draw(started);
+    }
+
+    function loadSilhouette(src, onReady) {
+        const img = new Image();
+        // CORS is needed only for measurement. A second load without it
+        // retains the image dimensions when the host disallows pixel access.
+        const load = () => {
+            onReady(measureSilhouette(img));
+            if (!sceneFrame) positionScene();
+        };
+        img.onload = load;
+        if (/^https?:/i.test(src)) {
+            img.crossOrigin = 'anonymous';
+            img.onerror = () => {
+                img.onerror = null;
+                img.removeAttribute('crossorigin');
+                img.src = src;
+            };
+        }
+        img.src = src;
+    }
+    new Set([happySprite, scaredSprite].filter(Boolean)).forEach(src => {
+        loadSilhouette(src, profile => sprites.set(src, profile));
+    });
     if (wallImage) {
-        const imageReady = () => { measureLowerEdge(); positionScene(); };
-        wallImage.addEventListener('load', imageReady);
-        if (wallImage.complete) imageReady();
+        loadSilhouette(wallImage.getAttribute('src'), profile => { wallProfile = profile; });
+        wallImage.addEventListener('load', () => { if (!sceneFrame) positionScene(); });
     }
-    window.addEventListener('resize', positionScene);
+    window.addEventListener('resize', () => positionScene());
     positionScene();
 
     function renderMath() {
@@ -926,13 +1032,13 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
         document.getElementById('lives-icons').innerHTML = rowsHtml;
     }
 
-    function updateState() {
+    function updateState(animate = false) {
         const remainingFraction = round.remaining / SETUP.distance;
         document.querySelectorAll('.life-icon').forEach((el, i) => el.classList.toggle('lost', i >= Math.ceil(heartCount * remainingFraction)));
         const distance = document.getElementById('distance-left');
         distance.value = round.remaining + ' / ' + SETUP.distance;
         document.body.style.setProperty('--danger', 1 - remainingFraction);
-        positionScene();
+        positionScene(animate);
     }
 
     function updateTimer() {
@@ -953,13 +1059,10 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
         document.querySelectorAll('.screen').forEach(screen => screen.classList.add('hidden'));
         document.getElementById('hero').classList.remove('hero-scared', 'hero-happy', 'hero-flinch');
         document.getElementById('hero-tremble').classList.remove('tremble-stop');
-        heroWrap.classList.remove('caught');
-        heroWrap.style.transition = wall.style.transition = 'none';
+        heroWrap.classList.remove('caught', 'settling');
         buildLives();
         updateState();
-        void heroWrap.offsetWidth;
         window.scrollTo(0, 0);
-        heroWrap.style.transition = wall.style.transition = '';
         loadTask();
     }
 
@@ -1094,7 +1197,9 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
         if (correct) playCorrect();
         else playWrong();
         const outcome = round.answer(correct);
-        updateState();
+        if (outcome === 'loss' || outcome === 'win') heroWrap.classList.add('settling');
+        if (outcome === 'loss') hero.classList.add('hero-scared');
+        updateState(true);
         answerTimer = setTimeout(() => {
             hero.classList.remove('hero-happy', 'hero-flinch');
             if (outcome === 'loss') {
@@ -1102,11 +1207,12 @@ ${rulesEnabled ? `const TXT_RULES = ${scriptValue(rulesTextRaw)};
                 heroWrap.classList.add('caught');
                 document.getElementById('hero-tremble').classList.add('tremble-stop');
                 playCrash();
-                answerTimer = setTimeout(() => endGame(false), movementPause);
+                answerTimer = setTimeout(() => { positionScene(); endGame(false); }, movementPause);
             } else if (outcome === 'win') {
-                dashing = true;
                 positionScene();
-                answerTimer = setTimeout(() => endGame(true), movementPause);
+                dashing = true;
+                positionScene(true);
+                answerTimer = setTimeout(() => { positionScene(); endGame(true); }, movementPause);
             } else {
                 loadTask();
             }
@@ -1211,9 +1317,9 @@ ${isPreview ? `
                 let dx = e.clientX - sx;
                 let dy = e.clientY - sy;
                 if (type === 'hero') {
-                    let pLeft = ((sLeft + dx) / window.innerWidth) * 100;
+                    const { hero, travel } = heroCourse();
                     let pBottom = ((window.innerHeight - (sTop + dy) - el.offsetHeight) / window.innerHeight) * 100;
-                    heroStart = Math.max(0, Math.min(100, (pLeft - 22) / .14));
+                    heroStart = Math.max(0, Math.min(100, (sLeft + dx + hero.left) / Math.max(1, travel) * 100));
                     el.style.bottom = pBottom + '%';
                     positionScene();
                     let px = window.parent.document.getElementById('s-char-pos-x');
