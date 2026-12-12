@@ -36,9 +36,12 @@
     const thumbnail = doc.querySelector('.available img');
     assert(thumbnail.complete && thumbnail.naturalWidth > 0, 'Thumbnail missing');
   });
-  await test('Nineteen active cards fill the gallery', () => {
+  await test('Every active gallery card has a builder link', () => {
     const doc = frame.contentDocument;
-    assert(doc.querySelectorAll('.open-builder').length === 19);
+    const links = [...doc.querySelectorAll('.open-builder')];
+    assert(links.length === doc.querySelectorAll('.builder-card.available').length);
+    assert(new Set(links.map(link => link.getAttribute('href'))).size === links.length);
+    assert(doc.querySelector('[aria-labelledby="rather-title"] .open-builder').getAttribute('href') === 'builders/would-you-rather/index.html');
     assert(doc.querySelector('#picture-title').textContent === "You're in the Picture!");
     assert(doc.querySelector('[aria-labelledby="picture-title"] .open-builder').getAttribute('href') === 'builders/youre-in-the-picture/index.html');
     const poprygunchik = doc.querySelector('[aria-labelledby="poprygunchik-title"] .open-builder');

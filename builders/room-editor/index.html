@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Редактор комнаты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="https://unpkg.com/terser@5.31.0/dist/bundle.min.js"></script>
+<style>
+  :root{
+    --wall-deep: #2a2420;
+    --wall-mid: #4a3d33;
+    --wall-light: #6b5a4a;
+    --gold: #8fb8dc;
+    --gold-soft: #5c4630;
+    --glow: #b98a63;
+    --cream: #211c17;
+    --ink: #f3e9d7;
+    --danger: #d16a5a;
+    --panel: #241f1a;
+    --panel-light: #3a3128;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0;
+    background:var(--ink);
+    font-family:'Nunito Sans', sans-serif;
+    color:var(--cream);
+  }
+  h1,h2,h3{
+    font-family:'Cormorant Garamond', serif;
+    margin:0;
+  }
+  #app{ max-width:1800px; margin:0 auto; padding:26px 22px 80px; }
+
+  /* ---------- Шапка ---------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px; flex-wrap:wrap;
+    padding-bottom:20px; margin-bottom:22px;
+    border-bottom:1px solid rgba(143,184,220,0.25);
+  }
+  header h1{ font-size:30px; color:var(--gold-soft); font-weight:700; }
+  header p{ margin:4px 0 0; font-size:13.5px; color:rgba(58,47,34,0.65); }
+
+  /* ---------- Сплит: редактор + превью ---------- */
+  #main-layout{
+    display:flex; gap:24px; align-items:flex-start;
+  }
+  #editor-col{ flex:1 1 0; min-width:0; max-width:640px; }
+  #preview-col{
+    flex:1 1 0;
+    min-width:520px;
+    position:sticky; top:20px;
+  }
+  #preview-frame-wrap{
+    position:relative;
+    border:2px solid rgba(143,184,220,0.35);
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,0,0,0.25);
+  }
+  #preview-frame{
+    display:block;
+    width:100%; height:640px;
+    border:none;
+    background:#0e0b08;
+  }
+  #preview-grid-overlay{
+    position:absolute; inset:0;
+    pointer-events:none;
+    display:none;
+    background-image:
+      repeating-linear-gradient(to right, rgba(255,130,52,0.35) 0, rgba(255,130,52,0.35) 1px, transparent 1px, transparent 40px),
+      repeating-linear-gradient(to bottom, rgba(255,130,52,0.35) 0, rgba(255,130,52,0.35) 1px, transparent 1px, transparent 40px);
+  }
+  #preview-grid-overlay.visible{ display:block; }
+  #preview-label{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px;
+  }
+  #preview-label h2{ font-size:20px; color:var(--gold-soft); }
+  #preview-status{
+    font-size:11.5px; color:rgba(185,138,99,0.9);
+  }
+  #preview-controls{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .grid-toggle{
+    display:flex; align-items:center; gap:6px;
+    font-size:13px; color:rgba(58,47,34,0.75);
+    white-space:nowrap;
+  }
+  #grid-step-input{ width:64px; }
+  #preview-controls .add-btn{ font-size:12.5px; padding:6px 12px; }
+
+  #app.preview-fullscreen #editor-col{ display:none; }
+  #app.preview-fullscreen #main-layout{ display:block; }
+  #app.preview-fullscreen #preview-col{ width:100%; max-width:none; }
+  #app.preview-fullscreen #preview-frame{ height:calc(100vh - 220px); }
+
+  @media (max-width: 1280px){
+    #main-layout{ flex-direction:column; }
+    #editor-col{ max-width:none; }
+    #preview-col{ position:static; width:100%; min-width:0; }
+    #preview-frame{ height:640px; }
+  }
+
+  /* ---------- Вкладки ---------- */
+  #tabs-bar{
+    display:flex; gap:4px; flex-wrap:wrap;
+    margin-bottom:20px;
+    border-bottom:1px solid rgba(143,184,220,0.3);
+  }
+  .tab-btn{
+    padding:10px 15px;
+    background:none; border:none;
+    border-bottom:3px solid transparent;
+    font-size:13.5px; font-weight:700;
+    color:rgba(58,47,34,0.5);
+    cursor:pointer;
+    font-family:'Nunito Sans', sans-serif;
+    transition:color .15s ease;
+  }
+  .tab-btn:hover{ color:var(--gold-soft); }
+  .tab-btn.active{ color:var(--gold-soft); border-bottom-color:var(--gold); }
+
+  /* ---------- Секции ---------- */
+  .section-title{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .section-title h2{ font-size:20px; color:var(--gold-soft); }
+  .section-hint{ font-size:12.5px; color:rgba(58,47,34,0.6); margin:-8px 0 16px; }
+  .add-btn{
+    background:rgba(185,138,99,0.15);
+    color:var(--glow);
+    border:1px solid rgba(185,138,99,0.5);
+    padding:8px 16px;
+    border-radius:9px;
+    font-size:13px; font-weight:700;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .add-btn:hover{ background:rgba(185,138,99,0.28); }
+
+  /* ---------- Локации ---------- */
+  #locations-list{ display:flex; flex-wrap:wrap; gap:14px; }
+  .location-row{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel);
+    border:1px solid rgba(143,184,220,0.2);
+    border-radius:10px;
+    padding:8px 10px;
+    width:310px;
+  }
+  .location-thumb{
+    width:44px; height:34px;
+    border-radius:6px;
+    background-size:cover; background-position:center;
+    background-color:var(--panel-light);
+    flex:0 0 auto;
+  }
+  .location-row input{ flex:1; min-width:0; }
+  .upload-btn{
+    flex:0 0 auto;
+    background:none;
+    border:1px solid rgba(143,184,220,0.4);
+    color:var(--gold);
+    width:26px; height:26px;
+    border-radius:7px;
+    cursor:pointer;
+    font-size:13px;
+    line-height:1;
+  }
+  .upload-btn:hover{ background:rgba(143,184,220,0.15); }
+  .remove-btn{
+    flex:0 0 auto;
+    background:none;
+    border:1px solid rgba(209,106,90,0.5);
+    color:var(--danger);
+    width:26px; height:26px;
+    border-radius:7px;
+    cursor:pointer;
+    font-size:14px; font-weight:700;
+    line-height:1;
+  }
+  .remove-btn:hover{ background:rgba(209,106,90,0.15); }
+
+  input[type="text"], input[type="number"], input[type="color"], textarea, select{
+    background:var(--wall-deep);
+    border:1px solid rgba(143,184,220,0.3);
+    color:var(--gold);
+    border-radius:7px;
+    padding:8px 10px;
+    font-family:'Nunito Sans', sans-serif;
+    font-size:13.5px;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus{
+    outline:none; border-color:var(--gold);
+  }
+  input::placeholder, textarea::placeholder{ color:rgba(143,184,220,0.45); }
+
+  /* ---------- Категории ---------- */
+  .category-card{
+    background:var(--panel);
+    border:1px solid rgba(143,184,220,0.22);
+    border-radius:14px;
+    padding:18px 20px;
+    margin-bottom:16px;
+  }
+  .cat-top{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .cat-top input[type="text"].cat-label{
+    font-size:17px; font-weight:700; font-family:'Cormorant Garamond', serif;
+    color:var(--gold);
+    flex:1; min-width:160px;
+    background:transparent; border:none; border-bottom:1px solid rgba(143,184,220,0.3);
+    border-radius:0; padding:4px 2px;
+  }
+  .cat-active-toggle{ display:flex; align-items:center; gap:6px; font-size:13px; color:rgba(250,230,216,0.75); white-space:nowrap; }
+  .cat-basesize{ display:flex; align-items:center; gap:6px; font-size:13px; color:rgba(250,230,216,0.75); white-space:nowrap; }
+  .cat-basesize input{ width:64px; }
+  .cat-remove{
+    background:none; border:1px solid rgba(209,106,90,0.5); color:var(--danger);
+    padding:6px 12px; border-radius:8px; font-size:12.5px; cursor:pointer; font-weight:700;
+  }
+  .cat-remove:hover{ background:rgba(209,106,90,0.15); }
+
+  .cat-body{ display:flex; gap:22px; flex-wrap:wrap; }
+  .cat-task{ flex:1; min-width:260px; }
+  .cat-items{ flex:1; min-width:260px; }
+
+  .category-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .category-actions .quiz-bulk-toggle, .quiz-bulk .quiz-bulk-import{ background:var(--gold-soft); color:var(--ink); }
+  .category-actions .quiz-bulk-toggle:hover, .quiz-bulk .quiz-bulk-import:hover{ filter:brightness(1.15); }
+  .quiz-bulk{ margin-bottom:16px; padding:14px; border:1px solid var(--glow); border-radius:9px; }
+  .quiz-bulk .field-label, .quiz-bulk .option-hint{ color:var(--gold-soft); }
+  .quiz-bulk .quiz-bulk-error{ color:#8f2c27; font-weight:700; }
+  .quiz-bulk-input{ display:block; width:100%; margin:6px 0; resize:vertical; }
+  .quiz-bulk-preview{ padding-inline-start:24px; overflow-wrap:anywhere; }
+  .field-label{
+    display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:0.5px;
+    color:rgba(250,230,216,0.45); margin:0 0 5px;
+  }
+  .cat-task input[type="text"]{ width:100%; margin-bottom:10px; }
+  .option-row{ display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+  .option-row input[type="radio"]{ accent-color:var(--glow); flex:0 0 auto; }
+  .option-row input[type="text"]{ flex:1; }
+  .option-hint{ font-size:11px; color:rgba(250,230,216,0.4); margin:2px 0 12px; }
+
+  .item-row, .qimg-row, .pair-row, .order-edit-row, .word-row, .example-row, .compare-edit-row{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .example-row-num{ color:rgba(250,230,216,0.5); font-size:13px; min-width:18px; }
+  .example-row .example-question-input,
+  .example-row .example-answer-input{ flex:1; width:auto; margin-bottom:0; }
+  .example-row .example-answer-input{ flex:0 0 110px; }
+  .compare-edit-row .compare-left-input,
+  .compare-edit-row .compare-right-input{ flex:1; width:auto; margin-bottom:0; }
+  .compare-edit-row .compare-sign-select{ flex:0 0 60px; width:auto; margin-bottom:0; }
+  .item-thumb{
+    width:36px; height:36px; border-radius:6px; flex:0 0 auto;
+    background-size:contain; background-position:center; background-repeat:no-repeat;
+    background-color:var(--panel-light);
+  }
+  .item-row input[type="text"]{ flex:1; min-width:0; }
+  .add-item-btn{
+    margin-top:4px;
+    background:none; border:1px dashed rgba(143,184,220,0.5); color:var(--gold-soft);
+    padding:7px 12px; border-radius:8px; font-size:12.5px; cursor:pointer; width:100%;
+  }
+  .add-item-btn:hover{ background:rgba(143,184,220,0.1); }
+
+  /* ---------- Текст / шрифт ---------- */
+  .field-block{
+    margin-bottom:20px;
+    background:var(--panel);
+    border:1px solid rgba(143,184,220,0.2);
+    border-radius:12px;
+    padding:16px 18px;
+  }
+  .field-block label.title{
+    display:block; font-size:13px; font-weight:700; color:var(--gold-soft); margin-bottom:6px;
+  }
+  .field-block select, .field-block input[type="text"]{ width:100%; }
+  .font-preview{
+    margin-top:10px; padding:14px 16px;
+    background:var(--panel); border:1px solid rgba(143,184,220,0.2); border-radius:10px;
+  }
+  .font-preview .fp-h{ font-size:22px; color:var(--gold-soft); margin-bottom:4px; }
+  .font-preview .fp-b{ font-size:13.5px; color:rgba(250,230,216,0.75); }
+
+  /* ---------- Редактор текста ---------- */
+  .text-field-row{ margin-bottom:16px; }
+  .text-field-row label{
+    display:block; font-size:12px; color:rgba(58,47,34,0.65); margin-bottom:5px;
+  }
+  .text-field-row input[type="text"]{ width:100%; }
+
+  /* ---------- Дизайн ---------- */
+  .color-row{
+    display:flex; align-items:center; gap:12px; margin-bottom:16px;
+  }
+  .color-row label{ flex:1; font-size:13.5px; color:rgba(58,47,34,0.75); }
+  .color-row input[type="color"]{
+    width:46px; height:34px; padding:2px; cursor:pointer;
+  }
+  .design-preview{
+    margin-top:6px; padding:18px;
+    background:#1c1430; border-radius:14px;
+    display:flex; flex-direction:column; gap:9px;
+  }
+  .design-opt-demo{
+    padding:10px 14px; border-radius:9px; border:1px solid; font-size:13.5px;
+    background:rgba(255,255,255,0.05); color:#f3ead9;
+  }
+
+  /* ---------- Экспорт ---------- */
+  #export-panel{
+    background:var(--panel);
+    border:1px solid rgba(185,138,99,0.3);
+    border-radius:14px;
+    padding:20px 22px;
+  }
+  #download-btn, #copy-btn{
+    display:inline-block;
+    background:linear-gradient(180deg, var(--gold), #5f8fc0);
+    color:#211c17;
+    border:none;
+    padding:13px 22px;
+    border-radius:12px;
+    font-size:14.5px; font-weight:700;
+    cursor:pointer;
+    box-shadow:0 6px 18px rgba(143,184,220,0.35);
+    transition:transform .15s ease;
+    margin-right:10px; margin-bottom:10px;
+  }
+  #copy-btn{
+    background:linear-gradient(180deg, var(--glow), #8a5c3a);
+    box-shadow:0 6px 18px rgba(185,138,99,0.35);
+  }
+  #download-btn:hover, #copy-btn:hover{ transform:translateY(-2px); }
+  #export-info{ font-size:12.5px; color:rgba(250,230,216,0.75); margin-top:4px; }
+  #instructions{
+    margin-top:22px;
+    font-size:13.5px;
+    line-height:1.6;
+    color:rgba(250,230,216,0.85);
+    background:var(--panel);
+    border:1px solid rgba(143,184,220,0.25);
+    border-radius:14px;
+    padding:20px 22px;
+  }
+  #instructions h3{ color:var(--glow); font-size:17px; margin-bottom:10px; }
+  #instructions ol{ margin:0; padding-left:20px; }
+  #instructions li{ margin-bottom:6px; }
+  #instructions code{
+    background:rgba(255,255,255,0.1);
+    padding:2px 7px; border-radius:5px;
+    color:var(--gold);
+    font-size:12.5px;
+    font-weight:700;
+  }
+
+  /* ---------- Шпаргалка формул ---------- */
+  .formula-group{ margin-bottom:26px; }
+  .formula-group h3{
+    font-size:16px; color:var(--glow); margin-bottom:10px;
+  }
+  .formula-row{
+    display:flex; align-items:center; gap:10px;
+    background:var(--panel);
+    border:1px solid rgba(143,184,220,0.2);
+    border-radius:9px;
+    padding:9px 12px;
+    margin-bottom:8px;
+  }
+  .formula-code{
+    flex:1 1 40%;
+    font-family:monospace;
+    font-size:12.5px;
+    color:var(--gold);
+    background:var(--wall-deep);
+    border-radius:6px;
+    padding:6px 9px;
+    white-space:pre-wrap;
+    word-break:break-all;
+  }
+  .formula-preview{
+    flex:1 1 30%;
+    color:rgba(250,230,216,0.9);
+    font-size:15px;
+    text-align:center;
+    min-width:0;
+    overflow-x:auto;
+  }
+  .formula-copy-btn{
+    flex:0 0 auto;
+    background:none;
+    border:1px solid rgba(143,184,220,0.5);
+    color:var(--gold);
+    padding:6px 12px;
+    border-radius:7px;
+    font-size:12px; font-weight:700;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .formula-copy-btn:hover{ background:rgba(143,184,220,0.15); }
+  .formula-copy-btn.copied{ border-color:var(--glow); color:var(--glow); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div>
+      <h1>Редактор комнаты</h1>
+      <p>Настрой локации, задания, текст и дизайн — потом скачай готовую игру одним файлом</p>
+      <p style="margin-top:4px; font-size:12.5px;">Редактор Орловой А.Р. · канал <a href="https://t.me/lesson_play" target="_blank" rel="noopener" style="color:var(--gold); font-weight:600; text-decoration:none;">Урок на Play</a></p>
+    </div>
+  </header>
+
+  <div id="main-layout">
+    <div id="editor-col">
+
+      <div id="tabs-bar"></div>
+      <div id="tab-content"></div>
+
+    </div>
+
+    <div id="preview-col">
+      <div id="preview-label">
+        <h2>Превью</h2>
+        <span id="preview-status">обновляется вживую</span>
+      </div>
+
+      <div id="preview-controls">
+        <button class="add-btn" id="preview-test-btn" type="button">▶ Тест в новой вкладке</button>
+      </div>
+
+      <div id="preview-frame-wrap">
+        <iframe id="preview-frame"></iframe>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+
+  const ENGINE_TEMPLATE = "<!DOCTYPE html>\n<html lang=\"__LANG__\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Комната — прототип механики</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link href=\"__FONT_LINK__\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css\">\n<script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js\"><\/script>\n<script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js\"><\/script>\n<style>\n  :root{\n    --wall-deep: #2c2116;\n    --wall-mid: #4a3a26;\n    --wall-light: #6b5236;\n    --gold: __COLOR_GOLD__;\n    --gold-soft: __COLOR_GOLD_SOFT__;\n    --glow: __COLOR_GLOW__;\n    --cream: #fae6d8;\n    --ink: #201a13;\n    --danger: __COLOR_DANGER__;\n    --panel-a: __PANEL_A__;\n    --panel-b: __PANEL_B__;\n    --panel-c: __PANEL_C__;\n  }\n  *{box-sizing:border-box;}\n  html,body{\n    margin:0; padding:0; height:100%;\n    background:var(--adaptive-bg, var(--ink));\n    font-family:__FONT_BODY__;\n    color:var(--cream);\n    overflow:hidden;\n    -webkit-user-select:none; user-select:none;\n  }\n  #app{\n    width:100%; height:100%;\n    display:flex; flex-direction:column;\n    position:relative;\n  }\n\n  /* ---------- Прогресс ---------- */\n  #progress-bar{\n    position:absolute;\n    top:14px; left:14px; right:224px;\n    display:flex; align-items:center; gap:14px;\n    z-index:300;\n  }\n  #progress-track{\n    flex:1;\n    height:22px;\n    border-radius:999px;\n    background:rgba(255,255,255,0.12);\n    backdrop-filter:blur(16px) saturate(180%);\n    -webkit-backdrop-filter:blur(16px) saturate(180%);\n    border:1px solid rgba(255,255,255,0.25);\n    overflow:hidden;\n    box-shadow:0 4px 14px rgba(0,0,0,0.25), inset 0 1px 2px rgba(255,255,255,0.3), inset 0 -2px 4px rgba(0,0,0,0.15);\n  }\n  #progress-fill{\n    height:100%;\n    width:0%;\n    background:linear-gradient(180deg, rgba(255,255,255,0.5), var(--glow) 40%, var(--gold));\n    border-radius:999px;\n    box-shadow:inset 0 1px 2px rgba(255,255,255,0.5);\n    transition:width 0.6s cubic-bezier(.4,1.4,.6,1);\n  }\n  #progress-pct{\n    font-weight:800;\n    font-size:20px;\n    color:var(--gold-soft);\n    min-width:52px;\n    text-align:right;\n    text-shadow:0 1px 0 rgba(255,255,255,0.35), 0 2px 2px rgba(0,0,0,0.35), 0 4px 6px rgba(0,0,0,0.25);\n  }\n  #sound-toggle{\n    flex:0 0 auto;\n    background:rgba(255,255,255,0.14);\n    backdrop-filter:blur(14px) saturate(180%);\n    -webkit-backdrop-filter:blur(14px) saturate(180%);\n    border:1px solid rgba(255,255,255,0.28);\n    border-radius:50%;\n    width:40px; height:40px;\n    font-size:16px;\n    cursor:pointer;\n    color:var(--gold-soft);\n    box-shadow:0 4px 14px rgba(0,0,0,0.25), inset 0 1px 2px rgba(255,255,255,0.35);\n  }\n  #sound-toggle:hover{ background:rgba(255,255,255,0.2); }\n\n  /* ---------- Стартовый экран выбора локации ---------- */\n  #location-screen{\n    position:fixed; inset:0;\n    z-index:600;\n    background:radial-gradient(circle at 50% 30%, __LOCATION_BG_INNER__, __LOCATION_BG_OUTER__ 75%);\n    display:none; flex-direction:column; align-items:center; justify-content:flex-start;\n    overflow-y:auto;\n    gap:22px;\n    padding:48px 24px;\n    scrollbar-width:thin;\n    scrollbar-color:rgba(255,130,52,0.5) transparent;\n  }\n  #location-screen.visible{ display:flex; }\n  #location-screen::-webkit-scrollbar{ width:7px; }\n  #location-screen::-webkit-scrollbar-track{ background:transparent; }\n  #location-screen::-webkit-scrollbar-thumb{\n    background:rgba(255,130,52,0.45);\n    border-radius:4px;\n  }\n  #location-screen::-webkit-scrollbar-thumb:hover{ background:rgba(255,130,52,0.7); }\n  #location-screen-title{\n    font-family:__FONT_DISPLAY__;\n    font-size:__LOCATION_TITLE_SIZE__px; font-weight:700;\n    color:__LOCATION_TEXT_COLOR__;\n    text-align:center;\n    letter-spacing:0.3px;\n  }\n  #location-screen-title.neon-glow{\n    text-shadow:0 0 12px currentColor, 0 0 26px currentColor, 0 0 46px currentColor;\n  }\n  #location-screen-sub{\n    margin-top:-18px;\n    font-size:__LOCATION_SUB_SIZE__px;\n    color:__LOCATION_SUB_COLOR__;\n    text-align:center;\n  }\n  #location-grid{\n    display:flex; flex-wrap:wrap;\n    justify-content:center;\n    gap:26px;\n    max-width:1100px;\n  }\n  .location-card{\n    width:260px; height:190px;\n    border-radius:16px;\n    background-size:cover;\n    background-position:center;\n    border:1px solid rgba(255,255,255,0.18);\n    cursor:pointer;\n    position:relative;\n    overflow:hidden;\n    box-shadow:0 8px 24px rgba(0,0,0,0.3);\n    transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;\n  }\n  .location-card:hover{\n    transform:translateY(-4px) scale(1.02);\n    border-color:rgba(255,130,52,0.6);\n    box-shadow:0 10px 26px rgba(0,0,0,0.45);\n  }\n  .location-card::after{\n    content:'';\n    position:absolute; inset:0;\n    background:linear-gradient(180deg, transparent 55%, rgba(10,7,16,0.55) 100%);\n  }\n  .location-card-label{\n    position:absolute;\n    left:10px; bottom:8px;\n    z-index:1;\n    font-size:13px; font-weight:700;\n    color:var(--cream);\n    text-shadow:0 1px 3px rgba(0,0,0,0.7);\n  }\n\n  /* ---------- Комната ---------- */\n  #room{\n    flex:1 1 auto;\n    position:relative;\n    display:flex;\n    overflow:hidden;\n  }\n  #room-visual{\n    flex:1 1 auto;\n    position:relative;\n    display:flex;\n    background-color:var(--wall-deep);\n    background-size:contain;\n    background-position:center top;\n    background-repeat:no-repeat;\n    overflow:hidden;\n  }\n  .wall-seg{\n    flex:1;\n    position:relative;\n  }\n\n  /* ---------- Список категорий (справа, сплошная колонка) ---------- */\n  #category-list{\n    position:relative;\n    z-index:300;\n    flex:0 0 210px;\n    background:\n      linear-gradient(180deg, rgba(255,255,255,0.4), transparent 10%),\n      linear-gradient(0deg, rgba(255,255,255,0.15), transparent 12%),\n      linear-gradient(180deg, __CATEGORY_BG_TOP__, __CATEGORY_BG_BOTTOM__);\n    backdrop-filter:blur(22px) saturate(180%);\n    -webkit-backdrop-filter:blur(22px) saturate(180%);\n    border-left:1px solid rgba(255,255,255,0.28);\n    box-shadow:inset 1px 0 0 rgba(255,255,255,0.15), -8px 0 24px rgba(0,0,0,0.2);\n    padding:16px 12px;\n    display:flex; flex-direction:column; gap:8px;\n    overflow-y:auto;\n    scrollbar-width:thin;\n    scrollbar-color:rgba(255,130,52,0.5) transparent;\n  }\n  #category-list::-webkit-scrollbar{ width:7px; }\n  #category-list::-webkit-scrollbar-track{ background:transparent; }\n  #category-list::-webkit-scrollbar-thumb{\n    background:rgba(255,130,52,0.45);\n    border-radius:4px;\n  }\n  #category-list::-webkit-scrollbar-thumb:hover{ background:rgba(255,130,52,0.7); }\n  #category-list-title{\n    font-family:__FONT_DISPLAY__;\n    font-size:17px; font-weight:600;\n    color:var(--gold-soft);\n    margin:0 4px 6px;\n    letter-spacing:0.3px;\n  }\n  .lock-slot{\n    display:flex; align-items:center; gap:12px;\n    width:100%;\n    padding:9px 10px;\n    border-radius:10px;\n    cursor:pointer;\n    transition:background .2s ease;\n  }\n  .lock-slot[data-state=\"available\"]:hover{ background:rgba(255,130,52,0.1); }\n  .lock-slot[data-state=\"unlocked\"]:hover{ background:rgba(163,191,111,0.1); }\n  .lock-slot.viewing{ background:rgba(163,191,111,0.16); }\n  .lock-slot[data-state=\"blocked\"], .lock-slot[data-state=\"blocked\"] .lock-icon{ cursor:not-allowed; }\n  .lock-slot[data-state=\"inactive\"]{ cursor:default; }\n  .lock-icon{\n    flex:0 0 auto;\n    width:44px; height:44px;\n    border-radius:50%;\n    background:radial-gradient(circle at 35% 30%, #5a4066, #241a35 75%);\n    border:2px solid var(--gold);\n    display:flex; align-items:center; justify-content:center;\n    font-size:20px;\n    box-shadow:0 0 0 rgba(255,130,52,0);\n    transition:box-shadow .3s ease, transform .2s ease;\n  }\n  .lock-slot[data-state=\"available\"] .lock-icon{\n    animation:pulse-glow 2.2s ease-in-out infinite;\n    cursor:pointer;\n  }\n  .lock-slot[data-state=\"unlocked\"] .lock-icon{\n    background:radial-gradient(circle at 35% 30%, #3d6b5c, #1c3a30 75%);\n    border-color:var(--glow);\n    box-shadow:0 0 18px rgba(163,191,111,0.55);\n  }\n  .lock-slot:is([data-state=\"blocked\"], [data-state=\"inactive\"]) .lock-icon{\n    opacity:0.45;\n    cursor:default;\n  }\n  @keyframes pulse-glow{\n    0%,100%{ box-shadow:0 0 10px rgba(255,130,52,0.55); transform:scale(1); }\n    50%{ box-shadow:0 0 26px rgba(255,130,52,0.95); transform:scale(1.06); }\n  }\n  .lock-label{\n    flex:1 1 auto;\n    font-size:13.5px;\n    font-weight:600;\n    text-align:left;\n    color:var(--gold-soft);\n    line-height:1.25;\n  }\n  .lock-slot:is([data-state=\"blocked\"], [data-state=\"inactive\"]) .lock-label{ opacity:0.55; }\n\n  .placed-item{\n    position:absolute;\n    touch-action:none;\n  }\n  .item-visual{\n    position:absolute;\n    inset:0;\n    display:flex; align-items:center; justify-content:center;\n    transform-origin:center center;\n    cursor:grab;\n    filter:drop-shadow(0 4px 6px rgba(0,0,0,0.45));\n  }\n  .item-visual:active{ cursor:grabbing; }\n  .placed-item.selected .item-visual{\n    outline:2px dashed var(--glow);\n    outline-offset:6px;\n    border-radius:8px;\n  }\n  .placed-item .glyph{\n    font-size:40px;\n    line-height:1;\n    pointer-events:none;\n  }\n  .placed-item img{\n    width:100%; height:100%;\n    object-fit:contain;\n    pointer-events:none;\n  }\n\n  /* Якорь: увеличение + свободный поворот одним движением */\n  .item-handle{\n    position:absolute;\n    right:-9px; bottom:-9px;\n    width:18px; height:18px;\n    border-radius:50%;\n    background:var(--glow);\n    border:2px solid var(--ink);\n    box-shadow:0 0 6px rgba(163,191,111,0.7);\n    display:none;\n    cursor:grab;\n    z-index:2;\n  }\n  .item-handle:active{ cursor:grabbing; }\n  .placed-item.selected .item-handle{ display:block; }\n\n  /* Кнопка убрать предмет — не наследует поворот/масштаб */\n  .item-delete{\n    position:absolute;\n    top:-11px; left:-11px;\n    width:22px; height:22px;\n    border-radius:50%;\n    background:var(--danger);\n    color:var(--ink);\n    border:none;\n    font-size:14px; font-weight:700; line-height:1;\n    display:none;\n    align-items:center; justify-content:center;\n    cursor:pointer;\n    z-index:3;\n  }\n  .placed-item.selected .item-delete{ display:flex; }\n\n  /* Кнопки отражения — тоже не наследуют поворот/масштаб */\n  .item-flip{\n    position:absolute;\n    width:20px; height:20px;\n    border-radius:50%;\n    background:var(--wall-light);\n    color:var(--gold-soft);\n    border:2px solid var(--ink);\n    font-size:12px; font-weight:700; line-height:1;\n    display:none;\n    align-items:center; justify-content:center;\n    cursor:pointer;\n    z-index:2;\n  }\n  .item-flip:hover{ background:var(--gold); color:var(--ink); }\n  .placed-item.selected .item-flip{ display:flex; }\n  .item-flip-h{ top:-10px; right:-10px; }\n  .item-flip-v{ bottom:-10px; left:-10px; }\n\n  /* ---------- Инвентарь ---------- */\n  #tray{\n    position:relative;\n    z-index:300;\n    flex:0 0 auto;\n    max-height:190px;\n    background:\n      linear-gradient(180deg, rgba(255,255,255,0.4), transparent 15%),\n      linear-gradient(180deg, __TRAY_BG_TOP__, __TRAY_BG_BOTTOM__);\n    backdrop-filter:blur(22px) saturate(180%);\n    -webkit-backdrop-filter:blur(22px) saturate(180%);\n    border-top:1px solid rgba(255,255,255,0.28);\n    box-shadow:inset 0 1px 0 rgba(255,255,255,0.15), 0 -8px 24px rgba(0,0,0,0.2);\n    display:flex; flex-direction:column;\n    gap:2px;\n    padding:10px 18px;\n    overflow-y:auto;\n    scrollbar-width:thin;\n    scrollbar-color:rgba(255,130,52,0.5) transparent;\n  }\n  #tray::-webkit-scrollbar{ width:7px; }\n  #tray::-webkit-scrollbar-track{ background:transparent; }\n  #tray::-webkit-scrollbar-thumb{\n    background:rgba(255,130,52,0.45);\n    border-radius:4px;\n  }\n  #tray::-webkit-scrollbar-thumb:hover{ background:rgba(255,130,52,0.7); }\n  #tray .empty-note{\n    color:rgba(243,234,217,0.45);\n    font-style:italic;\n    font-size:14px;\n    padding:8px 0;\n  }\n  .tray-group{\n    display:flex; align-items:center; gap:14px;\n    padding:8px 0;\n  }\n  .tray-group + .tray-group{\n    border-top:1px solid rgba(255,130,52,0.12);\n  }\n  .tray-group-label{\n    flex:0 0 92px;\n    font-size:12.5px;\n    font-weight:700;\n    color:var(--gold-soft);\n    letter-spacing:0.2px;\n    line-height:1.2;\n  }\n  .tray-group-items{\n    flex:1; min-width:0;\n    display:flex; align-items:center; flex-wrap:wrap;\n    gap:12px;\n    padding:2px 0;\n  }\n  .tray-item[hidden]{ display:none; }\n  .tray-item{\n    flex:0 0 auto;\n    width:64px; height:64px;\n    border-radius:10px;\n    background:rgba(255,130,52,0.08);\n    border:1px solid rgba(255,130,52,0.35);\n    display:flex; align-items:center; justify-content:center;\n    font-size:32px;\n    cursor:grab;\n    transition:transform .15s ease;\n  }\n  .tray-item:hover{ transform:translateY(-3px); }\n  .tray-item.dragging{ opacity:0.3; }\n  .tray-item img{\n    width:100%; height:100%;\n    object-fit:contain;\n    pointer-events:none;\n  }\n\n  /* ---------- Модалка задания ---------- */\n  #task-overlay{\n    position:fixed; inset:0;\n    background:rgba(10,7,16,0.72);\n    display:none; align-items:center; justify-content:center;\n    z-index:400;\n  }\n  #task-overlay.visible{ display:flex; }\n\n  /* ---------- Экран поздравления при 100% ---------- */\n  #completion-screen{\n    position:fixed; inset:0;\n    background:rgba(10,7,16,0.82);\n    display:none; align-items:center; justify-content:center;\n    z-index:700;\n    padding:24px;\n  }\n  #completion-screen.visible{ display:flex; }\n  #confetti-layer{\n    position:fixed; inset:0;\n    pointer-events:none;\n    z-index:710;\n    overflow:hidden;\n  }\n  .confetti-piece{\n    position:absolute;\n    top:-12px;\n    width:8px; height:14px;\n    opacity:0.95;\n    animation-name:confetti-fall;\n    animation-timing-function:cubic-bezier(.4,.2,.6,1);\n    animation-fill-mode:forwards;\n  }\n  @keyframes confetti-fall{\n    0%{ transform:translateY(0) rotate(0deg); opacity:1; }\n    100%{ transform:translateY(112vh) rotate(420deg); opacity:0.25; }\n  }\n  .completion-card{\n    position:relative;\n    background:__GLASS_TINT_MODAL__;\n    backdrop-filter:blur(26px) saturate(180%);\n    -webkit-backdrop-filter:blur(26px) saturate(180%);\n    border:1px solid rgba(255,255,255,0.16);\n    border-radius:20px;\n    padding:32px 34px;\n    width:min(400px, 90vw);\n    max-height:88vh;\n    overflow-y:auto;\n    text-align:center;\n    box-shadow:0 0 22px rgba(255,130,52,0.4), 0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);\n    animation:completion-pop 0.5s cubic-bezier(.34,1.56,.64,1), completion-neon-pulse 2.4s ease-in-out infinite 0.5s;\n  }\n  @keyframes completion-pop{\n    0%{ transform:scale(0.7); opacity:0; }\n    100%{ transform:scale(1); opacity:1; }\n  }\n  @keyframes completion-neon-pulse{\n    0%,100%{ box-shadow:0 0 22px rgba(255,130,52,0.55), 0 0 50px rgba(255,130,52,0.3), 0 24px 60px rgba(0,0,0,0.55); }\n    50%{ box-shadow:0 0 34px rgba(255,130,52,0.85), 0 0 76px rgba(255,130,52,0.5), 0 24px 60px rgba(0,0,0,0.55); }\n  }\n  .completion-star{\n    font-size:38px;\n    letter-spacing:6px;\n    margin-bottom:6px;\n    color:var(--gold);\n  }\n  .completion-star span{\n    display:inline-block;\n    text-shadow:0 0 14px rgba(255,130,52,0.85), 0 0 28px rgba(255,130,52,0.5);\n    animation:star-pop 0.45s ease-out backwards;\n  }\n  .completion-star span:nth-child(1){ animation-delay:0.15s; }\n  .completion-star span:nth-child(2){ animation-delay:0.32s; }\n  .completion-star span:nth-child(3){ animation-delay:0.49s; }\n  @keyframes star-pop{\n    0%{ transform:scale(0) rotate(-35deg); opacity:0; }\n    70%{ transform:scale(1.25) rotate(8deg); opacity:1; }\n    100%{ transform:scale(1) rotate(0deg); opacity:1; }\n  }\n  .completion-title{\n    font-family:__FONT_DISPLAY__;\n    font-size:28px; font-weight:700;\n    color:var(--gold-soft);\n    margin-bottom:8px;\n    text-shadow:0 0 18px rgba(255,130,52,0.35);\n  }\n  .completion-sub{\n    font-size:14px;\n    color:rgba(243,234,217,0.85);\n    margin-bottom:18px;\n    line-height:1.4;\n  }\n  .completion-image{\n    width:100%; max-width:260px;\n    border-radius:14px;\n    margin:0 auto 20px;\n    display:block;\n    box-shadow:0 10px 26px rgba(0,0,0,0.4);\n  }\n  .completion-btn{\n    background:linear-gradient(180deg, var(--gold), #e6691c);\n    color:var(--ink);\n    border:none;\n    padding:12px 30px;\n    border-radius:12px;\n    font-size:15px; font-weight:700;\n    cursor:pointer;\n    box-shadow:0 0 14px rgba(255,130,52,0.5);\n    transition:transform .15s ease;\n  }\n  .completion-btn:hover{ transform:translateY(-2px); }\n  #task-card{\n    background:__TASK_CARD_BG__;\n    backdrop-filter:blur(24px) saturate(180%);\n    -webkit-backdrop-filter:blur(24px) saturate(180%);\n    border:1px solid rgba(255,255,255,0.14);\n    border-radius:16px;\n    padding:28px 30px;\n    width:min(__TASK_CARD_WIDTH__px, 92vw);\n    max-height:88vh;\n    overflow-y:auto;\n    box-shadow:0 0 24px __TASK_CARD_GLOW__, 0 20px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);\n    scrollbar-width:thin;\n    scrollbar-color:rgba(255,130,52,0.5) transparent;\n  }\n  #task-card::-webkit-scrollbar{ width:7px; }\n  #task-card::-webkit-scrollbar-track{ background:transparent; }\n  #task-card::-webkit-scrollbar-thumb{\n    background:rgba(255,130,52,0.45);\n    border-radius:4px;\n  }\n  #task-card::-webkit-scrollbar-thumb:hover{ background:rgba(255,130,52,0.7); }\n  #task-card h3{\n    font-family:__FONT_DISPLAY__;\n    font-size:26px;\n    color:var(--gold-soft);\n    margin:0 0 6px;\n  }\n  #task-card p{\n    font-size:__TASK_QUESTION_SIZE__px;\n    color:__TASK_QUESTION_COLOR__;\n    margin:0 0 18px;\n    line-height:1.4;\n  }\n  #task-card .katex{ color:inherit; font-size:1.05em; }\n  #task-card .katex-display{ margin:8px 0; }\n  #task-question-image{\n    display:block;\n    width:100%; max-height:__TASK_QUESTION_IMAGE_HEIGHT__px;\n    object-fit:contain;\n    border-radius:12px;\n    margin:0 0 14px;\n    background:rgba(0,0,0,0.15);\n  }\n  .task-opt-image{\n    display:block;\n    width:100%; max-height:120px;\n    object-fit:contain;\n    border-radius:8px;\n    margin-bottom:6px;\n  }\n  .task-options{ display:flex; flex-direction:column; gap:10px; }\n  .task-opt{\n    background:__TASK_ANSWER_BG__;\n    backdrop-filter:blur(10px);\n    -webkit-backdrop-filter:blur(10px);\n    border:1px solid __TASK_ANSWER_BORDER__;\n    color:__TASK_ANSWER_COLOR__;\n    padding:11px 14px;\n    border-radius:10px;\n    font-size:__TASK_ANSWER_SIZE__px;\n    text-align:left;\n    cursor:pointer;\n    transition:background .15s ease, border-color .15s ease, box-shadow .15s ease;\n  }\n  .task-opt:hover{ background:rgba(255,255,255,0.1); box-shadow:0 0 12px rgba(255,130,52,0.4); }\n  .task-opt.correct{ background:rgba(163,191,111,0.22); border-color:var(--glow); }\n  .task-opt.selected{ border-color:var(--gold); box-shadow:0 0 0 2px rgba(255,130,52,0.35) inset; }\n  .task-opt.wrong{ background:rgba(226,87,76,0.22); border-color:var(--danger); }\n\n  /* Верно / неверно */\n  .tf-row{ display:flex; gap:12px; }\n  .tf-btn{\n    flex:1;\n    background:__TASK_ANSWER_BG__;\n    backdrop-filter:blur(10px);\n    -webkit-backdrop-filter:blur(10px);\n    border:1px solid __TASK_ANSWER_BORDER__;\n    color:__TASK_ANSWER_COLOR__;\n    padding:14px; border-radius:10px;\n    font-size:__TASK_ANSWER_SIZE__px; font-weight:700;\n    cursor:pointer;\n    transition:background .15s ease, border-color .15s ease, box-shadow .15s ease;\n  }\n  .tf-btn:hover{ background:rgba(255,255,255,0.1); box-shadow:0 0 12px rgba(255,130,52,0.4); }\n  .tf-btn.correct{ background:rgba(163,191,111,0.22); border-color:var(--glow); }\n  .tf-btn.wrong{ background:rgba(226,87,76,0.22); border-color:var(--danger); }\n\n  /* Ввод ответа */\n  .examples-progress{\n    font-size:12.5px;\n    color:rgba(243,234,217,0.6);\n    margin-bottom:6px;\n    font-weight:700;\n    letter-spacing:0.3px;\n  }\n  .examples-question{\n    font-size:18px;\n    font-weight:700;\n    color:var(--gold-soft);\n    margin-bottom:14px;\n  }\n\n  /* Сравни числа */\n  .compare-row{\n    display:flex; align-items:center; justify-content:center;\n    gap:10px;\n    margin-bottom:14px;\n    flex-wrap:nowrap;\n  }\n  .compare-num{\n    font-size:clamp(16px, 6vw, 26px);\n    font-weight:800;\n    color:var(--gold-soft);\n    text-align:center;\n    white-space:nowrap;\n    flex:0 1 auto;\n    min-width:0;\n  }\n  .compare-signs{ display:flex; gap:6px; flex:0 0 auto; }\n  .compare-sign-btn{\n    width:38px; height:38px;\n    font-size:18px; font-weight:800;\n    background:rgba(255,255,255,0.06);\n    backdrop-filter:blur(10px);\n    -webkit-backdrop-filter:blur(10px);\n    border:1px solid rgba(255,130,52,0.4);\n    border-radius:10px;\n    color:#f3ead9;\n    cursor:pointer;\n    transition:background .15s ease, border-color .15s ease;\n    flex:0 0 auto;\n  }\n  .compare-sign-btn:hover{ background:rgba(255,255,255,0.1); }\n  .compare-sign-btn.correct{ background:rgba(163,191,111,0.22); border-color:var(--glow); }\n  .compare-sign-btn.wrong{ background:rgba(226,87,76,0.22); border-color:var(--danger); }\n\n  .input-row{ display:flex; gap:10px; }\n  .input-field{\n    flex:1;\n    background:__TASK_INPUT_BG__;\n    backdrop-filter:blur(10px);\n    -webkit-backdrop-filter:blur(10px);\n    border:1px solid __TASK_ANSWER_BORDER__;\n    color:__TASK_ANSWER_COLOR__;\n    padding:11px 14px; border-radius:10px;\n    font-size:__TASK_ANSWER_SIZE__px;\n  }\n  .input-field:focus{ outline:none; box-shadow:0 0 12px rgba(255,130,52,0.5); }\n  .input-check-btn{\n    background:var(--gold); color:var(--ink);\n    border:none; padding:0 18px; border-radius:10px;\n    font-size:14px; font-weight:700; cursor:pointer;\n  }\n  .input-field.wrong{ border-color:#e2574c; }\n  .input-field.correct{ border-color:#a3bf6f; }\n  .input-feedback{ font-size:12.5px; margin-top:8px; min-height:16px; }\n  .input-feedback.wrong{ color:#e2574c; }\n  .input-feedback.correct{ color:#a3bf6f; }\n\n  /* Сопоставление пар */\n  .match-columns{ display:flex; gap:16px; }\n  .match-col{ flex:1; display:flex; flex-direction:column; gap:8px; }\n  .match-pill{\n    background:#3d2a1a;\n    border:1px solid #ff8234;\n    color:#fae6d8;\n    padding:9px 12px; border-radius:9px;\n    font-size:13.5px; text-align:left; cursor:pointer;\n    transition:background .15s ease, border-color .15s ease, box-shadow .15s ease;\n  }\n  .match-pill:hover{ box-shadow:0 0 12px rgba(255,130,52,0.5); }\n  .match-pill.selected{ border-color:#ff8234; background:rgba(255,130,52,0.25); }\n  .match-pill.matched{ border-color:#a3bf6f; background:rgba(163,191,111,0.2); cursor:default; opacity:0.85; }\n  .match-pill.wrong-flash{ border-color:#e2574c; background:rgba(226,87,76,0.25); }\n\n  /* Расставить по порядку */\n  .order-list{ display:flex; flex-direction:column; gap:8px; }\n  .order-item{\n    display:flex; align-items:center; gap:10px;\n    background:#3d2a1a;\n    border:1px solid #ff8234;\n    color:#fae6d8;\n    padding:9px 12px; border-radius:9px;\n    font-size:13.5px;\n  }\n  .order-item .order-text{ flex:1; }\n  .order-move-btn{\n    background:none; border:1px solid #ff8234;\n    color:var(--gold-soft); width:26px; height:26px; border-radius:6px;\n    cursor:pointer; font-size:13px; line-height:1;\n  }\n  .order-move-btn:disabled{ opacity:0.3; cursor:default; }\n  .order-check-btn{\n    margin-top:14px; width:100%;\n    background:#ff8234; color:var(--ink);\n    border:none; padding:11px; border-radius:10px;\n    font-size:14px; font-weight:700; cursor:pointer;\n  }\n  .order-feedback{ font-size:12.5px; margin-top:8px; min-height:16px; }\n  .order-feedback.wrong{ color:#e2574c; }\n  .order-feedback.correct{ color:#a3bf6f; }\n\n  /* Собери предложение */\n  .sentence-assembled{\n    min-height:40px;\n    padding:10px 12px;\n    border:1px dashed #ff8234;\n    border-radius:10px;\n    margin-bottom:14px;\n    font-size:15.5px;\n    color:#fae6d8;\n    line-height:1.5;\n  }\n  .sentence-placeholder{ color:rgba(243,234,217,0.35); font-style:italic; }\n  .sentence-chips{ display:flex; flex-wrap:wrap; gap:8px; }\n  .sentence-chip{\n    background:#3d2a1a;\n    border:1px solid #ff8234;\n    color:#fae6d8;\n    padding:8px 14px;\n    border-radius:9px;\n    font-size:14px;\n    cursor:pointer;\n    transition:background .15s ease, box-shadow .15s ease;\n  }\n  .sentence-chip:hover{ box-shadow:0 0 12px rgba(255,130,52,0.5); }\n  .sentence-chip.used{ opacity:0.3; cursor:default; }\n  .sentence-chip.shake{\n    border-color:#e2574c;\n    animation:chip-shake 0.4s ease;\n  }\n  @keyframes chip-shake{\n    0%,100%{ transform:translateX(0); }\n    25%{ transform:translateX(-5px); }\n    75%{ transform:translateX(5px); }\n  }\n\n  #task-footer-row{\n    display:flex; align-items:center; justify-content:space-between;\n    margin-top:18px;\n  }\n  #task-close{\n    background:none; border:none;\n    color:rgba(243,234,217,0.5);\n    font-size:13px; cursor:pointer;\n    text-decoration:underline;\n  }\n  #draft-toggle{\n    background:rgba(255,255,255,0.06);\n    border:1px solid rgba(255,130,52,0.35);\n    color:#f3ead9;\n    font-size:12.5px;\n    padding:7px 12px;\n    border-radius:8px;\n    cursor:pointer;\n  }\n  #draft-toggle:hover{ background:rgba(255,255,255,0.1); }\n  #draft-toggle.active{ border-color:var(--gold); background:rgba(255,130,52,0.15); }\n  #draft-panel{\n    display:none;\n    margin-top:12px;\n    padding:10px;\n    background:rgba(255,255,255,0.05);\n    border:1px solid rgba(255,255,255,0.15);\n    border-radius:10px;\n  }\n  #draft-panel.visible{ display:block; }\n  #draft-canvas{\n    display:block;\n    width:100%; height:160px;\n    background:rgba(255,255,255,0.9);\n    border-radius:8px;\n    cursor:crosshair;\n    touch-action:none;\n  }\n  #draft-clear{\n    margin-top:8px;\n    background:none;\n    border:1px solid rgba(255,130,52,0.35);\n    color:rgba(243,234,217,0.8);\n    font-size:12px;\n    padding:5px 12px;\n    border-radius:7px;\n    cursor:pointer;\n  }\n  #draft-clear:hover{ background:rgba(255,255,255,0.08); }\n</style>\n</head>\n<body>\n<div id=\"app\">\n\n  <div id=\"progress-bar\">\n    <div id=\"progress-track\"><div id=\"progress-fill\"></div></div>\n    <div id=\"progress-pct\">0%</div>\n    <button id=\"sound-toggle\" title=\"Звук\">🔊</button>\n  </div>\n\n  <div id=\"location-screen\">\n    <div id=\"location-screen-title\" class=\"__LOCATION_NEON_CLASS__\">__TEXT_LOCATION_TITLE__</div>\n    <div id=\"location-screen-sub\">__TEXT_LOCATION_SUB__</div>\n    <div id=\"location-grid\"></div>\n  </div>\n\n  <div id=\"room\">\n    <div id=\"room-visual\">\n      <div class=\"wall-seg\"></div>\n      <div class=\"wall-seg\"></div>\n      <div class=\"wall-seg\"></div>\n    </div>\n\n    <div id=\"category-list\">\n      <div id=\"category-list-title\">__TEXT_CATEGORY_TITLE__</div>\n    </div>\n  </div>\n\n  <div id=\"tray\">\n    <div class=\"empty-note\">__TEXT_TRAY_EMPTY__</div>\n  </div>\n\n  <div id=\"task-overlay\">\n    <div id=\"task-card\">\n      <h3 id=\"task-title\">Задание</h3>\n      <img id=\"task-question-image\" src=\"\" alt=\"\" style=\"display:none;\">\n      <p id=\"task-question\"></p>\n      <div id=\"task-body\"></div>\n      <div id=\"task-footer-row\">\n        <button id=\"task-close\">__TEXT_TASK_CLOSE__</button>\n        <button id=\"draft-toggle\" type=\"button\">📝 __TEXT_DRAFT_BUTTON__</button>\n      </div>\n      <div id=\"draft-panel\">\n        <canvas id=\"draft-canvas\"></canvas>\n        <button id=\"draft-clear\" type=\"button\">__TEXT_CLEAR_BUTTON__</button>\n      </div>\n    </div>\n  </div>\n\n  <div id=\"confetti-layer\"></div>\n\n  <div id=\"completion-screen\">\n    <div class=\"completion-card\">\n      <div class=\"completion-star\"><span>★</span><span>★</span><span>★</span></div>\n      <div class=\"completion-title\">__TEXT_COMPLETION_TITLE__</div>\n      <div class=\"completion-sub\">__TEXT_COMPLETION_SUB__</div>\n      <img class=\"completion-image\" id=\"completion-image\" src=\"__COMPLETION_IMAGE__\" alt=\"\">\n      <button class=\"completion-btn\" id=\"completion-close\">__TEXT_COMPLETION_BUTTON__</button>\n    </div>\n  </div>\n\n</div>\n\n<script>\n(function(){\n\n  // ---------- Конфигурация категорий (демо-данные редактора) ----------\n  const categories = __CATEGORIES_JSON__;\n\n  const lockSlots = new Map();\n  const retryBlocked = new Set();\n  const unlocked = new Set();\n  const placedCategories = new Set();\n  const shuffledOptions = new WeakMap();\n  const unavailableItems = new WeakSet();\n\n  function categoryState(cat){\n    if (!cat.active) return 'inactive';\n    if (unlocked.has(cat)) return 'unlocked';\n    if (retryBlocked.has(cat)) return 'blocked';\n    return 'available';\n  }\n\n  function refreshLocks(){\n    lockSlots.forEach((slot, cat) => {\n      const state = categoryState(cat);\n      slot.dataset.state = state;\n      slot.setAttribute('aria-disabled', String(state === 'blocked' || state === 'inactive'));\n      slot.querySelector('.lock-icon').textContent = state === 'unlocked' ? '🔓' : '🔒';\n    });\n  }\n\n  function objectImage(item){\n    const src = typeof item.img === 'string' ? item.img.trim() : '';\n    if (!src) return '';\n    // FileReader can use a generic MIME type for uploaded image bytes.\n    // The tray image's load/error events determine whether it can be shown.\n    if (/^data:/i.test(src)) return src;\n    try {\n      const url = new URL(src, document.baseURI);\n      if (['http:', 'https:', 'file:'].includes(url.protocol)) return url.href;\n    } catch {}\n    return '';\n  }\n\n  const room = document.getElementById('room-visual');\n  const categoryList = document.getElementById('category-list');\n  const tray = document.getElementById('tray');\n  const progressFill = document.getElementById('progress-fill');\n  const progressPct = document.getElementById('progress-pct');\n\n  const overlay = document.getElementById('task-overlay');\n  const taskTitle = document.getElementById('task-title');\n  const taskQuestion = document.getElementById('task-question');\n  const taskBody = document.getElementById('task-body');\n  const taskClose = document.getElementById('task-close');\n\n  let selectedItem = null;\n  let zCounter = 10;\n  let currentTaskCat = null;\n\n  // ---------- Локации (фоны комнаты) ----------\n  const locations = __LOCATIONS_JSON__;\n\n  const locationGrid = document.getElementById('location-grid');\n  const locationScreen = document.getElementById('location-screen');\n  const LOCATION_SELECT_ENABLED = __LOCATION_SELECT_ENABLED__;\n  const ROOM_WORD_TEXT = '__TEXT_ROOM_WORD__';\n\n  function setLocation(url){\n    room.style.backgroundImage = `url('${url}')`;\n    applyRoomColorTint(url);\n  }\n\n  // ---------- Подстройка фона под цвет комнаты ----------\n  function applyRoomColorTint(url){\n    try {\n      const img = new Image();\n      img.crossOrigin = 'anonymous';\n      img.onload = () => {\n        try {\n          const size = 16;\n          const canvas = document.createElement('canvas');\n          canvas.width = size; canvas.height = size;\n          const ctx = canvas.getContext('2d');\n          ctx.drawImage(img, 0, 0, size, size);\n          const data = ctx.getImageData(0, 0, size, size).data;\n          let r = 0, g = 0, b = 0, count = 0;\n          for (let i = 0; i < data.length; i += 4){\n            r += data[i]; g += data[i + 1]; b += data[i + 2];\n            count++;\n          }\n          r = Math.round(r / count);\n          g = Math.round(g / count);\n          b = Math.round(b / count);\n\n          // Затемняем усреднённый цвет комнаты, чтобы получить тёмную подложку с тем же оттенком\n          const darkR = Math.round(r * 0.16);\n          const darkG = Math.round(g * 0.16);\n          const darkB = Math.round(b * 0.16);\n          const deepR = Math.round(r * 0.08);\n          const deepG = Math.round(g * 0.08);\n          const deepB = Math.round(b * 0.08);\n\n          document.documentElement.style.setProperty('--ink', `rgb(${darkR},${darkG},${darkB})`);\n          document.documentElement.style.setProperty('--wall-deep', `rgb(${deepR},${deepG},${deepB})`);\n        } catch (e) { /* картинка с другого домена без CORS — оставляем цвет по умолчанию */ }\n      };\n      img.src = url;\n    } catch (e) { /* игнорируем — используем цвет по умолчанию */ }\n  }\n\n  if (!LOCATION_SELECT_ENABLED){\n    if (locations.length) setLocation(locations[0].url);\n  } else {\n    locationScreen.classList.add('visible');\n    locations.forEach((loc, i) => {\n      const card = document.createElement('div');\n      card.className = 'location-card';\n      card.style.backgroundImage = `url('${loc.url}')`;\n      card.innerHTML = `<div class=\"location-card-label\">${ROOM_WORD_TEXT} ${i + 1}</div>`;\n      card.addEventListener('click', () => {\n        setLocation(loc.url);\n        locationScreen.classList.remove('visible');\n      });\n      locationGrid.appendChild(card);\n    });\n  }\n\n  // ---------- Отрисовка списка категорий в сайдбаре справа ----------\n  categories.forEach((cat) => {\n    const slot = document.createElement('div');\n    slot.className = 'lock-slot';\n    slot.dataset.catId = cat.id;\n    slot.innerHTML = '<div class=\"lock-icon\"></div><div class=\"lock-label\"></div>';\n    slot.querySelector('.lock-label').textContent = cat.label;\n    categoryList.appendChild(slot);\n    lockSlots.set(cat, slot);\n\n    slot.addEventListener('click', () => {\n      const state = categoryState(cat);\n      if (state === 'unlocked') showCategoryTray(cat);\n      else if (state === 'available') openTask(cat);\n    });\n  });\n\n  refreshLocks();\n\n  const taskQuestionImage = document.getElementById('task-question-image');\n\n  function openTask(cat){\n    currentTaskCat = cat;\n    const task = cat.task;\n    const type = task.type || 'quiz';\n    taskTitle.textContent = task.title || cat.label;\n    taskQuestion.textContent = task.question || '';\n    taskBody.innerHTML = '';\n\n    if (task.questionImage){\n      taskQuestionImage.src = task.questionImage;\n      taskQuestionImage.style.display = 'block';\n    } else {\n      taskQuestionImage.style.display = 'none';\n    }\n\n    if (type === 'quiz') renderQuizTask(task);\n    else if (type === 'truefalse') renderTrueFalseTask(task);\n    else if (type === 'input') renderInputTask(task);\n    else if (type === 'match') renderMatchTask(task);\n    else if (type === 'order') renderOrderTask(task);\n    else if (type === 'sentence') renderSentenceTask(task);\n    else if (type === 'examples') renderExamplesTask(task);\n    else if (type === 'info') renderInfoTask(task);\n    else if (type === 'compare') renderCompareTask(task);\n    else renderQuizTask(task);\n\n    overlay.classList.add('visible');\n    renderMathIn(document.getElementById('task-card'));\n    resetDraft();\n  }\n\n  function renderMathIn(el, attemptsLeft){\n    if (attemptsLeft === undefined) attemptsLeft = 40;\n    if (window.renderMathInElement){\n      renderMathInElement(el, {\n        delimiters: [\n          {left: '$$', right: '$$', display: true},\n          {left: '$', right: '$', display: false}\n        ],\n        throwOnError: false\n      });\n    } else if (attemptsLeft > 0){\n      setTimeout(() => renderMathIn(el, attemptsLeft - 1), 100);\n    }\n  }\n\n  // ---------- Звуки (синтез через Web Audio, файлы не нужны) ----------\n  const SOUND_STYLES = {\n    soft: {\n      correctType:'sine', correct:[523.25, 659.25, 783.99],\n      wrongType:'sawtooth', wrong:196,\n      completionType:'triangle', completion:[523.25, 659.25, 783.99, 1046.5]\n    },\n    bright: {\n      correctType:'triangle', correct:[659.25, 880, 1046.5],\n      wrongType:'square', wrong:220,\n      completionType:'square', completion:[659.25, 880, 1046.5, 1318.5]\n    },\n    retro: {\n      correctType:'square', correct:[440, 554.37, 659.25],\n      wrongType:'square', wrong:150,\n      completionType:'square', completion:[440, 554.37, 659.25, 880]\n    }\n  };\n  const SOUND_STYLE = SOUND_STYLES['__SOUND_STYLE__'] || SOUND_STYLES.soft;\n  const SOUND_VOLUME = __SOUND_VOLUME__;\n\n  let soundEnabled = __SOUND_ENABLED_DEFAULT__;\n  let audioCtx = null;\n\n  const soundToggleBtn = document.getElementById('sound-toggle');\n  soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';\n  soundToggleBtn.addEventListener('click', () => {\n    soundEnabled = !soundEnabled;\n    soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';\n  });\n\n  function getAudioCtx(){\n    if (!audioCtx){\n      const AC = window.AudioContext || window.webkitAudioContext;\n      if (!AC) return null;\n      audioCtx = new AC();\n    }\n    if (audioCtx.state === 'suspended') audioCtx.resume();\n    return audioCtx;\n  }\n\n  function playTone(freq, duration, type, delay, volume){\n    if (!soundEnabled) return;\n    const ctx = getAudioCtx();\n    if (!ctx) return;\n    try {\n      const osc = ctx.createOscillator();\n      const gain = ctx.createGain();\n      osc.type = type || 'sine';\n      osc.frequency.value = freq;\n      osc.connect(gain);\n      gain.connect(ctx.destination);\n      const startTime = ctx.currentTime + (delay || 0);\n      const vol = volume == null ? SOUND_VOLUME : volume;\n      gain.gain.setValueAtTime(vol, startTime);\n      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);\n      osc.start(startTime);\n      osc.stop(startTime + duration + 0.03);\n    } catch (e) { /* звук недоступен — просто пропускаем */ }\n  }\n\n  function playCorrectSound(){\n    SOUND_STYLE.correct.forEach((f, i) => playTone(f, 0.12 + i * 0.05, SOUND_STYLE.correctType, i * 0.1, SOUND_VOLUME));\n  }\n  function playWrongSound(){\n    playTone(SOUND_STYLE.wrong, 0.28, SOUND_STYLE.wrongType, 0, SOUND_VOLUME * 0.7);\n  }\n  function playCompletionSound(){\n    SOUND_STYLE.completion.forEach((f, i) => playTone(f, 0.28, SOUND_STYLE.completionType, i * 0.13, SOUND_VOLUME));\n  }\n\n  // ---------- Конфетти ----------\n  const confettiLayer = document.getElementById('confetti-layer');\n  const CONFETTI_COLORS = ['#ff8234', '#a3bf6f', '#ffcf9e', '#ffffff', '#ffd447'];\n\n  function launchConfetti(){\n    for (let i = 0; i < 60; i++){\n      const el = document.createElement('div');\n      el.className = 'confetti-piece';\n      el.style.left = (Math.random() * 100) + '%';\n      el.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];\n      el.style.animationDuration = (2 + Math.random() * 1.5) + 's';\n      el.style.animationDelay = (Math.random() * 0.4) + 's';\n      el.style.transform = `rotate(${Math.random() * 360}deg)`;\n      confettiLayer.appendChild(el);\n      setTimeout(() => el.remove(), 4200);\n    }\n  }\n\n  function completeTask(){\n    if (!overlay.classList.contains('visible')) return;\n    const cat = currentTaskCat;\n    overlay.classList.remove('visible');\n    solveCategory(cat);\n    playCorrectSound();\n  }\n\n  function quizOptions(task){\n    if (!shuffledOptions.has(task)){\n      const options = (task.options || []).filter(opt => opt.text?.trim() || opt.img?.trim());\n      for (let i = options.length - 1; i > 0; i--){\n        const j = Math.floor(Math.random() * (i + 1));\n        [options[i], options[j]] = [options[j], options[i]];\n      }\n      shuffledOptions.set(task, options);\n    }\n    return shuffledOptions.get(task);\n  }\n\n  function quizOptionButton(opt){\n    const button = document.createElement('button');\n    button.className = 'task-opt';\n    if (opt.img){\n      const image = document.createElement('img');\n      image.className = 'task-opt-image';\n      image.src = opt.img;\n      image.alt = '';\n      button.appendChild(image);\n    }\n    const text = document.createElement('span');\n    text.textContent = opt.text || '';\n    button.appendChild(text);\n    return button;\n  }\n\n  // ---- Тип: тест с вариантами ----\n  function failQuiz(){\n    if (!overlay.classList.contains('visible')) return;\n    overlay.classList.remove('visible');\n    retryBlocked.add(currentTaskCat);\n    if (!categories.some(cat => categoryState(cat) === 'available')) retryBlocked.clear();\n    refreshLocks();\n    playWrongSound();\n  }\n\n  function renderQuizTask(task){\n    const wrap = document.createElement('div');\n    wrap.className = 'task-options';\n    const options = quizOptions(task);\n\n    if (task.multiSelect){\n      const selected = new Set();\n      options.forEach((opt, i) => {\n        const btn = quizOptionButton(opt);\n        btn.addEventListener('click', () => {\n          if (selected.has(i)){ selected.delete(i); btn.classList.remove('selected'); }\n          else { selected.add(i); btn.classList.add('selected'); }\n        });\n        wrap.appendChild(btn);\n      });\n      const checkBtn = document.createElement('button');\n      checkBtn.className = 'input-check-btn';\n      checkBtn.style.marginTop = '14px';\n      checkBtn.style.width = '100%';\n      checkBtn.textContent = CHECK_BUTTON_TEXT;\n      const buttons = () => wrap.querySelectorAll('.task-opt');\n      checkBtn.addEventListener('click', () => {\n        if (!overlay.classList.contains('visible')) return;\n        const correctSet = new Set(options.map((o, i) => o.correct ? i : null).filter(i => i !== null));\n        const isCorrect = selected.size === correctSet.size && [...selected].every(i => correctSet.has(i));\n        if (isCorrect){\n          buttons().forEach((btn, i) => { if (correctSet.has(i)) btn.classList.add('correct'); });\n          completeTask();\n        } else {\n          failQuiz();\n        }\n      });\n      wrap.appendChild(checkBtn);\n    } else {\n      options.forEach(opt => {\n        const btn = quizOptionButton(opt);\n        btn.addEventListener('click', () => {\n          if (!overlay.classList.contains('visible')) return;\n          if (opt.correct){\n            btn.classList.add('correct');\n            completeTask();\n          } else {\n            failQuiz();\n          }\n        });\n        wrap.appendChild(btn);\n      });\n    }\n    taskBody.appendChild(wrap);\n  }\n\n  // ---- Тип: без ответа (просто вопрос) ----\n  function renderInfoTask(task){\n    const wrap = document.createElement('div');\n    const btn = document.createElement('button');\n    btn.className = 'input-check-btn';\n    btn.style.width = '100%';\n    btn.textContent = task.buttonText || 'Понятно, дальше';\n    btn.addEventListener('click', () => completeTask());\n    wrap.appendChild(btn);\n    taskBody.appendChild(wrap);\n  }\n\n  // ---- Тип: верно / неверно ----\n  function renderTrueFalseTask(task){\n    const wrap = document.createElement('div');\n    wrap.className = 'tf-row';\n    [{label:TRUE_LABEL, val:true}, {label:FALSE_LABEL, val:false}].forEach(opt => {\n      const btn = document.createElement('button');\n      btn.className = 'tf-btn';\n      btn.textContent = opt.label;\n      btn.addEventListener('click', () => {\n        if (opt.val === !!task.answer){\n          btn.classList.add('correct');\n          completeTask();\n        } else {\n          btn.classList.add('wrong');\n          playWrongSound();\n          setTimeout(() => btn.classList.remove('wrong'), 600);\n        }\n      });\n      wrap.appendChild(btn);\n    });\n    taskBody.appendChild(wrap);\n  }\n\n  // ---- Тип: ввод ответа текстом/числом ----\n  function renderInputTask(task){\n    const wrap = document.createElement('div');\n    wrap.innerHTML = `\n      <div class=\"input-row\">\n        <input type=\"text\" class=\"input-field\" placeholder=\"${INPUT_PLACEHOLDER_TEXT}\">\n        <button class=\"input-check-btn\">${CHECK_BUTTON_TEXT}</button>\n      </div>\n      <div class=\"input-feedback\"></div>\n    `;\n    const field = wrap.querySelector('.input-field');\n    const feedback = wrap.querySelector('.input-feedback');\n    const check = () => {\n      const given = field.value.trim().toLowerCase();\n      const correct = String(task.answer || '').trim().toLowerCase();\n      if (given.length && given === correct){\n        field.classList.remove('wrong'); field.classList.add('correct');\n        feedback.textContent = 'Верно!';\n        feedback.className = 'input-feedback correct';\n        completeTask();\n      } else {\n        field.classList.remove('correct'); field.classList.add('wrong');\n        feedback.textContent = 'Попробуй ещё раз';\n        feedback.className = 'input-feedback wrong';\n        playWrongSound();\n      }\n    };\n    wrap.querySelector('.input-check-btn').addEventListener('click', check);\n    field.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });\n    taskBody.appendChild(wrap);\n  }\n\n  // ---- Тип: несколько примеров подряд ----\n  function renderExamplesTask(task){\n    const examples = task.examples || [];\n    let idx = 0;\n\n    const wrap = document.createElement('div');\n    wrap.innerHTML = `\n      <div class=\"examples-progress\">Пример <span class=\"ex-current\">1</span> из <span class=\"ex-total\">${examples.length}</span></div>\n      <div class=\"examples-question\"></div>\n      <div class=\"input-row\">\n        <input type=\"text\" class=\"input-field\" autocomplete=\"off\" placeholder=\"${INPUT_PLACEHOLDER_TEXT}\">\n        <button class=\"input-check-btn\">${CHECK_BUTTON_TEXT}</button>\n      </div>\n      <div class=\"input-feedback\"></div>\n    `;\n    const progressCurrent = wrap.querySelector('.ex-current');\n    const questionEl = wrap.querySelector('.examples-question');\n    const field = wrap.querySelector('.input-field');\n    const feedback = wrap.querySelector('.input-feedback');\n\n    function showExample(){\n      progressCurrent.textContent = idx + 1;\n      questionEl.textContent = examples[idx] ? examples[idx].question : '';\n      field.value = '';\n      field.classList.remove('correct', 'wrong');\n      feedback.textContent = '';\n      feedback.className = 'input-feedback';\n      renderMathIn(document.getElementById('task-card'));\n      field.focus();\n    }\n\n    const check = () => {\n      const given = field.value.trim().toLowerCase();\n      const correct = String((examples[idx] || {}).answer || '').trim().toLowerCase();\n      if (given.length && given === correct){\n        field.classList.remove('wrong'); field.classList.add('correct');\n        feedback.textContent = 'Верно!';\n        feedback.className = 'input-feedback correct';\n        idx++;\n        if (idx >= examples.length){\n          setTimeout(() => completeTask(), 500);\n        } else {\n          setTimeout(showExample, 500);\n        }\n      } else {\n        field.classList.remove('correct'); field.classList.add('wrong');\n        feedback.textContent = 'Попробуй ещё раз';\n        feedback.className = 'input-feedback wrong';\n        playWrongSound();\n      }\n    };\n    wrap.querySelector('.input-check-btn').addEventListener('click', check);\n    field.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });\n\n    taskBody.appendChild(wrap);\n    showExample();\n  }\n\n  // ---- Тип: сравни числа ----\n  function renderCompareTask(task){\n    const items = task.compareItems || [];\n    let idx = 0;\n\n    const wrap = document.createElement('div');\n    wrap.innerHTML = `\n      <div class=\"examples-progress\">Пример <span class=\"cmp-current\">1</span> из <span class=\"cmp-total\">${items.length}</span></div>\n      <div class=\"compare-row\">\n        <span class=\"compare-num compare-left\"></span>\n        <div class=\"compare-signs\">\n          <button class=\"compare-sign-btn\" data-sign=\"<\">&lt;</button>\n          <button class=\"compare-sign-btn\" data-sign=\">\">&gt;</button>\n          <button class=\"compare-sign-btn\" data-sign=\"=\">=</button>\n        </div>\n        <span class=\"compare-num compare-right\"></span>\n      </div>\n      <div class=\"input-feedback\"></div>\n    `;\n    const progressCurrent = wrap.querySelector('.cmp-current');\n    const leftEl = wrap.querySelector('.compare-left');\n    const rightEl = wrap.querySelector('.compare-right');\n    const feedback = wrap.querySelector('.input-feedback');\n    const signButtons = wrap.querySelectorAll('.compare-sign-btn');\n\n    function showItem(){\n      progressCurrent.textContent = idx + 1;\n      const item = items[idx] || {};\n      leftEl.textContent = item.left != null ? item.left : '';\n      rightEl.textContent = item.right != null ? item.right : '';\n      feedback.textContent = '';\n      feedback.className = 'input-feedback';\n      signButtons.forEach(b => b.classList.remove('correct', 'wrong'));\n      renderMathIn(document.getElementById('task-card'));\n    }\n\n    signButtons.forEach(btn => {\n      btn.addEventListener('click', () => {\n        const chosen = btn.dataset.sign;\n        const correct = String((items[idx] || {}).answer || '').trim();\n        if (chosen === correct){\n          btn.classList.add('correct');\n          feedback.textContent = 'Верно!';\n          feedback.className = 'input-feedback correct';\n          idx++;\n          if (idx >= items.length){\n            setTimeout(() => completeTask(), 500);\n          } else {\n            setTimeout(showItem, 500);\n          }\n        } else {\n          btn.classList.add('wrong');\n          feedback.textContent = 'Попробуй ещё раз';\n          feedback.className = 'input-feedback wrong';\n          playWrongSound();\n          setTimeout(() => btn.classList.remove('wrong'), 500);\n        }\n      });\n    });\n\n    taskBody.appendChild(wrap);\n    showItem();\n  }\n\n  // ---- Тип: соединение пар ----\n  function renderMatchTask(task){\n    const pairs = task.pairs || [];\n    const rightShuffled = pairs.map((p, i) => ({text:p.right, pairIndex:i}));\n    for (let i = rightShuffled.length - 1; i > 0; i--){\n      const j = Math.floor(Math.random() * (i + 1));\n      [rightShuffled[i], rightShuffled[j]] = [rightShuffled[j], rightShuffled[i]];\n    }\n\n    const wrap = document.createElement('div');\n    wrap.className = 'match-columns';\n    const leftCol = document.createElement('div');\n    leftCol.className = 'match-col';\n    const rightCol = document.createElement('div');\n    rightCol.className = 'match-col';\n\n    let selectedLeft = null;\n    let selectedRight = null;\n    let matchedCount = 0;\n\n    pairs.forEach((p, i) => {\n      const pill = document.createElement('button');\n      pill.className = 'match-pill';\n      pill.textContent = p.left;\n      pill.dataset.pairIndex = i;\n      pill.addEventListener('click', () => {\n        if (pill.classList.contains('matched')) return;\n        leftCol.querySelectorAll('.match-pill').forEach(el => el.classList.remove('selected'));\n        pill.classList.add('selected');\n        selectedLeft = pill;\n        tryMatch();\n      });\n      leftCol.appendChild(pill);\n    });\n\n    rightShuffled.forEach(r => {\n      const pill = document.createElement('button');\n      pill.className = 'match-pill';\n      pill.textContent = r.text;\n      pill.dataset.pairIndex = r.pairIndex;\n      pill.addEventListener('click', () => {\n        if (pill.classList.contains('matched')) return;\n        rightCol.querySelectorAll('.match-pill').forEach(el => el.classList.remove('selected'));\n        pill.classList.add('selected');\n        selectedRight = pill;\n        tryMatch();\n      });\n      rightCol.appendChild(pill);\n    });\n\n    function tryMatch(){\n      if (!selectedLeft || !selectedRight) return;\n      if (selectedLeft.dataset.pairIndex === selectedRight.dataset.pairIndex){\n        selectedLeft.classList.add('matched');\n        selectedRight.classList.add('matched');\n        selectedLeft.classList.remove('selected');\n        selectedRight.classList.remove('selected');\n        matchedCount++;\n        selectedLeft = null; selectedRight = null;\n        if (matchedCount === pairs.length) completeTask();\n      } else {\n        selectedLeft.classList.add('wrong-flash');\n        selectedRight.classList.add('wrong-flash');\n        playWrongSound();\n        setTimeout(() => {\n          selectedLeft.classList.remove('selected', 'wrong-flash');\n          selectedRight.classList.remove('selected', 'wrong-flash');\n          selectedLeft = null; selectedRight = null;\n        }, 500);\n      }\n    }\n\n    wrap.appendChild(leftCol);\n    wrap.appendChild(rightCol);\n    taskBody.appendChild(wrap);\n  }\n\n  // ---- Тип: расставить по порядку ----\n  function renderOrderTask(task){\n    let current = (task.items || []).slice();\n    for (let i = current.length - 1; i > 0; i--){\n      const j = Math.floor(Math.random() * (i + 1));\n      [current[i], current[j]] = [current[j], current[i]];\n    }\n\n    const wrap = document.createElement('div');\n    const list = document.createElement('div');\n    list.className = 'order-list';\n    const feedback = document.createElement('div');\n    feedback.className = 'order-feedback';\n\n    function render(){\n      list.innerHTML = '';\n      current.forEach((text, i) => {\n        const row = document.createElement('div');\n        row.className = 'order-item';\n        row.innerHTML = `\n          <button class=\"order-move-btn\" data-dir=\"up\" ${i === 0 ? 'disabled' : ''}>↑</button>\n          <button class=\"order-move-btn\" data-dir=\"down\" ${i === current.length - 1 ? 'disabled' : ''}>↓</button>\n          <div class=\"order-text\">${text}</div>\n        `;\n        row.querySelector('[data-dir=\"up\"]').addEventListener('click', () => {\n          [current[i-1], current[i]] = [current[i], current[i-1]];\n          render();\n        });\n        row.querySelector('[data-dir=\"down\"]').addEventListener('click', () => {\n          [current[i], current[i+1]] = [current[i+1], current[i]];\n          render();\n        });\n        list.appendChild(row);\n      });\n    }\n    render();\n\n    const checkBtn = document.createElement('button');\n    checkBtn.className = 'order-check-btn';\n    checkBtn.textContent = 'Проверить порядок';\n    checkBtn.addEventListener('click', () => {\n      const correct = (task.items || []).every((t, i) => t === current[i]);\n      if (correct){\n        feedback.textContent = 'Верно!';\n        feedback.className = 'order-feedback correct';\n        completeTask();\n      } else {\n        feedback.textContent = 'Пока не так, попробуй ещё раз';\n        feedback.className = 'order-feedback wrong';\n        playWrongSound();\n      }\n    });\n\n    wrap.appendChild(list);\n    wrap.appendChild(checkBtn);\n    wrap.appendChild(feedback);\n    taskBody.appendChild(wrap);\n  }\n\n  // ---- Тип: собери предложение ----\n  function renderSentenceTask(task){\n    const words = task.words || [];\n    const shuffled = words.map((w, i) => ({text: w, idx: i}));\n    for (let i = shuffled.length - 1; i > 0; i--){\n      const j = Math.floor(Math.random() * (i + 1));\n      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];\n    }\n\n    const wrap = document.createElement('div');\n    const assembledRow = document.createElement('div');\n    assembledRow.className = 'sentence-assembled';\n    const chipsRow = document.createElement('div');\n    chipsRow.className = 'sentence-chips';\n\n    let nextIndex = 0;\n\n    function renderAssembled(){\n      if (nextIndex === 0){\n        assembledRow.innerHTML = '<span class=\"sentence-placeholder\">…</span>';\n      } else {\n        assembledRow.innerHTML = words.slice(0, nextIndex)\n          .map(w => `<span class=\"sentence-word\">${w}</span>`).join(' ');\n      }\n      renderMathIn(document.getElementById('task-card'));\n    }\n    renderAssembled();\n\n    shuffled.forEach(item => {\n      const chip = document.createElement('button');\n      chip.className = 'sentence-chip';\n      chip.textContent = item.text;\n      chip.addEventListener('click', () => {\n        if (chip.disabled) return;\n        if (item.idx === nextIndex){\n          chip.disabled = true;\n          chip.classList.add('used');\n          nextIndex++;\n          renderAssembled();\n          if (nextIndex === words.length) completeTask();\n        } else {\n          playWrongSound();\n          chip.classList.add('shake');\n          setTimeout(() => chip.classList.remove('shake'), 400);\n        }\n      });\n      chipsRow.appendChild(chip);\n    });\n\n    wrap.appendChild(assembledRow);\n    wrap.appendChild(chipsRow);\n    taskBody.appendChild(wrap);\n  }\n\n  taskClose.addEventListener('click', () => overlay.classList.remove('visible'));\n\n  // ---------- Черновик (рисование в задании) ----------\n  const draftToggle = document.getElementById('draft-toggle');\n  const draftPanel = document.getElementById('draft-panel');\n  const draftCanvas = document.getElementById('draft-canvas');\n  const draftClear = document.getElementById('draft-clear');\n  const draftCtx = draftCanvas.getContext('2d');\n  let draftDrawing = false;\n  let draftSized = false;\n\n  function sizeDraftCanvas(){\n    const rect = draftCanvas.getBoundingClientRect();\n    draftCanvas.width = rect.width;\n    draftCanvas.height = rect.height;\n    draftCtx.lineWidth = 2.5;\n    draftCtx.lineCap = 'round';\n    draftCtx.strokeStyle = '#2c2116';\n  }\n\n  function clearDraft(){\n    draftCtx.clearRect(0, 0, draftCanvas.width, draftCanvas.height);\n  }\n\n  function resetDraft(){\n    draftPanel.classList.remove('visible');\n    draftToggle.classList.remove('active');\n    if (draftSized) clearDraft();\n  }\n\n  draftToggle.addEventListener('click', () => {\n    const willShow = !draftPanel.classList.contains('visible');\n    draftPanel.classList.toggle('visible', willShow);\n    draftToggle.classList.toggle('active', willShow);\n    if (willShow && !draftSized){\n      sizeDraftCanvas();\n      draftSized = true;\n    }\n  });\n\n  draftClear.addEventListener('click', clearDraft);\n\n  function draftPos(e){\n    const rect = draftCanvas.getBoundingClientRect();\n    return { x: e.clientX - rect.left, y: e.clientY - rect.top };\n  }\n  draftCanvas.addEventListener('pointerdown', (e) => {\n    draftDrawing = true;\n    const p = draftPos(e);\n    draftCtx.beginPath();\n    draftCtx.moveTo(p.x, p.y);\n    draftCanvas.setPointerCapture(e.pointerId);\n  });\n  draftCanvas.addEventListener('pointermove', (e) => {\n    if (!draftDrawing) return;\n    const p = draftPos(e);\n    draftCtx.lineTo(p.x, p.y);\n    draftCtx.stroke();\n  });\n  draftCanvas.addEventListener('pointerup', () => { draftDrawing = false; });\n  draftCanvas.addEventListener('pointercancel', () => { draftDrawing = false; });\n\n  function solveCategory(cat){\n    unlocked.add(cat);\n    retryBlocked.clear();\n    refreshLocks();\n\n    showCategoryTray(cat);\n    updateProgress();\n  }\n\n  function showCategoryTray(cat){\n    // Подсветка выбранной категории в списке\n    document.querySelectorAll('.lock-slot').forEach(s => s.classList.remove('viewing'));\n    lockSlots.get(cat)?.classList.add('viewing');\n\n    // Лоток показывает предметы только одной категории за раз\n    tray.innerHTML = '';\n\n    const items = cat.items.map(item => ({item, src:objectImage(item)})).filter(entry => entry.src);\n    if (!items.length) return;\n\n    const group = document.createElement('div');\n    group.className = 'tray-group';\n    group.dataset.catId = cat.id;\n    group.innerHTML = `\n      <div class=\"tray-group-label\"></div>\n      <div class=\"tray-group-items\"></div>\n    `;\n    tray.appendChild(group);\n    group.querySelector('.tray-group-label').textContent = cat.label;\n    const groupItems = group.querySelector('.tray-group-items');\n    group.style.display = 'none';\n    let pendingImages = items.length;\n\n    items.forEach(({item, src}) => {\n      const el = document.createElement('div');\n      el.className = 'tray-item';\n      el.hidden = true;\n      const image = document.createElement('img');\n      image.alt = '';\n      let settled = false;\n      function settleImage(){\n        if (settled) return;\n        settled = true;\n        pendingImages--;\n        if (image.naturalWidth){\n          el.hidden = false;\n          group.style.display = '';\n          if (unavailableItems.delete(item)) updateProgress();\n        } else {\n          unavailableItems.add(item);\n          el.remove();\n          if (!pendingImages && !groupItems.childElementCount) group.remove();\n          updateProgress();\n        }\n      }\n      image.addEventListener('load', settleImage, {once:true});\n      image.addEventListener('error', settleImage, {once:true});\n      el.appendChild(image);\n      el.draggable = true;\n      el.addEventListener('dragstart', (e) => {\n        e.dataTransfer.setData('text/plain', JSON.stringify({\n          img: src,\n          baseSize: item.baseSize || null,\n          catId: cat.id\n        }));\n        el.classList.add('dragging');\n      });\n      el.addEventListener('dragend', () => el.classList.remove('dragging'));\n      groupItems.appendChild(el);\n      image.src = src;\n      if (image.complete) settleImage();\n    });\n\n    updateProgress();\n  }\n\n  // ---------- Drag & drop предметов в комнату ----------\n  room.addEventListener('dragover', (e) => e.preventDefault());\n  room.addEventListener('drop', (e) => {\n    e.preventDefault();\n    const raw = e.dataTransfer.getData('text/plain');\n    if (!raw) return;\n    let data;\n    try { data = JSON.parse(raw); } catch (err) { data = { glyph: raw }; }\n    const rect = room.getBoundingClientRect();\n    const x = e.clientX - rect.left;\n    const y = e.clientY - rect.top;\n    placeItem(data, x, y);\n  });\n\n  function placeItem(data, x, y){\n    const baseSize = data.baseSize || 64;\n    const el = document.createElement('div');\n    el.className = 'placed-item';\n    el.style.width = baseSize + 'px';\n    el.style.height = baseSize + 'px';\n    el.style.left = (x - baseSize / 2) + 'px';\n    el.style.top = (y - baseSize / 2) + 'px';\n    el.dataset.cx = x;\n    el.dataset.cy = y;\n    el.dataset.scale = 1;\n    el.dataset.rot = 0;\n    el.dataset.flipx = 1;\n    el.dataset.flipy = 1;\n    el.dataset.base = baseSize;\n\n    const visualInner = data.img\n      ? `<img src=\"${data.img}\" alt=\"\">`\n      : `<div class=\"glyph\">${data.glyph}</div>`;\n\n    el.innerHTML = `\n      <button class=\"item-delete\" title=\"Убрать\">×</button>\n      <button class=\"item-flip item-flip-h\" title=\"Отразить по горизонтали\">⇋</button>\n      <button class=\"item-flip item-flip-v\" title=\"Отразить по вертикали\">⇵</button>\n      <div class=\"item-visual\">\n        ${visualInner}\n        <div class=\"item-handle\" title=\"Тяни: увеличить и повернуть\"></div>\n      </div>\n    `;\n    room.appendChild(el);\n    setupItemInteractions(el);\n    selectItem(el);\n\n    // Категория даёт балл за размещение только один раз —\n    // повторные предметы из той же категории уже ничего не добавляют\n    if (data.catId){\n      const cat = categories.find(c => c.id === data.catId);\n      if (unlocked.has(cat)) placedCategories.add(cat);\n    }\n    updateProgress();\n  }\n\n  function applyTransform(el){\n    const visual = el.querySelector('.item-visual');\n    const scale = el.dataset.scale;\n    const flipX = el.dataset.flipx;\n    const flipY = el.dataset.flipy;\n    visual.style.transform = `rotate(${el.dataset.rot}deg) scale(${scale * flipX}, ${scale * flipY})`;\n  }\n\n  function setupItemInteractions(el){\n    const visual = el.querySelector('.item-visual');\n    const handle = el.querySelector('.item-handle');\n    const delBtn = el.querySelector('.item-delete');\n    const flipHBtn = el.querySelector('.item-flip-h');\n    const flipVBtn = el.querySelector('.item-flip-v');\n\n    flipHBtn.addEventListener('click', (e) => {\n      e.stopPropagation();\n      el.dataset.flipx = parseFloat(el.dataset.flipx) * -1;\n      applyTransform(el);\n    });\n    flipVBtn.addEventListener('click', (e) => {\n      e.stopPropagation();\n      el.dataset.flipy = parseFloat(el.dataset.flipy) * -1;\n      applyTransform(el);\n    });\n\n    // ---- Перемещение (тянем тело предмета) ----\n    let moving = false, startPX = 0, startPY = 0, startCX = 0, startCY = 0;\n\n    visual.addEventListener('pointerdown', (e) => {\n      e.stopPropagation();\n      selectItem(el);\n      moving = true;\n      visual.setPointerCapture(e.pointerId);\n      startPX = e.clientX; startPY = e.clientY;\n      startCX = parseFloat(el.dataset.cx);\n      startCY = parseFloat(el.dataset.cy);\n    });\n    visual.addEventListener('pointermove', (e) => {\n      if (!moving) return;\n      const dx = e.clientX - startPX;\n      const dy = e.clientY - startPY;\n      const nx = startCX + dx, ny = startCY + dy;\n      el.dataset.cx = nx; el.dataset.cy = ny;\n      const base = parseFloat(el.dataset.base);\n      el.style.left = (nx - base / 2) + 'px';\n      el.style.top = (ny - base / 2) + 'px';\n    });\n    visual.addEventListener('pointerup', () => moving = false);\n    visual.addEventListener('pointercancel', () => moving = false);\n\n    // ---- Якорь: тянем — растёт и вращается вокруг центра предмета ----\n    let handling = false;\n    handle.addEventListener('pointerdown', (e) => {\n      e.stopPropagation();\n      selectItem(el);\n      handling = true;\n      handle.setPointerCapture(e.pointerId);\n    });\n    handle.addEventListener('pointermove', (e) => {\n      if (!handling) return;\n      const roomRect = room.getBoundingClientRect();\n      const cx = parseFloat(el.dataset.cx);\n      const cy = parseFloat(el.dataset.cy);\n      const px = e.clientX - roomRect.left;\n      const py = e.clientY - roomRect.top;\n      const dx = px - cx, dy = py - cy;\n\n      const angle = Math.atan2(dy, dx) * 180 / Math.PI;\n      const rot = angle - 45; // якорь стоит в углу под 45°, это нулевая точка поворота\n\n      const dist = Math.sqrt(dx * dx + dy * dy);\n      const base = parseFloat(el.dataset.base);\n      const baseDist = (base / 2) * Math.SQRT2;\n      let scale = dist / baseDist;\n      scale = Math.max(0.35, Math.min(4, scale));\n\n      el.dataset.rot = rot;\n      el.dataset.scale = scale;\n      applyTransform(el);\n    });\n    handle.addEventListener('pointerup', () => handling = false);\n    handle.addEventListener('pointercancel', () => handling = false);\n\n    // ---- Удаление ----\n    delBtn.addEventListener('click', (e) => {\n      e.stopPropagation();\n      el.remove();\n      if (selectedItem === el) selectedItem = null;\n      updateProgress();\n    });\n  }\n\n  function selectItem(el){\n    if (selectedItem) selectedItem.classList.remove('selected');\n    selectedItem = el;\n    el.classList.add('selected');\n    zCounter++;\n    el.style.zIndex = zCounter;\n  }\n\n  room.addEventListener('pointerdown', (e) => {\n    if (e.target === room || e.target.classList.contains('wall-seg')){\n      if (selectedItem){\n        selectedItem.classList.remove('selected');\n        selectedItem = null;\n      }\n    }\n  });\n\n  // ---------- Прогресс ----------\n  // ---------- Экран поздравления при 100% ----------\n  const TRUE_LABEL = '__TEXT_TRUE_LABEL__';\n  const FALSE_LABEL = '__TEXT_FALSE_LABEL__';\n  const CHECK_BUTTON_TEXT = '__TEXT_CHECK_BUTTON__';\n  const INPUT_PLACEHOLDER_TEXT = '__TEXT_INPUT_PLACEHOLDER__';\n  const COMPLETION_ENABLED = __COMPLETION_ENABLED__;\n  const completionScreen = document.getElementById('completion-screen');\n  const completionImage = document.getElementById('completion-image');\n  const completionClose = document.getElementById('completion-close');\n  let completionShown = false;\n\n  if (!completionImage.getAttribute('src')){\n    completionImage.style.display = 'none';\n  }\n\n  completionClose.addEventListener('click', () => {\n    completionScreen.classList.remove('visible');\n  });\n\n  function updateProgress(){\n    let done = 0, totalSteps = 0;\n    for (const cat of categories){\n      if (!cat.active) continue;\n      const hasPlacement = cat.items.some(item => !unavailableItems.has(item) && objectImage(item));\n      totalSteps += 1 + Number(hasPlacement);\n      if (unlocked.has(cat)) done++;\n      if (hasPlacement && placedCategories.has(cat)) done++;\n    }\n    const pct = totalSteps ? (done === totalSteps ? 100 : Math.min(99, Math.round(100 * done / totalSteps))) : 0;\n    progressFill.style.width = pct + '%';\n    progressPct.textContent = pct + '%';\n\n    if (pct === 100 && !completionShown && COMPLETION_ENABLED){\n      completionShown = true;\n      setTimeout(() => {\n        completionScreen.classList.add('visible');\n        launchConfetti();\n        playCompletionSound();\n      }, 400);\n    }\n  }\n\n})();\n<\/script>\n\x3c/body>\n</html>\n";
+  const FONT_PRESETS = [
+    {
+      id:'cormorant',
+      label:'Cormorant Garamond + Nunito Sans (текущий, элегантный)',
+      link:'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap',
+      display:"'Cormorant Garamond', serif",
+      body:"'Nunito Sans', sans-serif"
+    },
+    {
+      id:'playfair',
+      label:'Playfair Display + Inter (строгий, современный)',
+      link:'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;600;700&display=swap',
+      display:"'Playfair Display', serif",
+      body:"'Inter', sans-serif"
+    },
+    {
+      id:'fredoka',
+      label:'Fredoka + Nunito Sans (игривый, для младших классов)',
+      link:'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap',
+      display:"'Fredoka', sans-serif",
+      body:"'Nunito Sans', sans-serif"
+    },
+    {
+      id:'merriweather',
+      label:'Merriweather + Source Sans 3 (классический)',
+      link:'https://fonts.googleapis.com/css2?family=Merriweather:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap',
+      display:"'Merriweather', serif",
+      body:"'Source Sans 3', sans-serif"
+    },
+    {
+      id:'montserrat',
+      label:'Montserrat + Open Sans (чистый, современный)',
+      link:'https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600;700&display=swap',
+      display:"'Montserrat', sans-serif",
+      body:"'Open Sans', sans-serif"
+    },
+    {
+      id:'greatvibes',
+      label:'Great Vibes + Quicksand (рукописный, романтичный)',
+      link:'https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;600;700&display=swap',
+      display:"'Great Vibes', cursive",
+      body:"'Quicksand', sans-serif"
+    },
+    {
+      id:'bebas',
+      label:'Bebas Neue + Roboto (плакатный, жирный)',
+      link:'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Roboto:wght@400;500;700&display=swap',
+      display:"'Bebas Neue', sans-serif",
+      body:"'Roboto', sans-serif"
+    },
+    {
+      id:'comfortaa',
+      label:'Comfortaa + Nunito (мягкий, дружелюбный)',
+      link:'https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Nunito:wght@400;600;700&display=swap',
+      display:"'Comfortaa', sans-serif",
+      body:"'Nunito', sans-serif"
+    },
+    {
+      id:'caveat',
+      label:'Caveat + Karla (от руки, неформальный)',
+      link:'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Karla:wght@400;600;700&display=swap',
+      display:"'Caveat', cursive",
+      body:"'Karla', sans-serif"
+    },
+    {
+      id:'oswald',
+      label:'Oswald + Lato (узкий, строгий)',
+      link:'https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Lato:wght@400;600;700&display=swap',
+      display:"'Oswald', sans-serif",
+      body:"'Lato', sans-serif"
+    },
+    {
+      id:'special-elite',
+      label:'Special Elite (печатная машинка)',
+      link:'https://fonts.googleapis.com/css2?family=Special+Elite&display=swap',
+      display:"'Special Elite', monospace",
+      body:"'Special Elite', monospace"
+    },
+    {
+      id:'press-start-2p',
+      label:'Press Start 2P (пиксельная классика)',
+      link:'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap',
+      display:"'Press Start 2P', monospace",
+      body:"'Press Start 2P', monospace"
+    },
+    {
+      id:'vt323',
+      label:'VT323 (ретро-терминал)',
+      link:'https://fonts.googleapis.com/css2?family=VT323&display=swap',
+      display:"'VT323', monospace",
+      body:"'VT323', monospace"
+    }
+  ];
+
+  const LANG_OPTIONS = [
+    {id:'ru', label:'Русский'},
+    {id:'en', label:'English'},
+    {id:'uk', label:'Українська'},
+    {id:'es', label:'Español'},
+    {id:'fr', label:'Français'},
+    {id:'de', label:'Deutsch'},
+    {id:'ko', label:'한국어'},
+    {id:'zh', label:'中文'}
+  ];
+
+  const UI_TRANSLATIONS = {
+    ru: {
+      progressLabel:'Готовность комнаты', categoryTitle:'Категории',
+      locationTitle:'Выбери комнату', locationSub:'Потом сможешь расставить в ней предметы',
+      trayEmpty:'Реши задания, чтобы получить предметы', taskClose:'Закрыть',
+      completionTitle:'Отличная работа!', completionSub:'Комната полностью готова', completionButton:'Продолжить',
+      trueLabel:'Верно', falseLabel:'Неверно',
+      draftButton:'Черновик', checkButton:'Проверить', clearButton:'Очистить', inputPlaceholder:'Введи ответ'
+    },
+    en: {
+      progressLabel:'Room progress', categoryTitle:'Categories',
+      locationTitle:'Choose a room', locationSub:'You can decorate it afterwards',
+      trayEmpty:'Solve tasks to get items', taskClose:'Close',
+      completionTitle:'Great job!', completionSub:'The room is fully ready', completionButton:'Continue',
+      trueLabel:'True', falseLabel:'False',
+      draftButton:'Draft', checkButton:'Check', clearButton:'Clear', inputPlaceholder:'Type your answer'
+    },
+    uk: {
+      progressLabel:'Готовність кімнати', categoryTitle:'Категорії',
+      locationTitle:'Обери кімнату', locationSub:'Потім зможеш розставити в ній предмети',
+      trayEmpty:'Виконай завдання, щоб отримати предмети', taskClose:'Закрити',
+      completionTitle:'Чудова робота!', completionSub:'Кімната повністю готова', completionButton:'Продовжити',
+      trueLabel:'Правильно', falseLabel:'Неправильно',
+      draftButton:'Чернетка', checkButton:'Перевірити', clearButton:'Очистити', inputPlaceholder:'Введи відповідь'
+    },
+    es: {
+      progressLabel:'Progreso de la habitación', categoryTitle:'Categorías',
+      locationTitle:'Elige una habitación', locationSub:'Luego podrás decorarla',
+      trayEmpty:'Resuelve las tareas para obtener objetos', taskClose:'Cerrar',
+      completionTitle:'¡Buen trabajo!', completionSub:'La habitación está completamente lista', completionButton:'Continuar',
+      trueLabel:'Verdadero', falseLabel:'Falso',
+      draftButton:'Borrador', checkButton:'Comprobar', clearButton:'Borrar', inputPlaceholder:'Escribe tu respuesta'
+    },
+    fr: {
+      progressLabel:'Progression de la pièce', categoryTitle:'Catégories',
+      locationTitle:'Choisis une pièce', locationSub:'Tu pourras la décorer ensuite',
+      trayEmpty:'Résous les exercices pour obtenir des objets', taskClose:'Fermer',
+      completionTitle:'Excellent travail !', completionSub:'La pièce est entièrement prête', completionButton:'Continuer',
+      trueLabel:'Vrai', falseLabel:'Faux',
+      draftButton:'Brouillon', checkButton:'Vérifier', clearButton:'Effacer', inputPlaceholder:'Écris ta réponse'
+    },
+    de: {
+      progressLabel:'Fortschritt des Zimmers', categoryTitle:'Kategorien',
+      locationTitle:'Wähle ein Zimmer', locationSub:'Danach kannst du es einrichten',
+      trayEmpty:'Löse Aufgaben, um Gegenstände zu erhalten', taskClose:'Schließen',
+      completionTitle:'Großartige Arbeit!', completionSub:'Das Zimmer ist komplett fertig', completionButton:'Weiter',
+      trueLabel:'Wahr', falseLabel:'Falsch',
+      draftButton:'Entwurf', checkButton:'Prüfen', clearButton:'Löschen', inputPlaceholder:'Antwort eingeben'
+    },
+    ko: {
+      progressLabel:'방 완성도', categoryTitle:'카테고리',
+      locationTitle:'방을 선택하세요', locationSub:'나중에 방을 꾸밀 수 있어요',
+      trayEmpty:'문제를 풀어 아이템을 받으세요', taskClose:'닫기',
+      completionTitle:'훌륭해요!', completionSub:'방이 완전히 준비되었어요', completionButton:'계속하기',
+      trueLabel:'맞음', falseLabel:'틀림',
+      draftButton:'초안', checkButton:'확인', clearButton:'지우기', inputPlaceholder:'답을 입력하세요'
+    },
+    zh: {
+      progressLabel:'房间完成度', categoryTitle:'分类',
+      locationTitle:'选择房间', locationSub:'之后可以布置房间',
+      trayEmpty:'完成任务以获得物品', taskClose:'关闭',
+      completionTitle:'太棒了！', completionSub:'房间已完全准备好', completionButton:'继续',
+      trueLabel:'正确', falseLabel:'错误',
+      draftButton:'草稿', checkButton:'检查', clearButton:'清除', inputPlaceholder:'输入答案'
+    }
+  };
+
+  const state = {
+    locations: /*__INITIAL_LOCATIONS__*/[{"id": "room1", "url": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/f2.png?raw=true"}, {"id": "room2", "url": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/f4.png?raw=true"}, {"id": "room3", "url": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/f5.png?raw=true"}, {"id": "room4", "url": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/%D0%BC%20(93).png?raw=true"}, {"id": "room5", "url": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/%D0%BC%20(95).png?raw=true"}],
+    categories: /*__INITIAL_CATEGORIES__*/[{"id": "table", "label": "Столик", "solved": false, "active": true, "task": {"title": "Столик", "question": "Сколько будет 6 × 4?", "options": [{"text": "20", "correct": false}, {"text": "24", "correct": true}, {"text": "18", "correct": false}]}, "items": [{"id": "table1", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/s1.png?raw=true", "baseSize": 130}, {"id": "table2", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/s2.png?raw=true", "baseSize": 130}, {"id": "table3", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/s3.png?raw=true", "baseSize": 130}, {"id": "table4", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/s4.png?raw=true", "baseSize": 130}, {"id": "table5", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/s5.png?raw=true", "baseSize": 130}]}, {"id": "armchair", "label": "Кресло", "solved": false, "active": true, "task": {"title": "Кресло", "question": "Сколько будет 7 × 3?", "options": [{"text": "21", "correct": true}, {"text": "18", "correct": false}, {"text": "24", "correct": false}]}, "items": [{"id": "armchair1", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/d1.png?raw=true", "baseSize": 140}, {"id": "armchair2", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/d2.png?raw=true", "baseSize": 140}, {"id": "armchair3", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/d3.png?raw=true", "baseSize": 140}, {"id": "armchair4", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/d4.png?raw=true", "baseSize": 140}, {"id": "armchair5", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/d5.png?raw=true", "baseSize": 140}]}, {"id": "decor", "label": "Декорации", "solved": false, "active": true, "task": {"title": "Декорации", "question": "Сколько будет 40 − 16?", "options": [{"text": "24", "correct": true}, {"text": "26", "correct": false}, {"text": "22", "correct": false}]}, "items": [{"id": "decor1", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/dic1.png?raw=true", "baseSize": 90}, {"id": "decor2", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/dic2.png?raw=true", "baseSize": 90}, {"id": "decor3", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/dic3.png?raw=true", "baseSize": 90}, {"id": "decor4", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/dic4.png?raw=true", "baseSize": 90}, {"id": "decor5", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/dic5.png?raw=true", "baseSize": 90}]}, {"id": "items", "label": "Предметы", "solved": false, "active": true, "task": {"title": "Предметы", "question": "Сколько будет 9 × 5?", "options": [{"text": "45", "correct": true}, {"text": "40", "correct": false}, {"text": "54", "correct": false}]}, "items": [{"id": "items1", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/pr1.png?raw=true", "baseSize": 90}, {"id": "items2", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/pr2.png?raw=true", "baseSize": 90}, {"id": "items3", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/pr3.png?raw=true", "baseSize": 90}, {"id": "items4", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/pr7.png?raw=true", "baseSize": 90}, {"id": "items5", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/pr5.png?raw=true", "baseSize": 90}, {"id": "items6", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/pr6.png?raw=true", "baseSize": 90}]}, {"id": "paintings", "label": "Картины", "solved": false, "active": true, "task": {"title": "Картины", "question": "Какое число идёт следующим: 2, 4, 6, 8, ...?", "options": [{"text": "9", "correct": false}, {"text": "10", "correct": true}, {"text": "12", "correct": false}]}, "items": [{"id": "painting1", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/k1.png?raw=true", "baseSize": 110}, {"id": "painting2", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/k2.png?raw=true", "baseSize": 110}, {"id": "painting3", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/k3.png?raw=true", "baseSize": 110}, {"id": "painting5", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/k5.png?raw=true", "baseSize": 110}, {"id": "painting6", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/k6.png?raw=true", "baseSize": 110}]}, {"id": "sofa", "label": "Диван", "solved": false, "active": true, "task": {"title": "Диван", "question": "Сколько будет 15 + 9?", "options": [{"text": "23", "correct": false}, {"text": "24", "correct": true}, {"text": "25", "correct": false}]}, "items": [{"id": "sofa1", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/kr1.png?raw=true", "baseSize": 140}, {"id": "sofa2", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/kr2.png?raw=true", "baseSize": 140}, {"id": "sofa3", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/kr3.png?raw=true", "baseSize": 140}, {"id": "sofa4", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/kr4.png?raw=true", "baseSize": 140}, {"id": "sofa5", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/kr5.png?raw=true", "baseSize": 140}]}, {"id": "cabinet", "label": "Шкаф", "solved": false, "active": true, "task": {"title": "Шкаф", "question": "Раздели 36 на 4.", "options": [{"text": "8", "correct": false}, {"text": "9", "correct": true}, {"text": "6", "correct": false}]}, "items": [{"id": "cabinet2", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/cab1.png?raw=true", "baseSize": 130}, {"id": "cabinet3", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/%D1%81ab2.png?raw=true", "baseSize": 130}, {"id": "cabinet4", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/cub3.png?raw=true", "baseSize": 130}, {"id": "cabinet5", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/cub4.png?raw=true", "baseSize": 130}, {"id": "cabinet6", "img": "https://github.com/nastyaiv3100-cyber/Pic/blob/main/cub5.png?raw=true", "baseSize": 130}]}],
+    design: {
+      gold: '#ff8234',
+      goldSoft: '#ffcf9e',
+      glow: '#a3bf6f',
+      danger: '#e2574c',
+      panelA: '#3d2f1e',
+      panelB: '#271f15',
+      panelC: '#1c160f',
+      categoryBgColor: '#ffffff',
+      categoryBgOpacity: 20,
+      trayBgColor: '#ffffff',
+      trayBgOpacity: 20
+    },
+    taskStyle: {
+      questionSize: 15,
+      answerSize: 15,
+      questionColor: '#f3ead9',
+      answerColor: '#f3ead9',
+      cardBg: '#2f2417',
+      cardGlow: '#ff8234',
+      answerBg: '#3a2c1c',
+      answerBorder: '#ff8234',
+      inputBg: '#1a130c',
+      cardWidth: 420,
+      questionImageHeight: 180
+    },
+    sound: {
+      enabledDefault: true,
+      style: 'soft',
+      volume: 0.15
+    },
+    text: {
+      progressLabel: 'Готовность комнаты',
+      categoryTitle: 'Категории',
+      locationTitle: 'Выбери комнату',
+      locationSub: 'Потом сможешь расставить в ней предметы',
+      trayEmpty: 'Реши задания, чтобы получить предметы',
+      taskClose: 'Закрыть',
+      completionTitle: 'Отличная работа!',
+      completionSub: 'Комната полностью готова',
+      completionButton: 'Продолжить',
+      trueLabel: 'Верно',
+      falseLabel: 'Неверно',
+      draftButton: 'Черновик',
+      checkButton: 'Проверить',
+      clearButton: 'Очистить',
+      inputPlaceholder: 'Введи ответ',
+      roomWord: 'Комната'
+    },
+    completion: {
+      enabled: true,
+      image: ''
+    },
+    locationSelectEnabled: true,
+    locationScreen: {
+      titleSize: 48,
+      textColor: '#ffcf9e',
+      neonEnabled: false,
+      subSize: 16,
+      subColor: '#c6b8a6',
+      bgInner: '#3d2f1e',
+      bgOuter: '#1c160f'
+    },
+    fontPreset: 'cormorant',
+    lang: 'ru',
+    activeTab: 'locations'
+  };
+
+  function uid(prefix){
+    return prefix + '-' + Math.random().toString(36).slice(2, 9);
+  }
+  function escapeHtml(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function escapeAttr(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+  }
+
+  // ---------- Загрузка картинки с компьютера ----------
+  function hexToRgba(hex, alpha){
+    hex = String(hex || '#000000').replace('#', '');
+    if (hex.length === 3){
+      hex = hex.split('').map(c => c + c).join('');
+    }
+    const r = parseInt(hex.substring(0, 2), 16) || 0;
+    const g = parseInt(hex.substring(2, 4), 16) || 0;
+    const b = parseInt(hex.substring(4, 6), 16) || 0;
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  // ---------- Минификация игрового скрипта перед экспортом (Terser) ----------
+  async function minifyEngineScript(html){
+    if (!window.Terser || !window.Terser.minify){
+      return html; // библиотека не загрузилась — отдаём код как есть, без обфускации
+    }
+    const scriptOpenTag = '<script>';
+    const scriptCloseTag = '<\/script>';
+    const startIdx = html.lastIndexOf(scriptOpenTag);
+    const endIdx = html.lastIndexOf(scriptCloseTag);
+    if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return html;
+
+    const before = html.slice(0, startIdx + scriptOpenTag.length);
+    const code = html.slice(startIdx + scriptOpenTag.length, endIdx);
+    const after = html.slice(endIdx);
+
+    try {
+      const result = await window.Terser.minify(code, {
+        mangle: true,
+        compress: { drop_console: false },
+        format: { comments: false }
+      });
+      if (result.error || !result.code) return html;
+      return before + result.code + after;
+    } catch (e) {
+      return html; // если минификация не удалась — отдаём обычный (рабочий) вариант
+    }
+  }
+
+  const MAX_UPLOAD_SIZE = 5 * 1024 * 1024; // 5 МБ
+
+  function pickImageFile(callback){
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > MAX_UPLOAD_SIZE){
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        alert(`Файл слишком тяжёлый (${mb} МБ). Максимум — 5 МБ, иначе итоговая игра станет слишком большой.\n\nСожми картинку или залей её на GitHub и вставь ссылкой вместо загрузки с компьютера.`);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => callback(reader.result);
+      reader.readAsDataURL(file);
+    });
+    input.click();
+  }
+
+  // ---------- Тестовое прослушивание звука в редакторе ----------
+  const EDITOR_SOUND_STYLES = {
+    soft: { correctType:'sine', correct:[523.25,659.25,783.99], wrongType:'sawtooth', wrong:196, completionType:'triangle', completion:[523.25,659.25,783.99,1046.5] },
+    bright: { correctType:'triangle', correct:[659.25,880,1046.5], wrongType:'square', wrong:220, completionType:'square', completion:[659.25,880,1046.5,1318.5] },
+    retro: { correctType:'square', correct:[440,554.37,659.25], wrongType:'square', wrong:150, completionType:'square', completion:[440,554.37,659.25,880] }
+  };
+  let editorAudioCtx = null;
+
+  function editorPlayTone(freq, duration, type, delay, volume){
+    if (!editorAudioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      editorAudioCtx = new AC();
+    }
+    if (editorAudioCtx.state === 'suspended') editorAudioCtx.resume();
+    try {
+      const osc = editorAudioCtx.createOscillator();
+      const gain = editorAudioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      osc.connect(gain); gain.connect(editorAudioCtx.destination);
+      const startTime = editorAudioCtx.currentTime + delay;
+      gain.gain.setValueAtTime(volume, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.03);
+    } catch (e) {}
+  }
+
+  function testPlaySound(kind){
+    const s = EDITOR_SOUND_STYLES[state.sound.style] || EDITOR_SOUND_STYLES.soft;
+    const vol = state.sound.volume;
+    if (kind === 'correct'){
+      s.correct.forEach((f, i) => editorPlayTone(f, 0.12 + i*0.05, s.correctType, i*0.1, vol));
+    } else if (kind === 'wrong'){
+      editorPlayTone(s.wrong, 0.28, s.wrongType, 0, vol*0.7);
+    } else if (kind === 'completion'){
+      s.completion.forEach((f, i) => editorPlayTone(f, 0.28, s.completionType, i*0.13, vol));
+    }
+  }
+
+  // ---------- Живое превью ----------
+  const previewFrame = document.getElementById('preview-frame');
+  const previewFrameWrap = document.getElementById('preview-frame-wrap');
+
+  function sizePreviewFrame(){
+    const rect = previewFrameWrap.getBoundingClientRect();
+    const available = window.innerHeight - rect.top - 24;
+    previewFrame.style.height = Math.max(480, Math.round(available)) + 'px';
+  }
+  window.addEventListener('resize', sizePreviewFrame);
+  const previewStatus = document.getElementById('preview-status');
+  let previewTimer = null;
+
+  // ---------- Тест в новой вкладке ----------
+  const previewTestBtn = document.getElementById('preview-test-btn');
+  previewTestBtn.addEventListener('click', () => {
+    const html = generateHTML();
+    const blob = new Blob([html], {type:'text/html'});
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
+
+  function getFontPreset(){
+    return FONT_PRESETS.find(f => f.id === state.fontPreset) || FONT_PRESETS[0];
+  }
+
+  function generateHTML(){
+    const preset = getFontPreset();
+    const gameCategories = state.categories.map(cat => {
+      const task = { ...cat.task };
+      delete task.questions; // Old multi-question backups are editor data only.
+      return { ...cat, task };
+    });
+    return ENGINE_TEMPLATE
+      .split('__LANG__').join(state.lang)
+      .split('__FONT_LINK__').join(preset.link)
+      .split('__FONT_DISPLAY__').join(preset.display)
+      .split('__FONT_BODY__').join(preset.body)
+      .split('__COLOR_GOLD__').join(state.design.gold)
+      .split('__COLOR_GOLD_SOFT__').join(state.design.goldSoft)
+      .split('__COLOR_GLOW__').join(state.design.glow)
+      .split('__COLOR_DANGER__').join(state.design.danger)
+      .split('__PANEL_A__').join(state.design.panelA)
+      .split('__PANEL_B__').join(state.design.panelB)
+      .split('__PANEL_C__').join(state.design.panelC)
+      .split('__CATEGORY_BG_TOP__').join(hexToRgba(state.design.categoryBgColor, state.design.categoryBgOpacity / 100))
+      .split('__CATEGORY_BG_BOTTOM__').join(hexToRgba(state.design.categoryBgColor, (state.design.categoryBgOpacity / 100) * 0.3))
+      .split('__TRAY_BG_TOP__').join(hexToRgba(state.design.trayBgColor, state.design.trayBgOpacity / 100))
+      .split('__TRAY_BG_BOTTOM__').join(hexToRgba(state.design.trayBgColor, (state.design.trayBgOpacity / 100) * 0.3))
+      .split('__TASK_CARD_BG__').join(hexToRgba(state.taskStyle.cardBg, 0.55))
+      .split('__TASK_CARD_GLOW__').join(hexToRgba(state.taskStyle.cardGlow, 0.3))
+      .split('__TASK_QUESTION_SIZE__').join(String(state.taskStyle.questionSize))
+      .split('__TASK_QUESTION_COLOR__').join(state.taskStyle.questionColor)
+      .split('__TASK_ANSWER_BG__').join(hexToRgba(state.taskStyle.answerBg, 0.35))
+      .split('__TASK_ANSWER_BORDER__').join(hexToRgba(state.taskStyle.answerBorder, 0.5))
+      .split('__TASK_ANSWER_COLOR__').join(state.taskStyle.answerColor)
+      .split('__TASK_ANSWER_SIZE__').join(String(state.taskStyle.answerSize))
+      .split('__TASK_INPUT_BG__').join(hexToRgba(state.taskStyle.inputBg, 0.3))
+      .split('__TASK_CARD_WIDTH__').join(String(state.taskStyle.cardWidth))
+      .split('__TASK_QUESTION_IMAGE_HEIGHT__').join(String(state.taskStyle.questionImageHeight))
+      .split('__GLASS_TINT_LIGHT__').join(hexToRgba(state.design.panelA, 0.16))
+      .split('__GLASS_TINT_MODAL__').join(hexToRgba(state.design.panelA, 0.5))
+      .split('__SOUND_STYLE__').join(state.sound.style)
+      .split('__SOUND_VOLUME__').join(String(state.sound.volume))
+      .split('__SOUND_ENABLED_DEFAULT__').join(state.sound.enabledDefault ? 'true' : 'false')
+      .split('__LOCATION_SELECT_ENABLED__').join(state.locationSelectEnabled ? 'true' : 'false')
+      .split('__LOCATION_TITLE_SIZE__').join(String(state.locationScreen.titleSize))
+      .split('__LOCATION_TEXT_COLOR__').join(state.locationScreen.textColor)
+      .split('__LOCATION_NEON_CLASS__').join(state.locationScreen.neonEnabled ? 'neon-glow' : '')
+      .split('__LOCATION_BG_INNER__').join(state.locationScreen.bgInner)
+      .split('__LOCATION_BG_OUTER__').join(state.locationScreen.bgOuter)
+      .split('__LOCATION_SUB_SIZE__').join(String(state.locationScreen.subSize))
+      .split('__LOCATION_SUB_COLOR__').join(state.locationScreen.subColor)
+      .split('__TEXT_PROGRESS_LABEL__').join(escapeHtml(state.text.progressLabel))
+      .split('__TEXT_CATEGORY_TITLE__').join(escapeHtml(state.text.categoryTitle))
+      .split('__TEXT_LOCATION_TITLE__').join(escapeHtml(state.text.locationTitle))
+      .split('__TEXT_LOCATION_SUB__').join(escapeHtml(state.text.locationSub))
+      .split('__TEXT_TRAY_EMPTY__').join(escapeHtml(state.text.trayEmpty))
+      .split('__TEXT_TASK_CLOSE__').join(escapeHtml(state.text.taskClose))
+      .split('__TEXT_COMPLETION_TITLE__').join(escapeHtml(state.text.completionTitle))
+      .split('__TEXT_COMPLETION_SUB__').join(escapeHtml(state.text.completionSub))
+      .split('__TEXT_COMPLETION_BUTTON__').join(escapeHtml(state.text.completionButton))
+      .split('__TEXT_TRUE_LABEL__').join(escapeHtml(state.text.trueLabel))
+      .split('__TEXT_FALSE_LABEL__').join(escapeHtml(state.text.falseLabel))
+      .split('__TEXT_DRAFT_BUTTON__').join(escapeHtml(state.text.draftButton))
+      .split('__TEXT_CHECK_BUTTON__').join(escapeHtml(state.text.checkButton))
+      .split('__TEXT_CLEAR_BUTTON__').join(escapeHtml(state.text.clearButton))
+      .split('__TEXT_INPUT_PLACEHOLDER__').join(escapeHtml(state.text.inputPlaceholder))
+      .split('__TEXT_ROOM_WORD__').join(escapeHtml(state.text.roomWord))
+      .split('__COMPLETION_IMAGE__').join(state.completion.image || '')
+      .split('__COMPLETION_ENABLED__').join(state.completion.enabled ? 'true' : 'false')
+      .replace(/__(CATEGORIES|LOCATIONS)_JSON__/g, (_, key) => {
+        return JSON.stringify(key === 'CATEGORIES' ? gameCategories : state.locations).replace(/</g, '\\u003c');
+      });
+  }
+
+  function updatePreviewNow(){
+    clearTimeout(previewTimer);
+    previewTimer = null;
+    previewFrame.srcdoc = generateHTML();
+    previewStatus.textContent = 'обновлено';
+    setTimeout(() => { previewStatus.textContent = 'обновляется вживую'; }, 700);
+  }
+  function schedulePreview(){
+    previewStatus.textContent = 'обновляю...';
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreviewNow, 500);
+    saveState();
+  }
+
+  // ---------- Автосохранение (localStorage) ----------
+  const SAVE_KEY = 'roomGameEditorState_v1';
+
+  function saveState(){
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        locations: state.locations,
+        categories: state.categories,
+        design: state.design,
+        taskStyle: state.taskStyle,
+        sound: state.sound,
+        text: state.text,
+        completion: state.completion,
+        locationSelectEnabled: state.locationSelectEnabled,
+        locationScreen: state.locationScreen,
+        fontPreset: state.fontPreset,
+        lang: state.lang
+      }));
+    } catch (e) { /* хранилище недоступно — просто не сохраняем */ }
+  }
+
+  function loadSavedState(){
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (saved.locations) state.locations = saved.locations;
+      if (saved.categories) state.categories = saved.categories;
+      if (saved.design) state.design = Object.assign({}, state.design, saved.design);
+          if (saved.taskStyle) state.taskStyle = Object.assign({}, state.taskStyle, saved.taskStyle);
+      if (saved.sound) state.sound = Object.assign({}, state.sound, saved.sound);
+      if (saved.text) state.text = Object.assign({}, state.text, saved.text);
+      if (saved.completion) state.completion = Object.assign({}, state.completion, saved.completion);
+      if (typeof saved.locationSelectEnabled === 'boolean') state.locationSelectEnabled = saved.locationSelectEnabled;
+          if (saved.locationScreen) state.locationScreen = Object.assign({}, state.locationScreen, saved.locationScreen);
+      if (saved.fontPreset) state.fontPreset = saved.fontPreset;
+      if (saved.lang) state.lang = saved.lang;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function clearSavedState(){
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  }
+
+  // ---------- Вкладки ----------
+  const TABS = [
+    {id:'locations', label:'Локации'},
+    {id:'tasks', label:'Задания'},
+    {id:'text', label:'Текст'},
+    {id:'textEditor', label:'Редактор текста'},
+    {id:'design', label:'Дизайн'},
+    {id:'export', label:'Экспорт'}
+  ];
+
+  const tabsBar = document.getElementById('tabs-bar');
+  const tabContent = document.getElementById('tab-content');
+
+  function renderTabsBar(){
+    tabsBar.innerHTML = '';
+    TABS.forEach(t => {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn' + (state.activeTab === t.id ? ' active' : '');
+      btn.textContent = t.label;
+      btn.addEventListener('click', () => {
+        state.activeTab = t.id;
+        renderTabsBar();
+        renderTabContent();
+      });
+      tabsBar.appendChild(btn);
+    });
+  }
+
+  function renderTabContent(){
+    tabContent.innerHTML = '';
+    if (state.activeTab === 'locations') renderLocationsTab();
+    else if (state.activeTab === 'tasks') renderTasksTab();
+    else if (state.activeTab === 'text') renderTextTab();
+    else if (state.activeTab === 'textEditor') renderTextEditorTab();
+    else if (state.activeTab === 'design') renderDesignTab();
+    else if (state.activeTab === 'export') renderExportTab();
+  }
+
+  // ---------- Вкладка: Локации ----------
+  function renderLocationsTab(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="section-title">
+        <h2>Локации (фоны комнаты)</h2>
+        <button class="add-btn" id="add-location-btn">+ Добавить локацию</button>
+      </div>
+      <div class="section-hint">Это главный экран игры — ученик выбирает одну из этих комнат в начале.</div>
+
+      <div class="field-block">
+        <label class="cat-active-toggle" style="margin-bottom:0;">
+          <input type="checkbox" id="location-select-cb" ${state.locationSelectEnabled ? 'checked' : ''}> Показывать экран выбора комнаты
+        </label>
+      </div>
+      <div class="section-hint" id="location-select-hint" style="margin-top:-6px;">
+        ${state.locationSelectEnabled ? 'Ученик увидит все локации и сам выберет одну перед началом.' : 'Экран выбора скрыт — игра сразу открывается в первой локации из списка ниже.'}
+      </div>
+
+      <div class="field-block" style="background:var(--panel); border:1px solid rgba(143,184,220,0.2); border-radius:12px; padding:16px 18px; margin-bottom:20px;">
+        <label class="title">Дизайн стартового экрана</label>
+
+        <span class="field-label" style="margin-top:4px;">Заголовок</span>
+        <input type="text" id="loc-title-input" value="${escapeAttr(state.text.locationTitle)}" placeholder="Например: Выбери комнату">
+
+        <div style="display:flex; gap:16px; margin-top:12px; align-items:flex-end; flex-wrap:wrap;">
+          <div>
+            <span class="field-label">Размер (px)</span>
+            <input type="number" id="loc-title-size-input" value="${state.locationScreen.titleSize}" min="16" max="120" style="width:80px;">
+          </div>
+          <div>
+            <span class="field-label">Цвет текста</span>
+            <input type="color" id="loc-title-color-input" value="${state.locationScreen.textColor}">
+          </div>
+          <label class="cat-active-toggle" style="margin-bottom:8px;">
+            <input type="checkbox" id="loc-neon-cb" ${state.locationScreen.neonEnabled ? 'checked' : ''}> Неоновое свечение
+          </label>
+        </div>
+
+        <span class="field-label" style="margin-top:16px;">Подзаголовок</span>
+        <input type="text" id="loc-sub-input" value="${escapeAttr(state.text.locationSub)}" placeholder="Необязательно">
+
+        <div style="display:flex; gap:16px; margin-top:12px; align-items:flex-end; flex-wrap:wrap;">
+          <div>
+            <span class="field-label">Размер подзаголовка (px)</span>
+            <input type="number" id="loc-sub-size-input" value="${state.locationScreen.subSize}" min="10" max="60" style="width:80px;">
+          </div>
+          <div>
+            <span class="field-label">Цвет подзаголовка</span>
+            <input type="color" id="loc-sub-color-input" value="${state.locationScreen.subColor}">
+          </div>
+        </div>
+
+        <span class="field-label" style="margin-top:16px;">Шрифт</span>
+        <select id="loc-font-select">
+          ${FONT_PRESETS.map(f => `<option value="${f.id}" ${state.fontPreset===f.id?'selected':''}>${f.label}</option>`).join('')}
+        </select>
+        <div class="option-hint">Шрифт общий для всей игры, меняется и здесь, и на вкладке «Текст»</div>
+
+        <span class="field-label" style="margin-top:16px;">Фон экрана</span>
+        <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+          <div>
+            <span class="field-label">Цвет в центре</span>
+            <input type="color" id="loc-bg-inner-input" value="${state.locationScreen.bgInner}">
+          </div>
+          <div>
+            <span class="field-label">Цвет по краям</span>
+            <input type="color" id="loc-bg-outer-input" value="${state.locationScreen.bgOuter}">
+          </div>
+        </div>
+      </div>
+
+      <div id="locations-list"></div>
+    `;
+    tabContent.appendChild(wrap);
+
+    wrap.querySelector('#location-select-cb').addEventListener('change', (e) => {
+      state.locationSelectEnabled = e.target.checked;
+      wrap.querySelector('#location-select-hint').textContent = e.target.checked
+        ? 'Ученик увидит все локации и сам выберет одну перед началом.'
+        : 'Экран выбора скрыт — игра сразу открывается в первой локации из списка ниже.';
+      schedulePreview();
+    });
+
+    wrap.querySelector('#loc-title-input').addEventListener('input', (e) => {
+      state.text.locationTitle = e.target.value;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-sub-input').addEventListener('input', (e) => {
+      state.text.locationSub = e.target.value;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-title-size-input').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.locationScreen.titleSize = isNaN(val) ? 48 : val;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-title-color-input').addEventListener('input', (e) => {
+      state.locationScreen.textColor = e.target.value;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-neon-cb').addEventListener('change', (e) => {
+      state.locationScreen.neonEnabled = e.target.checked;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-sub-size-input').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.locationScreen.subSize = isNaN(val) ? 16 : val;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-sub-color-input').addEventListener('input', (e) => {
+      state.locationScreen.subColor = e.target.value;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-font-select').addEventListener('change', (e) => {
+      state.fontPreset = e.target.value;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-bg-inner-input').addEventListener('input', (e) => {
+      state.locationScreen.bgInner = e.target.value;
+      schedulePreview();
+    });
+    wrap.querySelector('#loc-bg-outer-input').addEventListener('input', (e) => {
+      state.locationScreen.bgOuter = e.target.value;
+      schedulePreview();
+    });
+
+    const locationsList = wrap.querySelector('#locations-list');
+
+    function renderList(){
+      locationsList.innerHTML = '';
+      state.locations.forEach((loc) => {
+        const row = document.createElement('div');
+        row.className = 'location-row';
+        row.innerHTML = `
+          <div class="location-thumb" style="background-image:url('${loc.url}')"></div>
+          <input type="text" value="${loc.url.replace(/"/g,'&quot;')}" placeholder="Ссылка на картинку">
+          <button class="upload-btn" title="Загрузить с компьютера">📁</button>
+          <button class="remove-btn" title="Удалить">×</button>
+        `;
+        const input = row.querySelector('input');
+        const thumb = row.querySelector('.location-thumb');
+        input.addEventListener('input', () => {
+          loc.url = input.value;
+          thumb.style.backgroundImage = `url('${input.value}')`;
+          schedulePreview();
+        });
+        row.querySelector('.upload-btn').addEventListener('click', () => {
+          pickImageFile((dataUrl) => {
+            loc.url = dataUrl;
+            input.value = dataUrl;
+            thumb.style.backgroundImage = `url('${dataUrl}')`;
+            schedulePreview();
+          });
+        });
+        row.querySelector('.remove-btn').addEventListener('click', () => {
+          state.locations = state.locations.filter(l => l !== loc);
+          renderList();
+          schedulePreview();
+        });
+        locationsList.appendChild(row);
+      });
+    }
+    renderList();
+
+    wrap.querySelector('#add-location-btn').addEventListener('click', () => {
+      state.locations.push({id: uid('room'), url: ''});
+      renderList();
+      schedulePreview();
+    });
+  }
+
+  // ---------- Вкладка: Задания (категории) ----------
+  function ensureTaskDefaults(cat){
+    const type = cat.task.type || 'quiz';
+    cat.task.type = type;
+    if (type === 'quiz'){
+      if (!Array.isArray(cat.task.options) || !cat.task.options.length){
+        cat.task.options = [{text:'', correct:true}, {text:'', correct:false}, {text:'', correct:false}];
+      }
+      if (typeof cat.task.multiSelect !== 'boolean') cat.task.multiSelect = false;
+    } else if (type === 'truefalse'){
+      if (typeof cat.task.answer !== 'boolean') cat.task.answer = true;
+    } else if (type === 'input'){
+      if (typeof cat.task.answer !== 'string') cat.task.answer = '';
+    } else if (type === 'match'){
+      if (!cat.task.pairs || !cat.task.pairs.length){
+        cat.task.pairs = [{left:'', right:''}, {left:'', right:''}, {left:'', right:''}];
+      }
+    } else if (type === 'order'){
+      if (!cat.task.items || !cat.task.items.length){
+        cat.task.items = ['', '', ''];
+      }
+    } else if (type === 'sentence'){
+      if (!cat.task.words || !cat.task.words.length){
+        cat.task.words = ['', '', ''];
+      }
+    } else if (type === 'examples'){
+      if (!cat.task.examples || !cat.task.examples.length){
+        cat.task.examples = [
+          {question:'', answer:''},
+          {question:'', answer:''},
+          {question:'', answer:''}
+        ];
+      }
+    } else if (type === 'info'){
+      if (typeof cat.task.buttonText !== 'string' || !cat.task.buttonText){
+        cat.task.buttonText = 'Понятно, дальше';
+      }
+    } else if (type === 'compare'){
+      if (!cat.task.compareItems || !cat.task.compareItems.length){
+        cat.task.compareItems = [
+          {left:'', right:'', answer:'<'},
+          {left:'', right:'', answer:'<'},
+          {left:'', right:'', answer:'<'}
+        ];
+      }
+    }
+  }
+
+  const TASK_TYPE_LABELS = {
+    quiz: 'Тест с вариантами',
+    truefalse: 'Верно / неверно',
+    input: 'Ввод ответа',
+    match: 'Соединение пар',
+    order: 'Расставить по порядку',
+    sentence: 'Собери предложение',
+    examples: 'Примеры (несколько подряд)',
+    info: 'Без ответа (просто вопрос)',
+    compare: 'Сравни числа (< > =)'
+  };
+
+  function buildTaskSection(cat, taskDiv){
+    ensureTaskDefaults(cat);
+    const type = cat.task.type;
+
+    taskDiv.innerHTML = `
+      <span class="field-label">Тип задания</span>
+      <select class="cat-type-select">
+        ${Object.keys(TASK_TYPE_LABELS).map(t => `<option value="${t}" ${t===type?'selected':''}>${TASK_TYPE_LABELS[t]}</option>`).join('')}
+      </select>
+      <span class="field-label" style="margin-top:12px;">Вопрос / инструкция</span>
+      <input type="text" class="cat-question" value="${escapeAttr(cat.task.question||'')}" placeholder="Например: Сколько будет 6 × 4?">
+      <div class="option-hint">Можно вставлять формулы: $x^2+y^2=c^2$ — знаки $...$ обязательны</div>
+
+      <span class="field-label" style="margin-top:10px;">Картинка к вопросу (необязательно)</span>
+      <div class="qimg-row">
+        <div class="item-thumb" id="question-image-thumb" style="background-image:url('${cat.task.questionImage || ''}')"></div>
+        <input type="text" class="cat-question-image" value="${escapeAttr(cat.task.questionImage || '')}" placeholder="Ссылка на картинку или загрузи с компьютера">
+        <button class="upload-btn" id="question-image-upload" title="Загрузить с компьютера">📁</button>
+      </div>
+
+      <div class="cat-type-fields"></div>
+    `;
+
+    taskDiv.querySelector('.cat-type-select').addEventListener('change', (e) => {
+      cat.task.type = e.target.value;
+      buildTaskSection(cat, taskDiv);
+      schedulePreview();
+    });
+    taskDiv.querySelector('.cat-question').addEventListener('input', (e) => {
+      cat.task.question = e.target.value;
+      schedulePreview();
+    });
+
+    const qImgInput = taskDiv.querySelector('.cat-question-image');
+    const qImgThumb = taskDiv.querySelector('#question-image-thumb');
+    qImgInput.addEventListener('input', () => {
+      cat.task.questionImage = qImgInput.value;
+      qImgThumb.style.backgroundImage = `url('${qImgInput.value}')`;
+      schedulePreview();
+    });
+    taskDiv.querySelector('#question-image-upload').addEventListener('click', () => {
+      pickImageFile((dataUrl) => {
+        cat.task.questionImage = dataUrl;
+        qImgInput.value = dataUrl;
+        qImgThumb.style.backgroundImage = `url('${dataUrl}')`;
+        schedulePreview();
+      });
+    });
+
+    const fieldsWrap = taskDiv.querySelector('.cat-type-fields');
+    if (type === 'quiz') buildQuizFields(cat, fieldsWrap);
+    else if (type === 'truefalse') buildTrueFalseFields(cat, fieldsWrap);
+    else if (type === 'input') buildInputFields(cat, fieldsWrap);
+    else if (type === 'match') buildMatchFields(cat, fieldsWrap);
+    else if (type === 'order') buildOrderFields(cat, fieldsWrap);
+    else if (type === 'sentence') buildSentenceFields(cat, fieldsWrap);
+    else if (type === 'examples') buildExamplesFields(cat, fieldsWrap);
+    else if (type === 'info') buildInfoFields(cat, fieldsWrap);
+    else if (type === 'compare') buildCompareFields(cat, fieldsWrap);
+  }
+
+  function buildQuizFields(cat, wrap){
+    const multi = !!cat.task.multiSelect;
+    const inputType = multi ? 'checkbox' : 'radio';
+    const optionsHtml = cat.task.options.map((opt, i) => `
+      <div class="option-row" style="flex-wrap:wrap;">
+        <input type="${inputType}" ${multi ? '' : `name="${cat.id}-correct"`} ${opt.correct ? 'checked' : ''} data-opt-index="${i}">
+        <input type="text" value="${escapeAttr(opt.text)}" placeholder="Вариант ответа" data-opt-text-index="${i}" style="flex:1;">
+        <div class="item-thumb opt-img-thumb" data-opt-thumb-index="${i}" style="background-image:url('${opt.img || ''}')"></div>
+        <input type="text" class="opt-img-input" value="${escapeAttr(opt.img || '')}" placeholder="Картинка варианта (необязательно)" data-opt-img-index="${i}" style="flex:1 1 100%; margin-top:4px;">
+        <button class="upload-btn opt-img-upload" data-opt-upload-index="${i}" title="Загрузить с компьютера">📁</button>
+        <button type="button" class="remove-btn" data-remove-option="${i}" aria-label="Удалить вариант ${i + 1}" ${cat.task.options.length <= 2 ? 'disabled' : ''}>×</button>
+      </div>
+    `).join('');
+    wrap.innerHTML = `
+      <label class="cat-active-toggle" style="margin-bottom:12px;">
+        <input type="checkbox" class="quiz-multi-cb" ${multi ? 'checked' : ''}> Разрешить несколько правильных ответов
+      </label>
+      <span class="field-label">Варианты ответа (${multi ? 'отметь галочками все правильные' : 'отметь точкой правильный'})</span>
+      <div class="cat-options">${optionsHtml}</div>
+      <button type="button" class="add-btn add-quiz-option">+ Добавить вариант</button>
+      <div class="option-hint">${multi ? 'Ученик выбирает несколько вариантов и жмёт «Проверить» — засчитается, только если отмечены ровно все правильные.' : 'Кружком слева отмечается правильный вариант.'} Картинка у варианта — по желанию.</div>
+    `;
+    wrap.querySelector('.add-quiz-option').addEventListener('click', () => {
+      cat.task.options.push({text:'', correct:false});
+      buildQuizFields(cat, wrap);
+      wrap.querySelectorAll('[data-opt-text-index]')[cat.task.options.length - 1].focus();
+      schedulePreview();
+    });
+    wrap.querySelectorAll('[data-remove-option]').forEach(button => {
+      button.addEventListener('click', () => {
+        cat.task.options.splice(Number(button.dataset.removeOption), 1);
+        if (!multi && !cat.task.options.some(option => option.correct)) cat.task.options[0].correct = true;
+        buildQuizFields(cat, wrap);
+        schedulePreview();
+      });
+    });
+    wrap.querySelector('.quiz-multi-cb').addEventListener('change', (e) => {
+      cat.task.multiSelect = e.target.checked;
+      if (!cat.task.multiSelect){
+        let foundFirst = false;
+        cat.task.options.forEach((o) => {
+          if (o.correct && !foundFirst){ foundFirst = true; }
+          else if (o.correct){ o.correct = false; }
+        });
+        if (!foundFirst && cat.task.options.length) cat.task.options[0].correct = true;
+      }
+      buildQuizFields(cat, wrap);
+      schedulePreview();
+    });
+    wrap.querySelectorAll(`.option-row input[type="${inputType}"]`).forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const idx = parseInt(inp.dataset.optIndex, 10);
+        if (multi){
+          cat.task.options[idx].correct = inp.checked;
+        } else {
+          cat.task.options.forEach((o, i) => o.correct = (i === idx));
+        }
+        schedulePreview();
+      });
+    });
+    wrap.querySelectorAll('.option-row input[type="text"]:not(.opt-img-input)').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = parseInt(inp.dataset.optTextIndex, 10);
+        cat.task.options[idx].text = inp.value;
+        schedulePreview();
+      });
+    });
+    wrap.querySelectorAll('.opt-img-input').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = parseInt(inp.dataset.optImgIndex, 10);
+        cat.task.options[idx].img = inp.value;
+        const thumb = wrap.querySelector(`.opt-img-thumb[data-opt-thumb-index="${idx}"]`);
+        if (thumb) thumb.style.backgroundImage = `url('${inp.value}')`;
+        schedulePreview();
+      });
+    });
+    wrap.querySelectorAll('.opt-img-upload').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.optUploadIndex, 10);
+        pickImageFile((dataUrl) => {
+          cat.task.options[idx].img = dataUrl;
+          const input = wrap.querySelector(`.opt-img-input[data-opt-img-index="${idx}"]`);
+          const thumb = wrap.querySelector(`.opt-img-thumb[data-opt-thumb-index="${idx}"]`);
+          if (input) input.value = dataUrl;
+          if (thumb) thumb.style.backgroundImage = `url('${dataUrl}')`;
+          schedulePreview();
+        });
+      });
+    });
+  }
+
+  function parseBulkQuestions(text){
+    const questions = [], errors = [];
+    let count = 0;
+    text.split(/\r?\n/).forEach((line, index) => {
+      if (!line.trim()) return;
+      const position = count++;
+      const fields = line.split('|').map(field => field.trim());
+      if (fields.length < 3 || fields.some(field => !field)){
+        errors.push(`Строка ${index + 1}: укажи вопрос, правильный ответ и хотя бы один неправильный ответ. Поля не могут быть пустыми.`);
+        return;
+      }
+      const [question, ...answers] = fields;
+      questions.push({position, task:{
+        type:'quiz', question, multiSelect:false,
+        options:answers.map((text, i) => ({text, correct:i === 0}))
+      }});
+    });
+    return {questions, errors, count};
+  }
+
+  function hasCategoryQuestion(cat){
+    const task = cat.task;
+    return (task.type && task.type !== 'quiz') || task.question?.trim() ||
+      task.questionImage || task.options?.some(option => option.text?.trim() || option.img);
+  }
+
+  function bindBulkQuestions(wrap, renderList){
+    const input = wrap.querySelector('.quiz-bulk-input');
+    const panel = wrap.querySelector('#quiz-bulk-panel');
+    const toggle = wrap.querySelector('.quiz-bulk-toggle');
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) input.focus();
+    });
+    const status = wrap.querySelector('.quiz-bulk-status');
+    const preview = wrap.querySelector('.quiz-bulk-preview');
+
+    function previewQuestions(){
+      const {questions, errors, count} = parseBulkQuestions(input.value);
+      const targets = state.categories;
+      if (count > targets.length){
+        errors.push(`Вопросов: ${count}. Категорий: ${targets.length}. Вопросы не применены. Добавь недостающие категории или сократи список вопросов.`);
+      }
+      preview.replaceChildren(...questions.map(({position, task}) => {
+        const row = document.createElement('li');
+        row.value = position + 1;
+        const target = targets[position]?.label || 'Нет категории';
+        row.textContent = target + ': ' + task.question + ' — ' +
+          task.options.map(option => option.text + (option.correct ? ' ✓' : '')).join(' | ');
+        return row;
+      }));
+      status.style.whiteSpace = 'pre-line';
+      status.classList.toggle('quiz-bulk-error', errors.length > 0);
+      status.textContent = errors.length ? errors.join('\n') :
+        questions.length ? `Готово к импорту: ${questions.length}` : '';
+      return {questions, errors, targets};
+    }
+
+    input.addEventListener('input', previewQuestions);
+    wrap.querySelector('.quiz-bulk-import').addEventListener('click', () => {
+      const {questions, errors, targets} = previewQuestions();
+      if (errors.length) return;
+      if (!questions.length){
+        status.textContent = 'Добавь хотя бы одну строку с вопросом.';
+        return;
+      }
+      const assignments = targets.slice(0, questions.length);
+      const overwritten = assignments.filter(hasCategoryQuestion).length;
+      if (overwritten && !confirm(`Заменить существующие вопросы (${overwritten}) в первых ${assignments.length} категориях?`)) return;
+
+      assignments.forEach((cat, index) => {
+        // Preserve extra questions from the earlier experimental format as backup data.
+        const archived = cat.task.questions;
+        cat.task = { ...questions[index].task, title:cat.label };
+        if (Array.isArray(archived) && archived.length) cat.task.questions = archived;
+      });
+      renderList();
+      input.value = '';
+      preview.replaceChildren();
+      clearTimeout(previewTimer);
+      previewTimer = null;
+      saveState();
+      updatePreviewNow();
+      status.textContent = `Импортировано вопросов: ${questions.length}. Превью обновлено.`;
+    });
+    return previewQuestions;
+  }
+
+  function buildTrueFalseFields(cat, wrap){
+    wrap.innerHTML = `
+      <span class="field-label">Правильный ответ</span>
+      <div class="option-row">
+        <input type="radio" name="${cat.id}-tf" ${cat.task.answer === true ? 'checked' : ''} data-tf="true">
+        <span style="flex:1; color:rgba(250,230,216,0.85);">${escapeHtml(state.text.trueLabel)}</span>
+      </div>
+      <div class="option-row">
+        <input type="radio" name="${cat.id}-tf" ${cat.task.answer === false ? 'checked' : ''} data-tf="false">
+        <span style="flex:1; color:rgba(250,230,216,0.85);">${escapeHtml(state.text.falseLabel)}</span>
+      </div>
+      <div class="option-hint">Сам текст «${escapeHtml(state.text.trueLabel)}» / «${escapeHtml(state.text.falseLabel)}» меняется на вкладке «Редактор текста» — общий для всех заданий этого типа</div>
+    `;
+    wrap.querySelectorAll('input[type="radio"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        cat.task.answer = radio.dataset.tf === 'true';
+        schedulePreview();
+      });
+    });
+  }
+
+  function buildInputFields(cat, wrap){
+    wrap.innerHTML = `
+      <span class="field-label">Правильный ответ (текст или число)</span>
+      <input type="text" class="cat-input-answer" value="${escapeAttr(cat.task.answer || '')}" placeholder="Например: 24">
+      <div class="option-hint">Ответ проверяется без учёта регистра и лишних пробелов</div>
+    `;
+    wrap.querySelector('.cat-input-answer').addEventListener('input', (e) => {
+      cat.task.answer = e.target.value;
+      schedulePreview();
+    });
+  }
+
+  function buildMatchFields(cat, wrap){
+    function renderPairs(){
+      const rowsHtml = cat.task.pairs.map((p, i) => `
+        <div class="pair-row" data-pair-index="${i}">
+          <input type="text" value="${escapeAttr(p.left)}" placeholder="Слева" class="pair-left">
+          <input type="text" value="${escapeAttr(p.right)}" placeholder="Справа" class="pair-right">
+          <button class="remove-btn" title="Удалить пару">×</button>
+        </div>
+      `).join('');
+      wrap.innerHTML = `
+        <span class="field-label">Пары для соединения</span>
+        <div class="pairs-list">${rowsHtml}</div>
+        <button class="add-item-btn add-pair-btn">+ Добавить пару</button>
+      `;
+      wrap.querySelectorAll('.pair-row').forEach((row) => {
+        const idx = parseInt(row.dataset.pairIndex, 10);
+        row.querySelector('.pair-left').addEventListener('input', (e) => {
+          cat.task.pairs[idx].left = e.target.value; schedulePreview();
+        });
+        row.querySelector('.pair-right').addEventListener('input', (e) => {
+          cat.task.pairs[idx].right = e.target.value; schedulePreview();
+        });
+        row.querySelector('.remove-btn').addEventListener('click', () => {
+          cat.task.pairs.splice(idx, 1);
+          renderPairs(); schedulePreview();
+        });
+      });
+      wrap.querySelector('.add-pair-btn').addEventListener('click', () => {
+        cat.task.pairs.push({left:'', right:''});
+        renderPairs(); schedulePreview();
+      });
+    }
+    renderPairs();
+  }
+
+  function buildOrderFields(cat, wrap){
+    function renderItems(){
+      const rowsHtml = cat.task.items.map((val, i) => `
+        <div class="order-edit-row" data-item-index="${i}">
+          <input type="text" value="${escapeAttr(val)}" placeholder="Шаг ${i+1}" class="order-edit-input">
+          <button class="remove-btn" title="Удалить">×</button>
+        </div>
+      `).join('');
+      wrap.innerHTML = `
+        <span class="field-label">Правильный порядок (сверху вниз)</span>
+        <div class="order-edit-list">${rowsHtml}</div>
+        <button class="add-item-btn add-order-btn">+ Добавить шаг</button>
+        <div class="option-hint">При показе ученику пункты перемешиваются случайно</div>
+      `;
+      wrap.querySelectorAll('.order-edit-row').forEach((row) => {
+        const idx = parseInt(row.dataset.itemIndex, 10);
+        row.querySelector('.order-edit-input').addEventListener('input', (e) => {
+          cat.task.items[idx] = e.target.value; schedulePreview();
+        });
+        row.querySelector('.remove-btn').addEventListener('click', () => {
+          cat.task.items.splice(idx, 1);
+          renderItems(); schedulePreview();
+        });
+      });
+      wrap.querySelector('.add-order-btn').addEventListener('click', () => {
+        cat.task.items.push('');
+        renderItems(); schedulePreview();
+      });
+    }
+    renderItems();
+  }
+
+  function buildSentenceFields(cat, wrap){
+    function renderWords(){
+      const rowsHtml = cat.task.words.map((val, i) => `
+        <div class="word-row" data-word-index="${i}">
+          <input type="text" value="${escapeAttr(val)}" placeholder="Слово ${i+1}" class="sentence-edit-input">
+          <button class="remove-btn" title="Удалить">×</button>
+        </div>
+      `).join('');
+      wrap.innerHTML = `
+        <span class="field-label">Слова в правильном порядке предложения</span>
+        <div class="sentence-edit-list">${rowsHtml}</div>
+        <button class="add-item-btn add-word-btn">+ Добавить слово</button>
+        <div class="option-hint">При показе ученику слова перемешиваются, он собирает их по порядку кликом</div>
+      `;
+      wrap.querySelectorAll('.word-row').forEach((row) => {
+        const idx = parseInt(row.dataset.wordIndex, 10);
+        row.querySelector('.sentence-edit-input').addEventListener('input', (e) => {
+          cat.task.words[idx] = e.target.value; schedulePreview();
+        });
+        row.querySelector('.remove-btn').addEventListener('click', () => {
+          cat.task.words.splice(idx, 1);
+          renderWords(); schedulePreview();
+        });
+      });
+      wrap.querySelector('.add-word-btn').addEventListener('click', () => {
+        cat.task.words.push('');
+        renderWords(); schedulePreview();
+      });
+    }
+    renderWords();
+  }
+
+  function buildExamplesFields(cat, wrap){
+    function renderExamplesList(){
+      const rowsHtml = cat.task.examples.map((ex, i) => `
+        <div class="example-row" data-example-index="${i}">
+          <span class="example-row-num">${i + 1}.</span>
+          <input type="text" value="${escapeAttr(ex.question)}" placeholder="Пример, например: 6 + 4" class="example-question-input">
+          <input type="text" value="${escapeAttr(ex.answer)}" placeholder="Ответ" class="example-answer-input">
+          <button class="remove-btn" title="Удалить">×</button>
+        </div>
+      `).join('');
+      wrap.innerHTML = `
+        <span class="field-label">Примеры (ученик решает их по порядку, один за другим)</span>
+        <div class="examples-edit-list">${rowsHtml}</div>
+        <button class="add-item-btn add-example-btn">+ Добавить пример</button>
+        <div class="option-hint">Можно вставлять формулы: $\\frac{a}{b}$ и т.п. Категория откроется, когда решены все примеры.</div>
+      `;
+      wrap.querySelectorAll('.example-row').forEach((row) => {
+        const idx = parseInt(row.dataset.exampleIndex, 10);
+        row.querySelector('.example-question-input').addEventListener('input', (e) => {
+          cat.task.examples[idx].question = e.target.value; schedulePreview();
+        });
+        row.querySelector('.example-answer-input').addEventListener('input', (e) => {
+          cat.task.examples[idx].answer = e.target.value; schedulePreview();
+        });
+        row.querySelector('.remove-btn').addEventListener('click', () => {
+          cat.task.examples.splice(idx, 1);
+          renderExamplesList(); schedulePreview();
+        });
+      });
+      wrap.querySelector('.add-example-btn').addEventListener('click', () => {
+        cat.task.examples.push({question:'', answer:''});
+        renderExamplesList(); schedulePreview();
+      });
+    }
+    renderExamplesList();
+  }
+
+  function buildInfoFields(cat, wrap){
+    wrap.innerHTML = `
+      <span class="field-label">Текст кнопки</span>
+      <input type="text" class="info-button-input" value="${escapeAttr(cat.task.buttonText)}" placeholder="Например: Понятно, дальше">
+      <div class="option-hint">Ученик просто читает вопрос (и картинку, если добавлена) и жмёт кнопку — правильного/неправильного ответа тут нет, категория откроется сразу.</div>
+    `;
+    wrap.querySelector('.info-button-input').addEventListener('input', (e) => {
+      cat.task.buttonText = e.target.value;
+      schedulePreview();
+    });
+  }
+
+  function buildCompareFields(cat, wrap){
+    const signOptions = ['<', '>', '='];
+    function renderList(){
+      const rowsHtml = cat.task.compareItems.map((item, i) => `
+        <div class="compare-edit-row" data-compare-index="${i}">
+          <input type="text" value="${escapeAttr(item.left)}" placeholder="Слева" class="compare-left-input">
+          <select class="compare-sign-select">
+            ${signOptions.map(s => `<option value="${s}" ${item.answer===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <input type="text" value="${escapeAttr(item.right)}" placeholder="Справа" class="compare-right-input">
+          <button class="remove-btn" title="Удалить">×</button>
+        </div>
+      `).join('');
+      wrap.innerHTML = `
+        <span class="field-label">Пары чисел для сравнения (ученик решает по порядку)</span>
+        <div class="compare-edit-list">${rowsHtml}</div>
+        <button class="add-item-btn add-compare-btn">+ Добавить пример</button>
+        <div class="option-hint">Правильный знак — тот, что выбран в выпадающем списке между числами.</div>
+      `;
+      wrap.querySelectorAll('.compare-edit-row').forEach((row) => {
+        const idx = parseInt(row.dataset.compareIndex, 10);
+        row.querySelector('.compare-left-input').addEventListener('input', (e) => {
+          cat.task.compareItems[idx].left = e.target.value; schedulePreview();
+        });
+        row.querySelector('.compare-right-input').addEventListener('input', (e) => {
+          cat.task.compareItems[idx].right = e.target.value; schedulePreview();
+        });
+        row.querySelector('.compare-sign-select').addEventListener('change', (e) => {
+          cat.task.compareItems[idx].answer = e.target.value; schedulePreview();
+        });
+        row.querySelector('.remove-btn').addEventListener('click', () => {
+          cat.task.compareItems.splice(idx, 1);
+          renderList(); schedulePreview();
+        });
+      });
+      wrap.querySelector('.add-compare-btn').addEventListener('click', () => {
+        cat.task.compareItems.push({left:'', right:'', answer:'<'});
+        renderList(); schedulePreview();
+      });
+    }
+    renderList();
+  }
+
+  function renderTasksTab(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="section-title">
+        <h2>Задания</h2>
+      </div>
+      <div class="section-hint">Каждая категория — замок в комнате: вопрос открывает предметы для расстановки.</div>
+      <div class="category-actions">
+        <button class="add-btn quiz-bulk-toggle" type="button" aria-controls="quiz-bulk-panel" aria-expanded="false">Массовый ввод вопросов</button>
+        <button class="add-btn" id="add-category-btn" type="button">+ Добавить категорию</button>
+      </div>
+      <section class="quiz-bulk" id="quiz-bulk-panel" aria-label="Массовый ввод вопросов" hidden>
+        <label class="field-label">Один вопрос на строку
+          <textarea class="quiz-bulk-input" rows="9" aria-describedby="quiz-bulk-format"></textarea>
+        </label>
+        <p id="quiz-bulk-format" class="option-hint">Вопрос | Правильный ответ | Неправильный ответ | …<br>Вопросы назначаются категориям по порядку, начиная с первой. Существующие вопросы заменяются после подтверждения.</p>
+        <p class="quiz-bulk-status option-hint" role="status"></p>
+        <ol class="quiz-bulk-preview" aria-label="Предпросмотр назначения вопросов"></ol>
+        <button class="add-btn quiz-bulk-import" type="button">Применить вопросы</button>
+      </section>
+      <button class="add-btn" id="formulas-toggle-btn" type="button" style="margin-bottom:14px;">📐 Шпаргалка формул</button>
+      <div id="formulas-panel" style="display:none; margin-bottom:20px;"></div>
+
+      <div id="categories-list"></div>
+    `;
+    tabContent.appendChild(wrap);
+
+    const refreshBulkPreview = bindBulkQuestions(wrap, renderList);
+
+    const formulasToggleBtn = wrap.querySelector('#formulas-toggle-btn');
+    const formulasPanel = wrap.querySelector('#formulas-panel');
+    let formulasBuilt = false;
+    formulasToggleBtn.addEventListener('click', () => {
+      const isOpen = formulasPanel.style.display !== 'none';
+      if (isOpen){
+        formulasPanel.style.display = 'none';
+        formulasToggleBtn.textContent = '📐 Шпаргалка формул';
+      } else {
+        if (!formulasBuilt){
+          buildFormulasCheatsheet(formulasPanel);
+          formulasBuilt = true;
+        }
+        formulasPanel.style.display = 'block';
+        formulasToggleBtn.textContent = '📐 Скрыть шпаргалку формул';
+      }
+    });
+
+    const categoriesList = wrap.querySelector('#categories-list');
+    categoriesList.addEventListener('input', refreshBulkPreview);
+    categoriesList.addEventListener('change', refreshBulkPreview);
+
+    function renderList(){
+      categoriesList.innerHTML = '';
+      state.categories.forEach((cat) => {
+        ensureTaskDefaults(cat);
+        const defaultBaseSize = (cat.items[0] && cat.items[0].baseSize) || 100;
+
+        const itemsHtml = cat.items.map((item) => `
+          <div class="item-row" data-item-id="${item.id}">
+            <div class="item-thumb" style="background-image:url('${item.img || ''}')"></div>
+            <input type="text" value="${escapeAttr(item.img || '')}" placeholder="Ссылка на картинку предмета">
+            <button class="upload-btn" title="Загрузить с компьютера">📁</button>
+            <button class="remove-btn" title="Удалить предмет">×</button>
+          </div>
+        `).join('');
+
+        const card = document.createElement('div');
+        card.className = 'category-card';
+        card.innerHTML = `
+          <div class="cat-top">
+            <input type="text" class="cat-label" value="${escapeAttr(cat.label)}" placeholder="Название категории">
+            <label class="cat-active-toggle">
+              <input type="checkbox" class="cat-active-cb" ${cat.active ? 'checked' : ''}> Активна
+            </label>
+            <label class="cat-basesize">
+              Размер предметов
+              <input type="number" class="cat-basesize-input" value="${defaultBaseSize}" min="30" max="400">
+            </label>
+            <button class="cat-remove">Удалить категорию</button>
+          </div>
+          <div class="cat-body">
+            <div class="cat-task"></div>
+            <div class="cat-items">
+              <span class="field-label">Предметы категории</span>
+              <div class="cat-items-list">${itemsHtml}</div>
+              <button class="add-item-btn">+ Добавить предмет</button>
+            </div>
+          </div>
+        `;
+
+        buildTaskSection(cat, card.querySelector('.cat-task'));
+
+        card.querySelector('.cat-label').addEventListener('input', (e) => {
+          cat.label = e.target.value;
+          cat.task.title = e.target.value;
+          schedulePreview();
+        });
+        card.querySelector('.cat-active-cb').addEventListener('change', (e) => {
+          cat.active = e.target.checked;
+          schedulePreview();
+        });
+        card.querySelector('.cat-basesize-input').addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10) || 100;
+          cat.items.forEach(it => it.baseSize = val);
+          schedulePreview();
+        });
+        card.querySelector('.cat-remove').addEventListener('click', () => {
+          state.categories = state.categories.filter(c => c !== cat);
+          renderList();
+          schedulePreview();
+        });
+        card.querySelectorAll('.item-row').forEach((row) => {
+          const itemId = row.dataset.itemId;
+          const item = cat.items.find(it => it.id === itemId);
+          const input = row.querySelector('input[type="text"]');
+          const thumb = row.querySelector('.item-thumb');
+          input.addEventListener('input', () => {
+            item.img = input.value;
+            thumb.style.backgroundImage = `url('${input.value}')`;
+            schedulePreview();
+          });
+          row.querySelector('.upload-btn').addEventListener('click', () => {
+            pickImageFile((dataUrl) => {
+              item.img = dataUrl;
+              input.value = dataUrl;
+              thumb.style.backgroundImage = `url('${dataUrl}')`;
+              schedulePreview();
+            });
+          });
+          row.querySelector('.remove-btn').addEventListener('click', () => {
+            cat.items = cat.items.filter(it => it !== item);
+            renderList();
+            schedulePreview();
+          });
+        });
+        card.querySelector('.add-item-btn').addEventListener('click', () => {
+          cat.items.push({id: uid('item'), img: '', baseSize: defaultBaseSize});
+          renderList();
+          schedulePreview();
+        });
+
+        categoriesList.appendChild(card);
+      });
+      refreshBulkPreview();
+    }
+    renderList();
+
+    wrap.querySelector('#add-category-btn').addEventListener('click', () => {
+      const id = uid('cat');
+      state.categories.push({
+        id,
+        label: 'Новая категория',
+        solved: false,
+        active: true,
+        task: {
+          title: 'Новая категория',
+          question: '',
+          options: [
+            {text:'', correct:true},
+            {text:'', correct:false},
+            {text:'', correct:false}
+          ]
+        },
+        items: []
+      });
+      renderList();
+      schedulePreview();
+    });
+  }
+
+  // ---------- Вкладка: Формулы (шпаргалка LaTeX) ----------
+  const FORMULA_CHEATSHEET = [
+    {
+      title: 'Как вставлять формулы',
+      items: [
+        {code: '$a^2+b^2=c^2$'},
+        {code: '$$\\frac{a}{b}$$'}
+      ]
+    },
+    {
+      title: 'Дроби',
+      items: [
+        {code: '$\\frac{a}{b}$'},
+        {code: '$\\frac{x+1}{y-2}$'},
+        {code: '$\\frac{3}{4}$'}
+      ]
+    },
+    {
+      title: 'Степени и индексы',
+      items: [
+        {code: '$x^2$'},
+        {code: '$x^{10}$'},
+        {code: '$a_n$'},
+        {code: '$a_{n+1}$'},
+        {code: '$x_1+x_2$'}
+      ]
+    },
+    {
+      title: 'Корни',
+      items: [
+        {code: '$\\sqrt{x}$'},
+        {code: '$\\sqrt{a+b}$'},
+        {code: '$\\sqrt[n]{a}$'}
+      ]
+    },
+    {
+      title: 'Скобки и модуль',
+      items: [
+        {code: '$\\left( \\frac{a}{b} \\right)$'},
+        {code: '$\\left[ x+1 \\right]$'},
+        {code: '$\\left|x\\right|$'}
+      ]
+    },
+    {
+      title: 'Знаки и символы',
+      items: [
+        {code: '$\\times$'},
+        {code: '$\\cdot$'},
+        {code: '$\\div$'},
+        {code: '$\\pm$'},
+        {code: '$\\neq$'},
+        {code: '$\\leq$'},
+        {code: '$\\geq$'},
+        {code: '$\\infty$'},
+        {code: '$\\pi$'},
+        {code: '$\\approx$'}
+      ]
+    },
+    {
+      title: 'Суммы, пределы, проценты',
+      items: [
+        {code: '$\\sum_{i=1}^{n} i$'},
+        {code: '$\\lim_{x \\to 0} f(x)$'},
+        {code: '$25\\%$'},
+        {code: '$x \\to 5$'}
+      ]
+    },
+    {
+      title: 'Геометрия',
+      items: [
+        {code: '$\\angle ABC$'},
+        {code: '$90^\\circ$'},
+        {code: '$\\triangle ABC$'},
+        {code: '$a \\parallel b$'},
+        {code: '$a \\perp b$'},
+        {code: '$\\overline{AB}$'}
+      ]
+    },
+    {
+      title: 'Единицы измерения',
+      items: [
+        {code: '$S=24\\,\\text{см}^2$'},
+        {code: '$v=60\\,\\text{км/ч}$'},
+        {code: '$t=3\\,\\text{ч}$'}
+      ]
+    },
+    {
+      title: 'Готовые шаблоны',
+      items: [
+        {code: '$\\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$'},
+        {code: '$ax^2+bx+c=0$'},
+        {code: '$S=ab$'},
+        {code: '$P=2(a+b)$'},
+        {code: '$V=abc$'}
+      ]
+    },
+    {
+      title: 'Система уравнений',
+      items: [
+        {code: `$$\\begin{cases}\nx+y=5 \\\\\nx-y=1\n\\end{cases}$$`}
+      ]
+    }
+  ];
+
+  function buildFormulasCheatsheet(container){
+    container.innerHTML = `
+      <div class="section-hint" style="margin-top:0;">Жми «Копировать» и вставляй прямо в вопрос или вариант ответа — знаки $...$ уже внутри, ничего дописывать не нужно.</div>
+    `;
+
+    FORMULA_CHEATSHEET.forEach(group => {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'formula-group';
+      const heading = document.createElement('h3');
+      heading.textContent = group.title;
+      groupEl.appendChild(heading);
+
+      group.items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'formula-row';
+        row.innerHTML = `
+          <div class="formula-code">${escapeHtml(item.code)}</div>
+          <div class="formula-preview">${escapeHtml(item.code)}</div>
+          <button class="formula-copy-btn">Копировать</button>
+        `;
+        row.querySelector('.formula-copy-btn').addEventListener('click', (e) => {
+          navigator.clipboard.writeText(item.code).then(() => {
+            const btn = e.target;
+            const old = btn.textContent;
+            btn.textContent = 'Скопировано';
+            btn.classList.add('copied');
+            setTimeout(() => { btn.textContent = old; btn.classList.remove('copied'); }, 1200);
+          });
+        });
+        groupEl.appendChild(row);
+      });
+
+      container.appendChild(groupEl);
+    });
+
+    if (window.renderMathInElement){
+      container.querySelectorAll('.formula-preview').forEach(el => {
+        renderMathInElement(el, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ],
+          throwOnError: false
+        });
+      });
+    }
+  }
+
+  // ---------- Вкладка: Текст (шрифт и язык) ----------
+  function renderTextTab(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="section-title"><h2>Текст</h2></div>
+      <div class="section-hint">Шрифт и язык интерфейса игры.</div>
+
+      <div class="field-block">
+        <label class="title">Шрифтовая пара</label>
+        <select id="font-select"></select>
+        <div class="font-preview">
+          <div class="fp-h" id="fp-heading">Готовность комнаты</div>
+          <div class="fp-b" id="fp-body">Реши задания, чтобы получить предметы</div>
+        </div>
+      </div>
+
+      <div class="field-block">
+        <label class="title">Язык интерфейса</label>
+        <select id="lang-select"></select>
+      </div>
+    `;
+    tabContent.appendChild(wrap);
+
+    const fontSelect = wrap.querySelector('#font-select');
+    FONT_PRESETS.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id; opt.textContent = f.label;
+      if (f.id === state.fontPreset) opt.selected = true;
+      fontSelect.appendChild(opt);
+    });
+
+    function updateFontPreview(){
+      const preset = getFontPreset();
+      let fontLink = document.getElementById('editor-font-preview-link');
+      if (!fontLink){
+        fontLink = document.createElement('link');
+        fontLink.id = 'editor-font-preview-link';
+        fontLink.rel = 'stylesheet';
+        document.head.appendChild(fontLink);
+      }
+      if (fontLink.href !== preset.link) fontLink.href = preset.link;
+      wrap.querySelector('#fp-heading').style.fontFamily = preset.display;
+      wrap.querySelector('#fp-body').style.fontFamily = preset.body;
+    }
+    updateFontPreview();
+
+    fontSelect.addEventListener('change', () => {
+      state.fontPreset = fontSelect.value;
+      updateFontPreview();
+      schedulePreview();
+    });
+
+    const langSelect = wrap.querySelector('#lang-select');
+    LANG_OPTIONS.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l.id; opt.textContent = l.label;
+      if (l.id === state.lang) opt.selected = true;
+      langSelect.appendChild(opt);
+    });
+    langSelect.addEventListener('change', () => {
+      state.lang = langSelect.value;
+      const translation = UI_TRANSLATIONS[state.lang];
+      if (translation){
+        state.text = Object.assign({}, state.text, translation);
+      }
+      schedulePreview();
+    });
+  }
+
+  // ---------- Вкладка: Редактор текста ----------
+  function renderTextEditorTab(){
+    const fields = [
+      {key:'categoryTitle', label:'Заголовок списка категорий', hint:'Например: «Категории»'},
+      {key:'locationTitle', label:'Заголовок стартового экрана', hint:'Например: «Выбери комнату»'},
+      {key:'locationSub', label:'Подзаголовок стартового экрана', hint:''},
+      {key:'trayEmpty', label:'Текст пустого лотка предметов', hint:'Показывается, пока не решена ни одна категория'},
+      {key:'taskClose', label:'Текст кнопки закрытия задания', hint:'Например: «Закрыть»'},
+      {key:'completionTitle', label:'Заголовок финального экрана', hint:'Например: «Отличная работа!»'},
+      {key:'completionSub', label:'Подзаголовок финального экрана', hint:''},
+      {key:'completionButton', label:'Текст кнопки финального экрана', hint:'Например: «Продолжить»'},
+      {key:'trueLabel', label:'Подпись кнопки «Верно»', hint:'Для заданий типа «Верно / неверно»'},
+      {key:'falseLabel', label:'Подпись кнопки «Неверно»', hint:'Для заданий типа «Верно / неверно»'},
+      {key:'draftButton', label:'Слово «Черновик»', hint:'Кнопка открытия черновика в окне задания'},
+      {key:'checkButton', label:'Текст кнопки «Проверить»', hint:'Для заданий: ввод ответа, примеры, тест с несколькими ответами'},
+      {key:'clearButton', label:'Текст кнопки «Очистить»', hint:'Кнопка очистки черновика в окне задания'},
+      {key:'inputPlaceholder', label:'Подсказка в поле ввода', hint:'Например: «Введи ответ» — для типов «Ввод ответа» и «Примеры»'}
+    ];
+
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="section-title"><h2>Редактор текста</h2></div>
+      <div class="section-hint">Все надписи интерфейса игры, которые не зависят от категорий — можно перевести или переформулировать.</div>
+      <div id="text-fields"></div>
+
+      <div class="field-block" style="margin-top:24px;">
+        <label class="title">Финальный экран (при 100% готовности)</label>
+        <label class="cat-active-toggle" style="margin-bottom:12px;">
+          <input type="checkbox" id="completion-enabled-cb" ${state.completion.enabled ? 'checked' : ''}> Показывать финальный экран
+        </label>
+        <span class="field-label">Картинка на финальном экране (необязательно)</span>
+        <div class="location-row" style="width:100%;">
+          <div class="location-thumb" id="completion-image-thumb" style="background-image:url('${state.completion.image || ''}')"></div>
+          <input type="text" id="completion-image-input" value="${escapeAttr(state.completion.image || '')}" placeholder="Ссылка на картинку или загрузи с компьютера">
+          <button class="upload-btn" id="completion-image-upload" title="Загрузить с компьютера">📁</button>
+        </div>
+        <div class="option-hint">Если оставить пустым — картинка просто не покажется, останутся только звёзды и текст</div>
+      </div>
+    `;
+    tabContent.appendChild(wrap);
+
+    const fieldsWrap = wrap.querySelector('#text-fields');
+    fields.forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'text-field-row';
+      row.innerHTML = `
+        <label>${f.label}</label>
+        <input type="text" value="${escapeAttr(state.text[f.key])}">
+      `;
+      row.querySelector('input').addEventListener('input', (e) => {
+        state.text[f.key] = e.target.value;
+        schedulePreview();
+      });
+      fieldsWrap.appendChild(row);
+    });
+
+    wrap.querySelector('#completion-enabled-cb').addEventListener('change', (e) => {
+      state.completion.enabled = e.target.checked;
+      schedulePreview();
+    });
+
+    const compImgInput = wrap.querySelector('#completion-image-input');
+    const compImgThumb = wrap.querySelector('#completion-image-thumb');
+    compImgInput.addEventListener('input', () => {
+      state.completion.image = compImgInput.value;
+      compImgThumb.style.backgroundImage = `url('${compImgInput.value}')`;
+      schedulePreview();
+    });
+    wrap.querySelector('#completion-image-upload').addEventListener('click', () => {
+      pickImageFile((dataUrl) => {
+        state.completion.image = dataUrl;
+        compImgInput.value = dataUrl;
+        compImgThumb.style.backgroundImage = `url('${dataUrl}')`;
+        schedulePreview();
+      });
+    });
+  }
+
+  // ---------- Вкладка: Дизайн ----------
+  const PANEL_PRESETS = [
+    {id:'brown', label:'Коричневый (тёплый, по умолчанию)', a:'#3d2f1e', b:'#271f15', c:'#1c160f'},
+    {id:'graphite', label:'Графит (нейтральный тёмный)', a:'#3a3a3a', b:'#242424', c:'#181818'},
+    {id:'purple', label:'Фиолетовый (сказочный)', a:'#3d2f52', b:'#241a35', c:'#180f24'},
+    {id:'forest', label:'Тёмно-зелёный', a:'#2f3d2a', b:'#1c2617', c:'#131a0f'},
+    {id:'rose', label:'Розово-бордовый', a:'#4a2f38', b:'#2e1c22', c:'#1f1216'}
+  ];
+
+  function renderDesignTab(){
+    const wrap = document.createElement('div');
+    const currentPreset = PANEL_PRESETS.find(p => p.a === state.design.panelA) || null;
+    wrap.innerHTML = `
+      <div class="section-title"><h2>Дизайн</h2></div>
+      <div class="section-hint">Цвета замков, прогресс-бара и плашек вопроса (вариантов ответа).</div>
+
+      <div class="color-row">
+        <label>Основной акцент (замки, рамки, прогресс)</label>
+        <input type="color" id="color-gold" value="${state.design.gold}">
+      </div>
+      <div class="color-row">
+        <label>Цвет заголовков</label>
+        <input type="color" id="color-gold-soft" value="${state.design.goldSoft}">
+      </div>
+      <div class="color-row">
+        <label>Цвет правильного ответа</label>
+        <input type="color" id="color-glow" value="${state.design.glow}">
+      </div>
+      <div class="color-row">
+        <label>Цвет неправильного ответа / удаления</label>
+        <input type="color" id="color-danger" value="${state.design.danger}">
+      </div>
+
+      <div class="field-block">
+        <label class="title">Фон категорий и лотка предметов</label>
+        <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+          <div>
+            <span class="field-label">Цвет категорий</span>
+            <input type="color" id="category-bg-color" value="${state.design.categoryBgColor}">
+          </div>
+          <div>
+            <span class="field-label">Прозрачность категорий (%)</span>
+            <input type="number" id="category-bg-opacity" value="${state.design.categoryBgOpacity}" min="0" max="100" style="width:80px;">
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; margin-top:12px;">
+          <div>
+            <span class="field-label">Цвет лотка предметов</span>
+            <input type="color" id="tray-bg-color" value="${state.design.trayBgColor}">
+          </div>
+          <div>
+            <span class="field-label">Прозрачность лотка (%)</span>
+            <input type="number" id="tray-bg-opacity" value="${state.design.trayBgOpacity}" min="0" max="100" style="width:80px;">
+          </div>
+        </div>
+        <div class="option-hint">Чем меньше процент — тем прозрачнее (сильнее эффект стекла)</div>
+      </div>
+
+      <div class="field-block">
+        <label class="title">Стиль плашек заданий</label>
+        <div style="display:flex; gap:16px; flex-wrap:wrap;">
+          <div>
+            <span class="field-label">Размер вопроса (px)</span>
+            <input type="number" id="ts-question-size" value="${state.taskStyle.questionSize}" min="10" max="60" style="width:80px;">
+          </div>
+          <div>
+            <span class="field-label">Размер ответа (px)</span>
+            <input type="number" id="ts-answer-size" value="${state.taskStyle.answerSize}" min="10" max="60" style="width:80px;">
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:12px;">
+          <div>
+            <span class="field-label">Ширина окна задания (px)</span>
+            <input type="number" id="ts-card-width" value="${state.taskStyle.cardWidth}" min="320" max="900" step="10" style="width:90px;">
+          </div>
+          <div>
+            <span class="field-label">Высота картинки к вопросу (px)</span>
+            <input type="number" id="ts-question-image-height" value="${state.taskStyle.questionImageHeight}" min="100" max="600" step="10" style="width:90px;">
+          </div>
+        </div>
+        <div class="option-hint">Если картинка в задании читается мелко — увеличь ширину окна и высоту картинки, а не только размер текста (это отдельные настройки).</div>
+        <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:12px;">
+          <div>
+            <span class="field-label">Цвет букв вопроса</span>
+            <input type="color" id="ts-question-color" value="${state.taskStyle.questionColor}">
+          </div>
+          <div>
+            <span class="field-label">Цвет букв ответа</span>
+            <input type="color" id="ts-answer-color" value="${state.taskStyle.answerColor}">
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:12px;">
+          <div>
+            <span class="field-label">Фон плашки</span>
+            <input type="color" id="ts-card-bg" value="${state.taskStyle.cardBg}">
+          </div>
+          <div>
+            <span class="field-label">Свечение плашки</span>
+            <input type="color" id="ts-card-glow" value="${state.taskStyle.cardGlow}">
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:12px;">
+          <div>
+            <span class="field-label">Цвет кнопок ответа</span>
+            <input type="color" id="ts-answer-bg" value="${state.taskStyle.answerBg}">
+          </div>
+          <div>
+            <span class="field-label">Контур ответа</span>
+            <input type="color" id="ts-answer-border" value="${state.taskStyle.answerBorder}">
+          </div>
+          <div>
+            <span class="field-label">Фон поля ввода</span>
+            <input type="color" id="ts-input-bg" value="${state.taskStyle.inputBg}">
+          </div>
+        </div>
+        <div id="ts-preview" style="margin-top:14px; padding:16px; border-radius:12px;">
+          <div id="ts-preview-question" style="margin-bottom:10px;">Сколько будет 6 × 4?</div>
+          <div id="ts-preview-opt" style="padding:10px 14px; border-radius:10px; border:1px solid;">Вариант ответа</div>
+        </div>
+      </div>
+
+      <div class="field-block">
+        <label class="title">Звук</label>
+        <label class="cat-active-toggle" style="margin-bottom:12px;">
+          <input type="checkbox" id="sound-enabled-cb" ${state.sound.enabledDefault ? 'checked' : ''}> Звук включён по умолчанию (ученик сможет выключить кнопкой в игре)
+        </label>
+        <span class="field-label">Стиль звука</span>
+        <select id="sound-style-select">
+          <option value="soft" ${state.sound.style==='soft'?'selected':''}>Мягкий (спокойные тона)</option>
+          <option value="bright" ${state.sound.style==='bright'?'selected':''}>Яркий (выше, звонче)</option>
+          <option value="retro" ${state.sound.style==='retro'?'selected':''}>Ретро (8-бит)</option>
+        </select>
+        <span class="field-label" style="margin-top:10px;">Громкость</span>
+        <select id="sound-volume-select">
+          <option value="0.08" ${state.sound.volume===0.08?'selected':''}>Тихо</option>
+          <option value="0.15" ${state.sound.volume===0.15?'selected':''}>Средне</option>
+          <option value="0.24" ${state.sound.volume===0.24?'selected':''}>Громко</option>
+        </select>
+        <div style="margin-top:10px;">
+          <button class="add-btn" id="sound-test-correct" type="button">▶ Правильный</button>
+          <button class="add-btn" id="sound-test-wrong" type="button" style="margin-left:8px;">▶ Неправильный</button>
+          <button class="add-btn" id="sound-test-completion" type="button" style="margin-left:8px;">▶ Финал</button>
+        </div>
+      </div>
+
+      <div class="field-label" style="margin-top:20px;">Как это будет выглядеть</div>
+      <div class="design-preview">
+        <div class="design-opt-demo" id="demo-normal">Вариант ответа</div>
+        <div class="design-opt-demo" id="demo-correct">Правильный вариант</div>
+        <div class="design-opt-demo" id="demo-wrong">Неправильный вариант</div>
+      </div>
+    `;
+    tabContent.appendChild(wrap);
+
+    function updateDemo(){
+      wrap.querySelector('#demo-normal').style.borderColor = state.design.gold;
+      wrap.querySelector('#demo-correct').style.borderColor = state.design.glow;
+      wrap.querySelector('#demo-wrong').style.borderColor = state.design.danger;
+    }
+    function updateTaskStylePreview(){
+      const card = wrap.querySelector('#ts-preview');
+      const q = wrap.querySelector('#ts-preview-question');
+      const opt = wrap.querySelector('#ts-preview-opt');
+      card.style.background = state.taskStyle.cardBg;
+      card.style.boxShadow = `0 0 18px ${state.taskStyle.cardGlow}`;
+      q.style.color = state.taskStyle.questionColor;
+      q.style.fontSize = state.taskStyle.questionSize + 'px';
+      opt.style.background = state.taskStyle.answerBg;
+      opt.style.borderColor = state.taskStyle.answerBorder;
+      opt.style.color = state.taskStyle.answerColor;
+      opt.style.fontSize = state.taskStyle.answerSize + 'px';
+    }
+    updateDemo();
+    updateTaskStylePreview();
+
+    wrap.querySelector('#color-gold').addEventListener('input', (e) => {
+      state.design.gold = e.target.value; updateDemo(); schedulePreview();
+    });
+    wrap.querySelector('#color-gold-soft').addEventListener('input', (e) => {
+      state.design.goldSoft = e.target.value; updateDemo(); schedulePreview();
+    });
+    wrap.querySelector('#color-glow').addEventListener('input', (e) => {
+      state.design.glow = e.target.value; updateDemo(); schedulePreview();
+    });
+    wrap.querySelector('#color-danger').addEventListener('input', (e) => {
+      state.design.danger = e.target.value; updateDemo(); schedulePreview();
+    });
+
+    wrap.querySelector('#category-bg-color').addEventListener('input', (e) => {
+      state.design.categoryBgColor = e.target.value; schedulePreview();
+    });
+    wrap.querySelector('#category-bg-opacity').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.design.categoryBgOpacity = isNaN(val) ? 16 : Math.max(0, Math.min(100, val));
+      schedulePreview();
+    });
+    wrap.querySelector('#tray-bg-color').addEventListener('input', (e) => {
+      state.design.trayBgColor = e.target.value; schedulePreview();
+    });
+    wrap.querySelector('#tray-bg-opacity').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.design.trayBgOpacity = isNaN(val) ? 16 : Math.max(0, Math.min(100, val));
+      schedulePreview();
+    });
+
+    wrap.querySelector('#ts-question-size').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.taskStyle.questionSize = isNaN(val) ? 15 : val;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-answer-size').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.taskStyle.answerSize = isNaN(val) ? 15 : val;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-card-width').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.taskStyle.cardWidth = isNaN(val) ? 420 : val;
+      schedulePreview();
+    });
+    wrap.querySelector('#ts-question-image-height').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.taskStyle.questionImageHeight = isNaN(val) ? 180 : val;
+      schedulePreview();
+    });
+    wrap.querySelector('#ts-question-color').addEventListener('input', (e) => {
+      state.taskStyle.questionColor = e.target.value;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-answer-color').addEventListener('input', (e) => {
+      state.taskStyle.answerColor = e.target.value;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-card-bg').addEventListener('input', (e) => {
+      state.taskStyle.cardBg = e.target.value;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-card-glow').addEventListener('input', (e) => {
+      state.taskStyle.cardGlow = e.target.value;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-answer-bg').addEventListener('input', (e) => {
+      state.taskStyle.answerBg = e.target.value;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-answer-border').addEventListener('input', (e) => {
+      state.taskStyle.answerBorder = e.target.value;
+      updateTaskStylePreview(); schedulePreview();
+    });
+    wrap.querySelector('#ts-input-bg').addEventListener('input', (e) => {
+      state.taskStyle.inputBg = e.target.value;
+      schedulePreview();
+    });
+
+    wrap.querySelector('#sound-enabled-cb').addEventListener('change', (e) => {
+      state.sound.enabledDefault = e.target.checked;
+      schedulePreview();
+    });
+    wrap.querySelector('#sound-style-select').addEventListener('change', (e) => {
+      state.sound.style = e.target.value;
+      schedulePreview();
+    });
+    wrap.querySelector('#sound-volume-select').addEventListener('change', (e) => {
+      state.sound.volume = parseFloat(e.target.value);
+      schedulePreview();
+    });
+    wrap.querySelector('#sound-test-correct').addEventListener('click', () => testPlaySound('correct'));
+    wrap.querySelector('#sound-test-wrong').addEventListener('click', () => testPlaySound('wrong'));
+    wrap.querySelector('#sound-test-completion').addEventListener('click', () => testPlaySound('completion'));
+  }
+
+  // ---------- Вкладка: Экспорт ----------
+  function renderExportTab(){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="section-title"><h2>Экспорт</h2></div>
+      <div id="export-panel">
+        <button id="download-btn">Скачать HTML</button>
+        <button id="copy-btn">Скопировать код для iframe</button>
+        <div id="export-info"></div>
+      </div>
+
+      <div class="section-hint" style="margin-top:18px;">Все изменения сохраняются автоматически в этом браузере — можно закрыть вкладку и продолжить позже.</div>
+
+      <div class="section-hint" style="margin-top:14px; color:var(--gold-soft); font-weight:700;">Резервная копия настроек редактора</div>
+      <div class="section-hint">Если автосохранение вдруг подведёт (другой браузер, другой компьютер, очистка кеша) — сохрани резервную копию в файл и потом загрузи её обратно.</div>
+      <button class="add-btn" id="save-file-btn" style="margin-top:6px;">💾 Сохранить в файл</button>
+      <button class="add-btn" id="load-file-btn" style="margin-left:10px;">📂 Загрузить из файла</button>
+      <input type="file" id="load-file-input" accept="application/json,.json" style="display:none;">
+
+      <div class="section-hint" style="margin-top:18px;"></div>
+      <button class="cat-remove" id="reset-state-btn" style="margin-top:6px;">Сбросить к примеру</button>
+
+      <div id="instructions">
+        <h3>Как встроить игру в Genially</h3>
+        <ol>
+          <li><b>Скачать HTML</b> — получишь один готовый файл игры. Залей его на свой GitHub (тот же репозиторий, что и картинки) через <code>Add file → Upload files</code>, возьми ссылку вида <code>https://твой-логин.github.io/название-репозитория/имя-файла.html</code> и вставь как источник для iframe-элемента в Genially.</li>
+          <li><b>Скопировать код для iframe</b> — копирует готовый тег <code>&lt;iframe srcdoc="..."&gt;</code> с игрой прямо внутри. Если в Genially есть блок «вставить HTML/код» — можно вставить туда напрямую, без загрузки файла на GitHub.</li>
+        </ol>
+      </div>
+
+      <div id="instructions" style="margin-top:16px; border-color:rgba(226,87,76,0.35);">
+        <h3 style="color:var(--danger);">Если файл не проходит в Genially (перегруз)</h3>
+        <ol>
+          <li>Смотри размер файла после «Скачать HTML» — если сильно больше 1–2 МБ, дело почти всегда в картинках, загруженных «с компьютера» (кнопка 📁): они превращаются в base64 и сильно раздувают файл.</li>
+          <li>Замени такие картинки на обычные ссылки — залей их на GitHub (как остальные) и вставь ссылку вместо файла. Это САМОЕ частое решение.</li>
+          <li>Если используешь <b>«Скопировать код для iframe»</b> — попробуй вместо этого вариант с GitHub-ссылкой: у вставки кода в Genially обычно более жёсткий лимит по размеру, чем у iframe с внешней ссылкой.</li>
+          <li>Слишком много категорий/предметов в одной игре — раздели на 2 отдельные игры (например, по 4-5 категорий) и вставь как два разных блока в Genially.</li>
+        </ol>
+      </div>
+    `;
+    tabContent.appendChild(wrap);
+
+    wrap.querySelector('#reset-state-btn').addEventListener('click', () => {
+      if (!confirm('Стереть все изменения и вернуться к примеру? Это нельзя отменить.')) return;
+      clearSavedState();
+      location.reload();
+    });
+
+    wrap.querySelector('#save-file-btn').addEventListener('click', () => {
+      const backup = {
+        locations: state.locations,
+        categories: state.categories,
+        design: state.design,
+        taskStyle: state.taskStyle,
+        sound: state.sound,
+        text: state.text,
+        completion: state.completion,
+        locationSelectEnabled: state.locationSelectEnabled,
+        locationScreen: state.locationScreen,
+        fontPreset: state.fontPreset,
+        lang: state.lang
+      };
+      const json = JSON.stringify(backup, null, 2);
+      const blob = new Blob([json], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'room-editor-config.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      wrap.querySelector('#export-info').textContent = 'Файл настроек редактора сохранён';
+    });
+
+    wrap.querySelector('#load-file-btn').addEventListener('click', () => {
+      wrap.querySelector('#load-file-input').click();
+    });
+
+    wrap.querySelector('#load-file-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const saved = JSON.parse(reader.result);
+          if (saved.locations) state.locations = saved.locations;
+          if (saved.categories) state.categories = saved.categories;
+          if (saved.design) state.design = Object.assign({}, state.design, saved.design);
+          if (saved.taskStyle) state.taskStyle = Object.assign({}, state.taskStyle, saved.taskStyle);
+          if (saved.sound) state.sound = Object.assign({}, state.sound, saved.sound);
+          if (saved.text) state.text = Object.assign({}, state.text, saved.text);
+          if (saved.completion) state.completion = Object.assign({}, state.completion, saved.completion);
+          if (typeof saved.locationSelectEnabled === 'boolean') state.locationSelectEnabled = saved.locationSelectEnabled;
+          if (saved.locationScreen) state.locationScreen = Object.assign({}, state.locationScreen, saved.locationScreen);
+          if (saved.fontPreset) state.fontPreset = saved.fontPreset;
+          if (saved.lang) state.lang = saved.lang;
+          saveState();
+          renderTabsBar();
+          renderTabContent();
+          updatePreviewNow();
+          const freshInfo = document.getElementById('export-info');
+          if (freshInfo) freshInfo.textContent = 'Настройки загружены из файла';
+        } catch (err) {
+          alert('Не удалось прочитать файл — убедись, что это тот самый файл настроек редактора.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    wrap.querySelector('#download-btn').addEventListener('click', async () => {
+      const infoEl = wrap.querySelector('#export-info');
+      infoEl.textContent = 'Сжимаю код...';
+      const rawHtml = generateHTML();
+      const html = await minifyEngineScript(rawHtml);
+      const blob = new Blob([html], {type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'room-play.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      const kb = Math.round(blob.size / 1024);
+      infoEl.textContent = `Файл готов — ${kb} КБ`;
+    });
+
+    wrap.querySelector('#copy-btn').addEventListener('click', async () => {
+      const infoEl = wrap.querySelector('#export-info');
+      infoEl.textContent = 'Сжимаю код...';
+      const rawHtml = generateHTML();
+      const html = await minifyEngineScript(rawHtml);
+      const iframeCode = `<iframe srcdoc="${escapeAttr(html)}" style="width:100%;height:700px;border:none;" allow="autoplay"></iframe>`;
+      navigator.clipboard.writeText(iframeCode).then(() => {
+        infoEl.textContent = 'Код iframe скопирован в буфер обмена';
+      }).catch(() => {
+        infoEl.textContent = 'Не удалось скопировать — попробуй скачать HTML вместо этого';
+      });
+    });
+  }
+
+  // ---------- Инициализация ----------
+  const hadSavedState = loadSavedState();
+  renderTabsBar();
+  renderTabContent();
+  sizePreviewFrame();
+  updatePreviewNow();
+  if (hadSavedState){
+    previewStatus.textContent = 'загружено сохранённое';
+    setTimeout(() => { previewStatus.textContent = 'обновляется вживую'; }, 1500);
+  }
+
+})();
+</script>
+</body>
+</html>

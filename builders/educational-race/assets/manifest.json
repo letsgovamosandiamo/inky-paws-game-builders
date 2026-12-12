@@ -1,0 +1,488 @@
+{
+  "pathBase": "builders/educational-race/",
+  "assets": [
+    {
+      "path": "assets/cars/player_modern_blue.png",
+      "status": "recreated",
+      "purpose": "Player vehicle · Blue electric car",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/cars/player_modern_mint.png",
+      "status": "recreated",
+      "purpose": "Player vehicle · Mint crossover",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/cars/player_modern_pickup.png",
+      "status": "recreated",
+      "purpose": "Player vehicle · Orange pickup",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/cars/player_modern_red.png",
+      "status": "recreated",
+      "purpose": "Player vehicle · Red sports car",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/cars/player_modern_turquoise.png",
+      "status": "recreated",
+      "purpose": "Player vehicle · Turquoise racing car",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/cars/player_modern_yellow.png",
+      "status": "recreated",
+      "purpose": "Player vehicle · Yellow crossover",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/autumn_left.png",
+      "status": "recreated",
+      "purpose": "Autumn forest · left scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/autumn_right.png",
+      "status": "recreated",
+      "purpose": "Autumn forest · right scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/city_left.png",
+      "status": "recreated",
+      "purpose": "City · left scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/city_right.png",
+      "status": "recreated",
+      "purpose": "City · right scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/coast_left.png",
+      "status": "recreated",
+      "purpose": "Coast · left scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/coast_right.png",
+      "status": "recreated",
+      "purpose": "Coast · right scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/desert_left.png",
+      "status": "recreated",
+      "purpose": "Desert · left scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/desert_right.png",
+      "status": "recreated",
+      "purpose": "Desert · right scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/winter_left.png",
+      "status": "recreated",
+      "purpose": "Winter · left scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/environments/winter_right.png",
+      "status": "recreated",
+      "purpose": "Winter · right scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/roadside/left_strip.png",
+      "status": "recreated",
+      "purpose": "Green park and fallback · left scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/roadside/right_strip.png",
+      "status": "recreated",
+      "purpose": "Green park and fallback · right scrolling strip",
+      "dimensions": {
+        "width": 420,
+        "height": 630
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/traffic/ambulance.png",
+      "status": "recreated",
+      "purpose": "Traffic participant · Ambulance",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/traffic/firetruck.png",
+      "status": "recreated",
+      "purpose": "Traffic participant · Fire truck",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/traffic/pickup.png",
+      "status": "recreated",
+      "purpose": "Traffic participant · Orange pickup",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/traffic/police.png",
+      "status": "recreated",
+      "purpose": "Traffic participant · Police car",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/traffic/school_bus.png",
+      "status": "recreated",
+      "purpose": "Traffic participant · Yellow school bus",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/traffic/taxi.png",
+      "status": "recreated",
+      "purpose": "Traffic participant · Yellow taxi",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/traffic/turquoise_racer.png",
+      "status": "recreated",
+      "purpose": "Traffic participant · Turquoise racing car",
+      "dimensions": {
+        "width": 192,
+        "height": 384
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "logo.png",
+      "status": "missing",
+      "purpose": "Editor header logo",
+      "dimensions": null,
+      "referencedSuccessfully": false,
+      "note": "No official Inky Paws Game Builders logo file was found in this repository. The existing editor hides the logo if unavailable and keeps the creator credit visible."
+    },
+    {
+      "path": "assets/animal-runners/players/fox.png",
+      "status": "supplied",
+      "purpose": "Animal runner · Fox",
+      "dimensions": {
+        "width": 250,
+        "height": 298
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/players/rabbit.png",
+      "status": "supplied",
+      "purpose": "Animal runner · Rabbit",
+      "dimensions": {
+        "width": 240,
+        "height": 298
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/players/raccoon.png",
+      "status": "supplied",
+      "purpose": "Animal runner · Raccoon",
+      "dimensions": {
+        "width": 210,
+        "height": 298
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/players/bear.png",
+      "status": "supplied",
+      "purpose": "Animal runner · Bear",
+      "dimensions": {
+        "width": 250,
+        "height": 298
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/players/wolf.png",
+      "status": "supplied",
+      "purpose": "Animal runner · Wolf",
+      "dimensions": {
+        "width": 245,
+        "height": 298
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/players/deer.png",
+      "status": "supplied",
+      "purpose": "Animal runner · Deer",
+      "dimensions": {
+        "width": 250,
+        "height": 298
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/tracks/forest.png",
+      "status": "supplied",
+      "purpose": "Track texture · Forest Path",
+      "dimensions": {
+        "width": 207,
+        "height": 302
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/tracks/meadow.png",
+      "status": "supplied",
+      "purpose": "Track texture · Flower Meadow",
+      "dimensions": {
+        "width": 207,
+        "height": 302
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/tracks/ice.png",
+      "status": "supplied",
+      "purpose": "Track texture · Ice",
+      "dimensions": {
+        "width": 208,
+        "height": 302
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/tracks/cave.png",
+      "status": "supplied",
+      "purpose": "Track texture · Crystal Cave",
+      "dimensions": {
+        "width": 207,
+        "height": 302
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/tracks/dungeon.png",
+      "status": "supplied",
+      "purpose": "Track texture · Dungeon",
+      "dimensions": {
+        "width": 208,
+        "height": 302
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/tracks/beach.png",
+      "status": "supplied",
+      "purpose": "Track texture · Seaside",
+      "dimensions": {
+        "width": 207,
+        "height": 302
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/tracks/jungle.png",
+      "status": "supplied",
+      "purpose": "Track texture · Jungle",
+      "dimensions": {
+        "width": 208,
+        "height": 302
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/traffic/hedgehog.png",
+      "status": "supplied",
+      "purpose": "Animal obstacle · Hedgehog",
+      "dimensions": {
+        "width": 165,
+        "height": 183
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/traffic/boar.png",
+      "status": "supplied",
+      "purpose": "Animal obstacle · Boar",
+      "dimensions": {
+        "width": 180,
+        "height": 183
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/traffic/badger.png",
+      "status": "supplied",
+      "purpose": "Animal obstacle · Badger",
+      "dimensions": {
+        "width": 190,
+        "height": 183
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/traffic/turtle.png",
+      "status": "supplied",
+      "purpose": "Animal obstacle · Turtle",
+      "dimensions": {
+        "width": 185,
+        "height": 183
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/traffic/squirrel.png",
+      "status": "supplied",
+      "purpose": "Animal obstacle · Squirrel",
+      "dimensions": {
+        "width": 165,
+        "height": 183
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/traffic/duck.png",
+      "status": "supplied",
+      "purpose": "Animal obstacle · Duck",
+      "dimensions": {
+        "width": 190,
+        "height": 183
+      },
+      "referencedSuccessfully": true
+    },
+    {
+      "path": "assets/animal-runners/traffic/owl.png",
+      "status": "supplied",
+      "purpose": "Animal obstacle · Owl",
+      "dimensions": {
+        "width": 280,
+        "height": 183
+      },
+      "referencedSuccessfully": true
+    }
+  ],
+  "audit": {
+    "originalArtworkFound": 0,
+    "embeddedArtworkInSuppliedSource": 0,
+    "recreatedPngFiles": 25,
+    "missingFiles": [
+      "logo.png"
+    ],
+    "proceduralGraphics": "The seven tracks use Canvas rendering in the game and CSS previews in the editor. Curbs, lane markings, and game effects are drawn in code.",
+    "references": "educational_race_visual_references.zip contains UI screenshots and crops, not game-ready sprites.",
+    "generation": {
+      "tool": "Built-in ImageGen",
+      "vehiclePrompt": "One original top-down, nose-up, fully visible transparent vehicle per requested type and color. Crisp, detailed illustration, shared overhead lighting, no UI or brand marks.",
+      "sceneryPrompt": "One original top-down portrait terrain tile per theme, full-bleed and evenly lit, for scrolling beside the road. The right-hand strip is the horizontal mirror of the matching left-hand strip."
+    }
+  },
+  "verification": {
+    "browsers": [
+      "Chromium",
+      "WebKit"
+    ],
+    "hosting": "Local HTTP served under the GitHub Pages project path",
+    "assets": "All 25 artwork requests returned HTTP 200; 13 vehicle sprites decoded with transparency.",
+    "export": "Standalone HTML and sandboxed iframe opened with built-in and uploaded media while network requests were blocked.",
+    "unverified": "Published GitHub Pages and live Genially after deployment."
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "rope-hook",
+    "name": "rope-hook",
+    "tiers": [
+      "rope-hook/tier-01.png",
+      "rope-hook/tier-02.png",
+      "rope-hook/tier-03.png",
+      "rope-hook/tier-04.png",
+      "rope-hook/tier-05.png",
+      "rope-hook/tier-06.png"
+    ]
+  },
+  {
+    "id": "lantern",
+    "name": "lantern",
+    "tiers": [
+      "lantern/tier-01.png",
+      "lantern/tier-02.png",
+      "lantern/tier-03.png",
+      "lantern/tier-04.png",
+      "lantern/tier-05.png",
+      "lantern/tier-06.png"
+    ]
+  },
+  {
+    "id": "compass",
+    "name": "compass",
+    "tiers": [
+      "compass/tier-01.png",
+      "compass/tier-02.png",
+      "compass/tier-03.png",
+      "compass/tier-04.png",
+      "compass/tier-05.png",
+      "compass/tier-06.png"
+    ]
+  }
+]
