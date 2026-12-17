@@ -173,6 +173,9 @@
         .code-help { color:#9ca4aa; font-size:.7rem; line-height:1.48; margin:8px 0 10px; }
         .code-status { min-height:18px; margin-top:8px; color:var(--neon-2); font-size:.7rem; line-height:1.35; }
         .autosave-status { padding:9px 10px; border-radius:7px; border:1px solid rgba(255,0,255,.25); background:rgba(255,0,255,.035); color:#c5bcc8; font-size:.7rem; line-height:1.45; }
+        #arrow-samples { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; margin-bottom:8px; }
+        #arrow-samples img { display:block; width:100%; aspect-ratio:1; object-fit:contain; image-rendering:pixelated; }
+        #arrow-file, #arrow-remove[hidden] { display:none; }
         .project-file-label { display:flex !important; align-items:center; justify-content:center; min-height:40px; margin:0 !important; border:1px solid var(--neon-2); border-radius:7px; color:var(--neon-2) !important; cursor:pointer; text-transform:none !important; font-size:.78rem !important; transition:.2s; }
         .project-file-label:hover { background:var(--neon-2); color:#090009 !important; box-shadow:0 0 13px var(--neon-2); }
 
@@ -260,12 +263,23 @@
 <div class="control-group">
 <div class="group-title" data-i18n="heading.arrowSettings">Настройки стрелок</div>
 <label>Стиль (символ)</label>
-<select id="cfg-arrowStyle" onchange="pushLiveUpdate()" style="margin-bottom: 10px;">
+<select id="cfg-arrowStyle" onchange="syncArrowPanel(); pushLiveUpdate()" style="margin-bottom: 10px;">
 <option selected="" value="1">Тонкие классические (↑)</option>
 <option value="2">Толстые неоновые (⬆)</option>
 <option value="3">Треугольники (▲)</option>
 <option value="4">Двойные (⇑)</option>
+<option id="custom-arrow-option" value="custom">Загрузить своё изображение</option>
 </select>
+<div id="custom-arrow-panel" hidden>
+<p class="code-help" id="arrow-help"></p>
+<input type="file" hidden id="arrow-file" accept="image/png,.png" onchange="uploadArrow(this)"/>
+<div id="arrow-samples"></div>
+<div style="display:flex;gap:6px;margin-bottom:10px">
+<button class="code-action-btn" id="arrow-upload" onclick="document.getElementById('arrow-file').click()"></button>
+<button class="code-action-btn" id="arrow-remove" onclick="setArrowImage('')"></button>
+</div>
+<div role="alert" id="arrow-error"></div>
+</div>
 <label>Цвета направлений</label>
 <div class="color-grid">
 <div class="color-option"><span>Стрелка вверх</span><input id="cfg-arrowUpColor" oninput="pushLiveUpdate()" type="color" value="#00f3ff"/></div>
@@ -750,11 +764,8 @@
 <!-- ========================================== -->
 <!-- ШАБЛОН ДВИЖКА (Внедряется в iframe)        -->
 <!-- ========================================== -->
+<!-- Keep this fragment free of document wrappers so Live Server injects only into the editor. -->
 <template id="game-engine-template">
-<!DOCTYPE html>
-
-<html lang="en">
-<head>
 <meta charset="utf-8"/>
 <style>
                 @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Caveat:wght@700&family=Comic+Neue:wght@700&family=Montserrat:wght@700&family=Orbitron:wght@700&family=Oswald:wght@700&family=Pacifico&family=Press+Start+2P&family=Roboto:wght@700&family=Russo+One&display=swap');
@@ -791,6 +802,8 @@
                 .happy-jump { animation: jump 0.5s infinite alternate; filter: drop-shadow(0 0 20px var(--neon-green)) !important; }
                 
                 .tile { width: 100%; height: 100%; background: rgba(20, 20, 40, 0.9); border-radius: var(--tile-radius, 8px); display: flex; justify-content: center; align-items: center; font-size: var(--tile-font-size, 2rem); cursor: pointer; position: relative; z-index: 3; transition: transform 0.1s; }
+                .tile.custom-arrow { background:transparent; }
+                .custom-arrow img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; pointer-events:none; }
                 .tile:active { transform: scale(0.9); }
                 .dir-up { color: var(--color-up); text-shadow: 0 0 15px var(--color-up); border: 1px solid var(--color-up); box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
                 .dir-down { color: var(--color-down); text-shadow: 0 0 15px var(--color-down); border: 1px solid var(--color-down); box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
@@ -1054,8 +1067,6 @@
                 @keyframes rainbow-border { 0% { border-color: #ff0000; box-shadow: 0 0 20px #ff0000 inset; } 25% { border-color: #00ff00; box-shadow: 0 0 20px #00ff00 inset; } 50% { border-color: #0000ff; box-shadow: 0 0 20px #0000ff inset; } 75% { border-color: #ff00ff; box-shadow: 0 0 20px #ff00ff inset; } 100% { border-color: #ff0000; box-shadow: 0 0 20px #ff0000 inset; } }
             </style>
             <!-- MATHJAX_INJECTION -->
-</head>
-<body class="editor-mode">
 <!-- PROTECTIONS_INJECTION -->
 <style id="dynamic-styles"></style>
 <div id="game-container">
@@ -1797,6 +1808,21 @@
 
                 const symbols = getArrowSymbols();
                 const dirsObj = { 'up': { dx: 0, dy: -1, symbol: symbols.up, class: 'dir-up' }, 'down': { dx: 0, dy: 1, symbol: symbols.down, class: 'dir-down' }, 'left': { dx: -1, dy: 0, symbol: symbols.left, class: 'dir-left' }, 'right': { dx: 1, dy: 0, symbol: symbols.right, class: 'dir-right' } };
+                const artwork = CONFIG.design.arrowStyle === 'custom' && CONFIG.media.arrowSrc;
+                function renderDirection(tile, dir) {
+                    tile.dataset.dir = dir;
+                    tile.className = artwork ? 'tile custom-arrow' : 'tile ' + dirsObj[dir].class;
+                    if (artwork) {
+                        const image = new Image();
+                        image.src = artwork;
+                        image.alt = getArrowSymbols()[dir];
+                        image.draggable = false;
+                        image.style.transform = 'rotate(' + ({up:0,right:90,down:180,left:-90})[dir] + 'deg)';
+                        tile.replaceChildren(image);
+                    } else {
+                        tile.textContent = dirsObj[dir].symbol;
+                    }
+                }
                 const activeDirsArray = Object.keys(dirsObj).slice(0, CONFIG.rules.arrowTypes);
                 const directionMap = buildDirectionMap(size, activeDirsArray, dirsObj, centerStart, CONFIG.rules.difficulty || 'standard');
 
@@ -1806,16 +1832,16 @@
                         if (gridData[y][x] !== 'char') {
                             const randomDir = directionMap[x+'-'+y] || activeDirsArray[Math.floor(Math.random() * activeDirsArray.length)];
                             const tile = document.createElement('div');
-                            tile.className = `tile ${dirsObj[randomDir].class}`; tile.innerText = dirsObj[randomDir].symbol;
-                            tile.dataset.x = x; tile.dataset.y = y; tile.dataset.dir = randomDir; tile.dataset.type = assignMap[x+'-'+y] || 'normal';
+                            renderDirection(tile, randomDir);
+                            tile.dataset.x = x; tile.dataset.y = y; tile.dataset.type = assignMap[x+'-'+y] || 'normal';
                             
-                            if (tile.dataset.type === 'question') tile.innerHTML += `<div class="badge tile-question">?</div>`;
-                            else if (tile.dataset.type === 'bonus-life') tile.innerHTML += `<div class="badge tile-bonus-life">❤️</div>`;
-                            else if (tile.dataset.type === 'bonus-time') tile.innerHTML += `<div class="badge tile-bonus-time">⏳</div>`;
-                            else if (tile.dataset.type === 'bonus-freeze') tile.innerHTML += `<div class="badge tile-bonus-freeze">❄️</div>`;
-                            else if (tile.dataset.type === 'chameleon') tile.innerHTML += `<div class="badge tile-chameleon">🦎</div>`;
-                            else if (tile.dataset.type === 'trap') tile.innerHTML += `<div class="badge tile-trap">⚠️</div>`;
-                            else if (tile.dataset.type === 'bomb') tile.innerHTML += `<div class="badge tile-bomb">💣</div>`;
+                            if (tile.dataset.type === 'question') tile.insertAdjacentHTML('beforeend', `<div class="badge tile-question">?</div>`);
+                            else if (tile.dataset.type === 'bonus-life') tile.insertAdjacentHTML('beforeend', `<div class="badge tile-bonus-life">❤️</div>`);
+                            else if (tile.dataset.type === 'bonus-time') tile.insertAdjacentHTML('beforeend', `<div class="badge tile-bonus-time">⏳</div>`);
+                            else if (tile.dataset.type === 'bonus-freeze') tile.insertAdjacentHTML('beforeend', `<div class="badge tile-bonus-freeze">❄️</div>`);
+                            else if (tile.dataset.type === 'chameleon') tile.insertAdjacentHTML('beforeend', `<div class="badge tile-chameleon">🦎</div>`);
+                            else if (tile.dataset.type === 'trap') tile.insertAdjacentHTML('beforeend', `<div class="badge tile-trap">⚠️</div>`);
+                            else if (tile.dataset.type === 'bomb') tile.insertAdjacentHTML('beforeend', `<div class="badge tile-bomb">💣</div>`);
 
                             tile.addEventListener('click', (e) => handleTileClick(e, dirsObj)); cellDiv.appendChild(tile); gridData[y][x] = tile; totalTiles++;
                         } gridContainer.appendChild(cellDiv);
@@ -1831,7 +1857,7 @@
                         document.querySelectorAll('.tile[data-type="chameleon"]').forEach(tile => {
                             if(!tile.classList.contains('fly-out')) {
                                 const newDir = activeDirsArray[Math.floor(Math.random() * activeDirsArray.length)];
-                                tile.dataset.dir = newDir; tile.className = `tile ${dirsObj[newDir].class}`; tile.innerText = dirsObj[newDir].symbol;
+                                renderDirection(tile, newDir);
                                 const badge = document.createElement('div'); badge.className = 'badge tile-chameleon'; badge.innerText = '🦎'; tile.appendChild(badge);
                             }
                         });
@@ -1924,7 +1950,7 @@
                 }
                 tile.dataset.moving = '1';
                 gridData[y][x] = null; totalTiles=Math.max(0,totalTiles-1);
-                if (combo >= 5) tile.classList.add('trail-active');
+                if (combo >= 5 && !tile.classList.contains('custom-arrow')) tile.classList.add('trail-active');
                 const distance = Math.max(window.innerWidth, window.innerHeight, 900) * 1.35;
                 const tx = dirsObj[dir].dx * distance;
                 const ty = dirsObj[dir].dy * distance;
@@ -2360,8 +2386,6 @@
                 }
             });
         </script>
-</body>
-</html>
 </template>
 <div class="copy-toast" id="copy-toast">Формула скопирована</div><script>
         const CORRECT_MIXKIT_URL = 'https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3';
@@ -2412,6 +2436,7 @@
                 gameBorder: "#9d00ff", qModalBg: "#0d0d1a", qModalAlpha: 0.95, taskFont: "'Orbitron', sans-serif", taskSize: 1.5, taskColor: "#39ff14", qFont: "'Orbitron', sans-serif", qSize: 1.5, qColor: "#ffffff", aFont: "'Roboto', sans-serif", aSize: 1.0, aColor: "#ffffff", aBg: "#1a1a2e", aNeon: "#9d00ff"
             },
             media: {
+                arrowSrc: '',
                 bgSrc: "https://img.genially.com/67961b32a116fb001568a75e/36df24a6-f276-4cba-959a-e13d067103e3.png",
                 charSadSrc: "https://img.genially.com/67961b32a116fb001568a75e/1c9ca612-bfba-43a0-a152-d1d775e34311.png", charHappySrc: "https://img.genially.com/67961b32a116fb001568a75e/83cdaca2-ddf5-42bb-8af9-fc7f5540270f.png"
             },
@@ -2449,10 +2474,64 @@
             return false;
         }
 
+        let arrowUploadId = 0;
+        function syncArrowPanel() {
+            const english = editorState.uiLanguage !== 'ru';
+            const src = editorState.media.arrowSrc;
+            document.getElementById('custom-arrow-option').textContent = english ? 'Upload custom image' : 'Загрузить своё изображение';
+            document.getElementById('custom-arrow-panel').hidden = document.getElementById('cfg-arrowStyle').value !== 'custom';
+            document.getElementById('arrow-help').textContent = english ? 'Choose one transparent PNG pointing up ↑' : 'Выберите один прозрачный PNG со стрелкой вверх ↑';
+            document.getElementById('arrow-upload').textContent = src ? (english ? 'Replace PNG' : 'Заменить PNG') : (english ? 'Upload PNG' : 'Загрузить PNG');
+            const remove = document.getElementById('arrow-remove');
+            remove.hidden = !src;
+            remove.textContent = english ? 'Remove' : 'Удалить';
+            const samples = document.getElementById('arrow-samples');
+            samples.replaceChildren();
+            if (src) [0,90,180,-90].forEach((degrees,i) => {
+                const item = document.createElement('div');
+                const img = new Image();
+                img.src = src;
+                img.alt = '';
+                img.style.transform = 'rotate(' + degrees + 'deg)';
+                item.append(img, '↑→↓←'[i]);
+                samples.append(item);
+            });
+        }
+
+        function setArrowImage(src) {
+            arrowUploadId++;
+            editorState.media.arrowSrc = src;
+            document.getElementById('arrow-error').textContent = '';
+            syncArrowPanel();
+            pushLiveUpdate();
+        }
+
+        function uploadArrow(input) {
+            const file = input.files[0];
+            if (!file) return;
+            input.value = '';
+            const id = ++arrowUploadId;
+            const reader = new FileReader();
+            const fail = () => {
+                if (id === arrowUploadId) document.getElementById('arrow-error').textContent =
+                    editorState.uiLanguage === 'ru' ? 'Не удалось открыть PNG.' : 'Choose a valid PNG file.';
+            };
+            reader.onerror = fail;
+            reader.onload = async () => {
+                if (!reader.result.startsWith('data:image/png;base64,iVBORw0KGgo')) return fail();
+                const img = new Image();
+                img.src = reader.result;
+                try { await img.decode(); } catch { return fail(); }
+                if (id === arrowUploadId) setArrowImage(img.src);
+            };
+            reader.readAsDataURL(file);
+        }
+
         function setInterfaceLanguage(lang) {
             const selected=UI_TRANSLATIONS[lang]?lang:'ru'; editorState.uiLanguage=selected; scheduleAutosave();
             const select=document.getElementById('cfg-interfaceLanguage'); if(select&&select.value!==selected) select.value=selected;
             document.documentElement.lang=selected;
+            syncArrowPanel();
             document.querySelectorAll('[data-i18n]').forEach(el=>{ const value=UI_TRANSLATIONS[selected][el.dataset.i18n]||UI_TRANSLATIONS.ru[el.dataset.i18n]; if(value) el.textContent=value; });
             if (document.getElementById('live-preview-frame')) pushLiveUpdate();
         }
@@ -3433,8 +3512,8 @@
     }
 })();
 <\/script>
-</body>
-</html>`;
+<\/body>
+<\/html>`;
         }
 
         function buildExportBundle() {
@@ -3447,7 +3526,6 @@
                 'let CONFIG = {}; let isEditor = true;',
                 `let CONFIG = ${serializeConfigForInlineScript(editorState)}; let isEditor = false;`
             );
-            tmpl = tmpl.replace('<body class="editor-mode">', '<body>');
             tmpl = tmpl.replace(/<div class="resize-handle"><\/div>/g, '');
             tmpl = tmpl.replace(
                 '// INIT_INJECTION',
@@ -3557,6 +3635,10 @@
             if(!saved||typeof saved!=='object')throw new Error('В файле нет настроек редактора.');
             editorState.layoutVersion = Number(saved.layoutVersion || 1);
             ['design','media','rules','math','audio','positions'].forEach(key=>{if(saved[key]&&typeof saved[key]==='object')editorState[key]={...editorState[key],...deepClone(saved[key])};});
+            const arrowSrc = saved.media?.arrowSrc;
+            editorState.media.arrowSrc = typeof arrowSrc === 'string' && /^data:image\/png;base64,iVBORw0KGgo/.test(arrowSrc) ? arrowSrc : '';
+            arrowUploadId++;
+            document.getElementById('arrow-error').textContent = '';
             if(saved.uiLanguage)editorState.uiLanguage=saved.uiLanguage;
             if(saved.rules && saved.rules.randomQuestions === undefined) editorState.rules.randomQuestions = true;
             if(Array.isArray(saved.questionsDB))editorState.questionsDB=deepClone(saved.questionsDB);
